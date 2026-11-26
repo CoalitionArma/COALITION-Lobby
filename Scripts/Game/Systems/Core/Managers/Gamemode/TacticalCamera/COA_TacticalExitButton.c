@@ -10,7 +10,7 @@ class COA_TacticalExitButton : ScriptedWidgetComponent
 
 		SCR_EditorManagerEntity editorManager = SCR_EditorManagerEntity.GetInstance();
 		if (editorManager)
-			GetGame().GetCallqueue().CallLater(editorManager.Close, 1, false, false); // cannot close the UI from its own handler
+			GetGame().GetCallqueue().CallLater(editorManager.Close, 1, false, false, true); // cannot close the UI from its own handler; true = restore the player camera (1.9.0.42 default)
 
 		return true;
 	}

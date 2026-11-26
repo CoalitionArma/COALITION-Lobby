@@ -160,7 +160,13 @@ class COA_PlayerController : SCR_PlayerController
 			if (radioComp.m_sFactionKey != "")
 			{
 				Faction playerFaction = factionMan.GetPlayerFaction(GetPlayerId());
-				if (!playerFaction || radioComp.m_sFactionKey != playerFaction.GetFactionKey())
+				if (!playerFaction)
+					return;
+
+				// A shared-frequency key lists every faction on it ("OPFOR|INDFOR|")
+				array<string> radioKeys = {};
+				radioComp.m_sFactionKey.Split("|", radioKeys, true);
+				if (!radioKeys.Contains(playerFaction.GetFactionKey()))
 					return;
 			}
 

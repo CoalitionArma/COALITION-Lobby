@@ -144,12 +144,12 @@ modded class SCR_EditorManagerEntity
 	// Controls server-side toggling of the editor
 	//----------------------------------------------------------------
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
-	override protected void ToggleServer(bool open)
+	override protected void ToggleServer(bool open, bool restoreCamera)
 	{
 		// Use default behavior if no COA_Gamemode is active
 		if (!COA_Gamemode.GetInstance())
 		{
-			super.ToggleServer(open);
+			super.ToggleServer(open, restoreCamera);
 			return;
 		}
 
@@ -166,7 +166,7 @@ modded class SCR_EditorManagerEntity
 		
 		// Set editor state
 		m_bIsOpened = open;
-		Rpc(ToggleOwner, m_bIsOpened);
+		Rpc(ToggleOwner, m_bIsOpened, restoreCamera);
 		
 		// Handle editor being opened
 		if (m_bIsOpened)
