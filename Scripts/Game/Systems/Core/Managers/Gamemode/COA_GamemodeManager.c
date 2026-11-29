@@ -322,11 +322,23 @@ class COA_GamemodeManager : SCR_BaseGameModeComponent
 		if (groupId == -1)
 			return;
 
-		m_GroupsManagerComponent.AddPlayerToGroup(groupId, playerId);
-
+		// The controller's join leaves the previous group and updates its group ID; it refuses a group the player is already in
 		SCR_PlayerControllerGroupComponent groupComponent = SCR_PlayerControllerGroupComponent.GetPlayerControllerComponent(playerId);
 		if (groupComponent)
 			groupComponent.RPC_AskJoinGroup(groupId);
+
+		if (group.IsPlayerInGroup(playerId))
+			return;
+
+		// Join refused (e.g. respawning into the controller's own group): place the player directly
+		int previousGroupId = -1;
+		if (groupComponent)
+			previousGroupId = groupComponent.GetGroupID();
+
+		if (previousGroupId != -1 && previousGroupId != groupId)
+			m_GroupsManagerComponent.MovePlayerToGroup(playerId, previousGroupId, groupId);
+		else
+			m_GroupsManagerComponent.AddPlayerToGroup(groupId, playerId);
 	}
 	
 //=============================================================================================================================================================================================================================================================================================================================================================
