@@ -183,6 +183,7 @@ modded enum ChimeraMenuPreset : ScriptMenuPresetEnum
 	COA_Outro,
 	COA_GroupNamingDialog,
 	COA_AARMenu,
+	COA_ArsenalContentsDialog,
 }
 
 //------------------------------------------------------------------------------------

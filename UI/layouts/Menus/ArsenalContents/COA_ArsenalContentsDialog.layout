@@ -1,0 +1,1065 @@
+FrameWidgetClass {
+ Name "rootFrame"
+ {
+  ImageWidgetClass "{6C0A7E5A17C40001}" {
+   Name "Background"
+   Slot FrameWidgetSlot "{6C0A7E5A17C40002}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -550
+    OffsetLeft -550
+    PositionY -440
+    OffsetTop -440
+    SizeX 1100
+    OffsetRight -550
+    SizeY 880
+    OffsetBottom -440
+   }
+   Color 0.013 0.0152 0.0176 1
+  }
+  ImageWidgetClass "{6C0A7E5A17C40003}" {
+   Name "AccentBar"
+   Slot FrameWidgetSlot "{6C0A7E5A17C40004}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -550
+    OffsetLeft -550
+    PositionY -440
+    OffsetTop -440
+    SizeX 1100
+    OffsetRight -550
+    SizeY 3
+    OffsetBottom 437
+   }
+   Color 0.5841 0.0369 0.0369 1
+  }
+  TextWidgetClass "{6C0A7E5A17C40005}" {
+   Name "Title"
+   Slot FrameWidgetSlot "{6C0A7E5A17C40006}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -530
+    OffsetLeft -530
+    PositionY -428
+    OffsetTop -428
+    SizeX 1060
+    OffsetRight -530
+    SizeY 36
+    OffsetBottom 392
+   }
+   "Z Order" 1
+   Color 0.8632 0.8879 0.9301 1
+   Text "Arsenal contents"
+   "Font Size" 22
+   "Min Font Size" 10
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{6C0A7E5A17C40007}" {
+    Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+   }
+  }
+  TextWidgetClass "{6C0A7E5A17C40008}" {
+   Name "CatalogHeader"
+   Slot FrameWidgetSlot "{6C0A7E5A17C40009}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -530
+    OffsetLeft -530
+    PositionY -386
+    OffsetTop -386
+    SizeX 520
+    OffsetRight 10
+    SizeY 24
+    OffsetBottom 362
+   }
+   "Z Order" 1
+   Color 0.3968 0.4564 0.6038 1
+   Text "AVAILABLE ITEMS"
+   "Font Size" 14
+   "Min Font Size" 10
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{6C0A7E5A17C4000A}" {
+    Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+   }
+  }
+  TextWidgetClass "{6C0A7E5A17C4000B}" {
+   Name "ContentHeader"
+   Slot FrameWidgetSlot "{6C0A7E5A17C4000C}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 10
+    OffsetLeft 10
+    PositionY -386
+    OffsetTop -386
+    SizeX 520
+    OffsetRight -530
+    SizeY 24
+    OffsetBottom 362
+   }
+   "Z Order" 1
+   Color 0.3968 0.4564 0.6038 1
+   Text "IN THIS ARSENAL"
+   "Font Size" 14
+   "Min Font Size" 10
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{6C0A7E5A17C4000D}" {
+    Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+   }
+  }
+  EditBoxWidgetClass "{6C0A7E5A17C4000E}" {
+   Name "Search"
+   Slot FrameWidgetSlot "{6C0A7E5A17C4000F}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -530
+    OffsetLeft -530
+    PositionY -356
+    OffsetTop -356
+    SizeX 520
+    OffsetRight 10
+    SizeY 36
+    OffsetBottom 320
+   }
+   "Z Order" 1
+   Color 0.8632 0.8879 0.9301 1
+   "Font Size" 17
+   "Use placeholder text" 1
+   "Placeholder text" "Search items..."
+   FontProperties FontProperties "{6C0A7E5A17C40010}" {
+    Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+   }
+   components {
+    COA_ArsenalContentsSearchBox "{6C0A7E5A17C40011}" {
+    }
+   }
+  }
+  TextWidgetClass "{6C0A7E5A17C40012}" {
+   Name "ContentHint"
+   Slot FrameWidgetSlot "{6C0A7E5A17C40013}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 10
+    OffsetLeft 10
+    PositionY -356
+    OffsetTop -356
+    SizeX 520
+    OffsetRight -530
+    SizeY 36
+    OffsetBottom 320
+   }
+   "Z Order" 1
+   Color 0.3968 0.4564 0.6038 1
+   Text "Leave a count empty for unlimited. An empty list restores the default contents."
+   "Font Size" 14
+   "Min Font Size" 10
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{6C0A7E5A17C40014}" {
+    Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+   }
+  }
+  ImageWidgetClass "{6C0A7E5A17C40015}" {
+   Name "RailBG"
+   Slot FrameWidgetSlot "{6C0A7E5A17C40016}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -530
+    OffsetLeft -530
+    PositionY -312
+    OffsetTop -312
+    SizeX 170
+    OffsetRight 360
+    SizeY 480
+    OffsetBottom -168
+   }
+   Color 0.0033 0.0037 0.0052 1
+  }
+  ImageWidgetClass "{6C0A7E5A17C40017}" {
+   Name "CatalogBG"
+   Slot FrameWidgetSlot "{6C0A7E5A17C40018}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -352
+    OffsetLeft -352
+    PositionY -312
+    OffsetTop -312
+    SizeX 342
+    OffsetRight 10
+    SizeY 480
+    OffsetBottom -168
+   }
+   Color 0.0033 0.0037 0.0052 1
+  }
+  ImageWidgetClass "{6C0A7E5A17C40019}" {
+   Name "ContentBG"
+   Slot FrameWidgetSlot "{6C0A7E5A17C4001A}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 10
+    OffsetLeft 10
+    PositionY -312
+    OffsetTop -312
+    SizeX 520
+    OffsetRight -530
+    SizeY 682
+    OffsetBottom -370
+   }
+   Color 0.0033 0.0037 0.0052 1
+  }
+  ImageWidgetClass "{6C0A7E5A17C4001B}" {
+   Name "PreviewBG"
+   Slot FrameWidgetSlot "{6C0A7E5A17C4001C}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -530
+    OffsetLeft -530
+    PositionY 200
+    OffsetTop 200
+    SizeX 520
+    OffsetRight 10
+    SizeY 170
+    OffsetBottom -370
+   }
+   Color 0.0033 0.0037 0.0052 1
+  }
+  ScrollLayoutWidgetClass "{6C0A7E5A17C4001D}" {
+   Name "CatalogScroll"
+   Slot FrameWidgetSlot "{6C0A7E5A17C4001E}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -352
+    OffsetLeft -352
+    PositionY -312
+    OffsetTop -312
+    SizeX 342
+    OffsetRight 10
+    SizeY 480
+    OffsetBottom -168
+   }
+   "Z Order" 1
+   {
+    VerticalLayoutWidgetClass "{6C0A7E5A17C4001F}" {
+     Name "CatalogRows"
+     Slot AlignableSlot "{6C0A7E5A17C40020}" {
+      HorizontalAlign 3
+      VerticalAlign 0
+     }
+    }
+   }
+  }
+  ButtonWidgetClass "{6C0A7E5A17C40021}" {
+   Name "Category0"
+   Slot FrameWidgetSlot "{6C0A7E5A17C40022}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -526
+    OffsetLeft -526
+    PositionY -308
+    OffsetTop -308
+    SizeX 162
+    OffsetRight 364
+    SizeY 34
+    OffsetBottom 274
+   }
+   "Z Order" 1
+   Color 0.03 0.035 0.045 1
+   components {
+    COA_ArsenalContentsCategoryButton "{6C0A7E5A17C40023}" {
+     m_eCategory 0
+    }
+   }
+   {
+    OverlayWidgetClass "{6C0A7E5A17C40024}" {
+     Name "CategoryOverlay"
+     Slot ButtonWidgetSlot "{6C0A7E5A17C40025}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     {
+      ImageWidgetClass "{6C0A7E5A17C40026}" {
+       Name "ActiveBG"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40027}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       Color 0.5841 0.0369 0.0369 1
+       "Is Visible" 0
+      }
+      TextWidgetClass "{6C0A7E5A17C40028}" {
+       Name "CategoryName"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40029}" {
+        HorizontalAlign 3
+        VerticalAlign 1
+        Padding 10 0 44 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "All"
+       "Font Size" 16
+       "Min Font Size" 10
+       "Horizontal Alignment" Left
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6C0A7E5A17C4002A}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+      TextWidgetClass "{6C0A7E5A17C4002B}" {
+       Name "CategoryCount"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C4002C}" {
+        HorizontalAlign 2
+        VerticalAlign 1
+        Padding 0 0 10 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "0"
+       "Font Size" 14
+       "Min Font Size" 10
+       "Horizontal Alignment" Right
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6C0A7E5A17C4002D}" {
+        Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+       }
+      }
+     }
+    }
+   }
+  }
+  ButtonWidgetClass "{6C0A7E5A17C4002E}" {
+   Name "Category1"
+   Slot FrameWidgetSlot "{6C0A7E5A17C4002F}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -526
+    OffsetLeft -526
+    PositionY -272
+    OffsetTop -272
+    SizeX 162
+    OffsetRight 364
+    SizeY 34
+    OffsetBottom 238
+   }
+   "Z Order" 1
+   Color 0.03 0.035 0.045 1
+   components {
+    COA_ArsenalContentsCategoryButton "{6C0A7E5A17C40030}" {
+     m_eCategory 1
+    }
+   }
+   {
+    OverlayWidgetClass "{6C0A7E5A17C40031}" {
+     Name "CategoryOverlay"
+     Slot ButtonWidgetSlot "{6C0A7E5A17C40032}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     {
+      ImageWidgetClass "{6C0A7E5A17C40033}" {
+       Name "ActiveBG"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40034}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       Color 0.5841 0.0369 0.0369 1
+       "Is Visible" 0
+      }
+      TextWidgetClass "{6C0A7E5A17C40035}" {
+       Name "CategoryName"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40036}" {
+        HorizontalAlign 3
+        VerticalAlign 1
+        Padding 10 0 44 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "Weapons"
+       "Font Size" 16
+       "Min Font Size" 10
+       "Horizontal Alignment" Left
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6C0A7E5A17C40037}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+      TextWidgetClass "{6C0A7E5A17C40038}" {
+       Name "CategoryCount"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40039}" {
+        HorizontalAlign 2
+        VerticalAlign 1
+        Padding 0 0 10 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "0"
+       "Font Size" 14
+       "Min Font Size" 10
+       "Horizontal Alignment" Right
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6C0A7E5A17C4003A}" {
+        Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+       }
+      }
+     }
+    }
+   }
+  }
+  ButtonWidgetClass "{6C0A7E5A17C4003B}" {
+   Name "Category2"
+   Slot FrameWidgetSlot "{6C0A7E5A17C4003C}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -526
+    OffsetLeft -526
+    PositionY -236
+    OffsetTop -236
+    SizeX 162
+    OffsetRight 364
+    SizeY 34
+    OffsetBottom 202
+   }
+   "Z Order" 1
+   Color 0.03 0.035 0.045 1
+   components {
+    COA_ArsenalContentsCategoryButton "{6C0A7E5A17C4003D}" {
+     m_eCategory 2
+    }
+   }
+   {
+    OverlayWidgetClass "{6C0A7E5A17C4003E}" {
+     Name "CategoryOverlay"
+     Slot ButtonWidgetSlot "{6C0A7E5A17C4003F}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     {
+      ImageWidgetClass "{6C0A7E5A17C40040}" {
+       Name "ActiveBG"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40041}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       Color 0.5841 0.0369 0.0369 1
+       "Is Visible" 0
+      }
+      TextWidgetClass "{6C0A7E5A17C40042}" {
+       Name "CategoryName"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40043}" {
+        HorizontalAlign 3
+        VerticalAlign 1
+        Padding 10 0 44 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "Ammunition"
+       "Font Size" 16
+       "Min Font Size" 10
+       "Horizontal Alignment" Left
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6C0A7E5A17C40044}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+      TextWidgetClass "{6C0A7E5A17C40045}" {
+       Name "CategoryCount"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40046}" {
+        HorizontalAlign 2
+        VerticalAlign 1
+        Padding 0 0 10 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "0"
+       "Font Size" 14
+       "Min Font Size" 10
+       "Horizontal Alignment" Right
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6C0A7E5A17C40047}" {
+        Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+       }
+      }
+     }
+    }
+   }
+  }
+  ButtonWidgetClass "{6C0A7E5A17C40048}" {
+   Name "Category3"
+   Slot FrameWidgetSlot "{6C0A7E5A17C40049}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -526
+    OffsetLeft -526
+    PositionY -200
+    OffsetTop -200
+    SizeX 162
+    OffsetRight 364
+    SizeY 34
+    OffsetBottom 166
+   }
+   "Z Order" 1
+   Color 0.03 0.035 0.045 1
+   components {
+    COA_ArsenalContentsCategoryButton "{6C0A7E5A17C4004A}" {
+     m_eCategory 3
+    }
+   }
+   {
+    OverlayWidgetClass "{6C0A7E5A17C4004B}" {
+     Name "CategoryOverlay"
+     Slot ButtonWidgetSlot "{6C0A7E5A17C4004C}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     {
+      ImageWidgetClass "{6C0A7E5A17C4004D}" {
+       Name "ActiveBG"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C4004E}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       Color 0.5841 0.0369 0.0369 1
+       "Is Visible" 0
+      }
+      TextWidgetClass "{6C0A7E5A17C4004F}" {
+       Name "CategoryName"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40050}" {
+        HorizontalAlign 3
+        VerticalAlign 1
+        Padding 10 0 44 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "Attachments"
+       "Font Size" 16
+       "Min Font Size" 10
+       "Horizontal Alignment" Left
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6C0A7E5A17C40051}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+      TextWidgetClass "{6C0A7E5A17C40052}" {
+       Name "CategoryCount"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40053}" {
+        HorizontalAlign 2
+        VerticalAlign 1
+        Padding 0 0 10 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "0"
+       "Font Size" 14
+       "Min Font Size" 10
+       "Horizontal Alignment" Right
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6C0A7E5A17C40054}" {
+        Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+       }
+      }
+     }
+    }
+   }
+  }
+  ButtonWidgetClass "{6C0A7E5A17C40055}" {
+   Name "Category4"
+   Slot FrameWidgetSlot "{6C0A7E5A17C40056}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -526
+    OffsetLeft -526
+    PositionY -164
+    OffsetTop -164
+    SizeX 162
+    OffsetRight 364
+    SizeY 34
+    OffsetBottom 130
+   }
+   "Z Order" 1
+   Color 0.03 0.035 0.045 1
+   components {
+    COA_ArsenalContentsCategoryButton "{6C0A7E5A17C40057}" {
+     m_eCategory 4
+    }
+   }
+   {
+    OverlayWidgetClass "{6C0A7E5A17C40058}" {
+     Name "CategoryOverlay"
+     Slot ButtonWidgetSlot "{6C0A7E5A17C40059}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     {
+      ImageWidgetClass "{6C0A7E5A17C4005A}" {
+       Name "ActiveBG"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C4005B}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       Color 0.5841 0.0369 0.0369 1
+       "Is Visible" 0
+      }
+      TextWidgetClass "{6C0A7E5A17C4005C}" {
+       Name "CategoryName"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C4005D}" {
+        HorizontalAlign 3
+        VerticalAlign 1
+        Padding 10 0 44 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "Explosives"
+       "Font Size" 16
+       "Min Font Size" 10
+       "Horizontal Alignment" Left
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6C0A7E5A17C4005E}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+      TextWidgetClass "{6C0A7E5A17C4005F}" {
+       Name "CategoryCount"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40060}" {
+        HorizontalAlign 2
+        VerticalAlign 1
+        Padding 0 0 10 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "0"
+       "Font Size" 14
+       "Min Font Size" 10
+       "Horizontal Alignment" Right
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6C0A7E5A17C40061}" {
+        Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+       }
+      }
+     }
+    }
+   }
+  }
+  ButtonWidgetClass "{6C0A7E5A17C40062}" {
+   Name "Category5"
+   Slot FrameWidgetSlot "{6C0A7E5A17C40063}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -526
+    OffsetLeft -526
+    PositionY -128
+    OffsetTop -128
+    SizeX 162
+    OffsetRight 364
+    SizeY 34
+    OffsetBottom 94
+   }
+   "Z Order" 1
+   Color 0.03 0.035 0.045 1
+   components {
+    COA_ArsenalContentsCategoryButton "{6C0A7E5A17C40064}" {
+     m_eCategory 5
+    }
+   }
+   {
+    OverlayWidgetClass "{6C0A7E5A17C40065}" {
+     Name "CategoryOverlay"
+     Slot ButtonWidgetSlot "{6C0A7E5A17C40066}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     {
+      ImageWidgetClass "{6C0A7E5A17C40067}" {
+       Name "ActiveBG"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40068}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       Color 0.5841 0.0369 0.0369 1
+       "Is Visible" 0
+      }
+      TextWidgetClass "{6C0A7E5A17C40069}" {
+       Name "CategoryName"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C4006A}" {
+        HorizontalAlign 3
+        VerticalAlign 1
+        Padding 10 0 44 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "Medical"
+       "Font Size" 16
+       "Min Font Size" 10
+       "Horizontal Alignment" Left
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6C0A7E5A17C4006B}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+      TextWidgetClass "{6C0A7E5A17C4006C}" {
+       Name "CategoryCount"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C4006D}" {
+        HorizontalAlign 2
+        VerticalAlign 1
+        Padding 0 0 10 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "0"
+       "Font Size" 14
+       "Min Font Size" 10
+       "Horizontal Alignment" Right
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6C0A7E5A17C4006E}" {
+        Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+       }
+      }
+     }
+    }
+   }
+  }
+  ButtonWidgetClass "{6C0A7E5A17C4006F}" {
+   Name "Category6"
+   Slot FrameWidgetSlot "{6C0A7E5A17C40070}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -526
+    OffsetLeft -526
+    PositionY -92
+    OffsetTop -92
+    SizeX 162
+    OffsetRight 364
+    SizeY 34
+    OffsetBottom 58
+   }
+   "Z Order" 1
+   Color 0.03 0.035 0.045 1
+   components {
+    COA_ArsenalContentsCategoryButton "{6C0A7E5A17C40071}" {
+     m_eCategory 6
+    }
+   }
+   {
+    OverlayWidgetClass "{6C0A7E5A17C40072}" {
+     Name "CategoryOverlay"
+     Slot ButtonWidgetSlot "{6C0A7E5A17C40073}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     {
+      ImageWidgetClass "{6C0A7E5A17C40074}" {
+       Name "ActiveBG"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40075}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       Color 0.5841 0.0369 0.0369 1
+       "Is Visible" 0
+      }
+      TextWidgetClass "{6C0A7E5A17C40076}" {
+       Name "CategoryName"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40077}" {
+        HorizontalAlign 3
+        VerticalAlign 1
+        Padding 10 0 44 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "Clothing"
+       "Font Size" 16
+       "Min Font Size" 10
+       "Horizontal Alignment" Left
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6C0A7E5A17C40078}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+      TextWidgetClass "{6C0A7E5A17C40079}" {
+       Name "CategoryCount"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C4007A}" {
+        HorizontalAlign 2
+        VerticalAlign 1
+        Padding 0 0 10 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "0"
+       "Font Size" 14
+       "Min Font Size" 10
+       "Horizontal Alignment" Right
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6C0A7E5A17C4007B}" {
+        Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+       }
+      }
+     }
+    }
+   }
+  }
+  ButtonWidgetClass "{6C0A7E5A17C4007C}" {
+   Name "Category7"
+   Slot FrameWidgetSlot "{6C0A7E5A17C4007D}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -526
+    OffsetLeft -526
+    PositionY -56
+    OffsetTop -56
+    SizeX 162
+    OffsetRight 364
+    SizeY 34
+    OffsetBottom 22
+   }
+   "Z Order" 1
+   Color 0.03 0.035 0.045 1
+   components {
+    COA_ArsenalContentsCategoryButton "{6C0A7E5A17C4007E}" {
+     m_eCategory 7
+    }
+   }
+   {
+    OverlayWidgetClass "{6C0A7E5A17C4007F}" {
+     Name "CategoryOverlay"
+     Slot ButtonWidgetSlot "{6C0A7E5A17C40080}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     {
+      ImageWidgetClass "{6C0A7E5A17C40081}" {
+       Name "ActiveBG"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40082}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       Color 0.5841 0.0369 0.0369 1
+       "Is Visible" 0
+      }
+      TextWidgetClass "{6C0A7E5A17C40083}" {
+       Name "CategoryName"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40084}" {
+        HorizontalAlign 3
+        VerticalAlign 1
+        Padding 10 0 44 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "Equipment"
+       "Font Size" 16
+       "Min Font Size" 10
+       "Horizontal Alignment" Left
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6C0A7E5A17C40085}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+      TextWidgetClass "{6C0A7E5A17C40086}" {
+       Name "CategoryCount"
+       Slot OverlayWidgetSlot "{6C0A7E5A17C40087}" {
+        HorizontalAlign 2
+        VerticalAlign 1
+        Padding 0 0 10 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "0"
+       "Font Size" 14
+       "Min Font Size" 10
+       "Horizontal Alignment" Right
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6C0A7E5A17C40088}" {
+        Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+       }
+      }
+     }
+    }
+   }
+  }
+  ItemPreviewWidgetClass "{6C0A7E5A17C40089}" {
+   Name "Preview"
+   Slot FrameWidgetSlot "{6C0A7E5A17C4008A}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -530
+    OffsetLeft -530
+    PositionY 200
+    OffsetTop 200
+    SizeX 520
+    OffsetRight 10
+    SizeY 170
+    OffsetBottom -370
+   }
+   "Ignore Cursor" 1
+   "Z Order" 1
+  }
+  ScrollLayoutWidgetClass "{6C0A7E5A17C4008B}" {
+   Name "ContentScroll"
+   Slot FrameWidgetSlot "{6C0A7E5A17C4008C}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 10
+    OffsetLeft 10
+    PositionY -312
+    OffsetTop -312
+    SizeX 520
+    OffsetRight -530
+    SizeY 682
+    OffsetBottom -370
+   }
+   "Z Order" 1
+   {
+    VerticalLayoutWidgetClass "{6C0A7E5A17C4008D}" {
+     Name "ContentRows"
+     Slot AlignableSlot "{6C0A7E5A17C4008E}" {
+      HorizontalAlign 3
+      VerticalAlign 0
+     }
+    }
+   }
+  }
+  TextWidgetClass "{6C0A7E5A17C4008F}" {
+   Name "CatalogInfo"
+   Slot FrameWidgetSlot "{6C0A7E5A17C40090}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -352
+    OffsetLeft -352
+    PositionY 172
+    OffsetTop 172
+    SizeX 342
+    OffsetRight 10
+    SizeY 22
+    OffsetBottom -194
+   }
+   "Z Order" 1
+   Color 0.3968 0.4564 0.6038 1
+   Text ""
+   "Font Size" 13
+   "Min Font Size" 10
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{6C0A7E5A17C40091}" {
+    Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+   }
+  }
+  ButtonWidgetClass "{6C0A7E5A17C40092}" {
+   Name "AddCurrent"
+   Slot FrameWidgetSlot "{6C0A7E5A17C40093}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -530
+    OffsetLeft -530
+    PositionY 386
+    OffsetTop 386
+    SizeX 210
+    OffsetRight 320
+    SizeY 40
+    OffsetBottom -426
+   }
+   "Z Order" 1
+   Color 0.03 0.035 0.045 1
+   components {
+    SCR_ButtonTextComponent "{6C0A7E5A17C40094}" {
+     m_sTextWidgetName ""
+    }
+   }
+   {
+    TextWidgetClass "{6C0A7E5A17C40095}" {
+     Name "ActionButtonText"
+     Slot ButtonWidgetSlot "{6C0A7E5A17C40096}" {
+     }
+     Color 0.8632 0.8879 0.9301 1
+     Text "Add current contents"
+     "Font Size" 15
+     "Min Font Size" 15
+    }
+   }
+  }
+  ButtonWidgetClass "{6C0A7E5A17C40097}" {
+   Name "Clear"
+   Slot FrameWidgetSlot "{6C0A7E5A17C40098}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -310
+    OffsetLeft -310
+    PositionY 386
+    OffsetTop 386
+    SizeX 120
+    OffsetRight 190
+    SizeY 40
+    OffsetBottom -426
+   }
+   "Z Order" 1
+   Color 0.03 0.035 0.045 1
+   components {
+    SCR_ButtonTextComponent "{6C0A7E5A17C40099}" {
+     m_sTextWidgetName ""
+    }
+   }
+   {
+    TextWidgetClass "{6C0A7E5A17C4009A}" {
+     Name "ActionButtonText"
+     Slot ButtonWidgetSlot "{6C0A7E5A17C4009B}" {
+     }
+     Color 0.8632 0.8879 0.9301 1
+     Text "Clear list"
+     "Font Size" 15
+     "Min Font Size" 15
+    }
+   }
+  }
+  ButtonWidgetClass "{6C0A7E5A17C4009C}" {
+   Name "Properties"
+   Slot FrameWidgetSlot "{6C0A7E5A17C4009D}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 50
+    OffsetLeft 50
+    PositionY 386
+    OffsetTop 386
+    SizeX 150
+    OffsetRight -200
+    SizeY 40
+    OffsetBottom -426
+   }
+   "Z Order" 1
+   Color 0.03 0.035 0.045 1
+   components {
+    SCR_ButtonTextComponent "{6C0A7E5A17C4009E}" {
+     m_sTextWidgetName ""
+    }
+   }
+   {
+    TextWidgetClass "{6C0A7E5A17C4009F}" {
+     Name "ActionButtonText"
+     Slot ButtonWidgetSlot "{6C0A7E5A17C400A0}" {
+     }
+     Color 0.8632 0.8879 0.9301 1
+     Text "Properties"
+     "Font Size" 15
+     "Min Font Size" 15
+    }
+   }
+  }
+  ButtonWidgetClass "{6C0A7E5A17C400A1}" {
+   Name "Cancel"
+   Slot FrameWidgetSlot "{6C0A7E5A17C400A2}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 210
+    OffsetLeft 210
+    PositionY 386
+    OffsetTop 386
+    SizeX 150
+    OffsetRight -360
+    SizeY 40
+    OffsetBottom -426
+   }
+   "Z Order" 1
+   Color 0.03 0.035 0.045 1
+   components {
+    SCR_ButtonTextComponent "{6C0A7E5A17C400A3}" {
+     m_sTextWidgetName ""
+    }
+   }
+   {
+    TextWidgetClass "{6C0A7E5A17C400A4}" {
+     Name "ActionButtonText"
+     Slot ButtonWidgetSlot "{6C0A7E5A17C400A5}" {
+     }
+     Color 0.8632 0.8879 0.9301 1
+     Text "Cancel"
+     "Font Size" 15
+     "Min Font Size" 15
+    }
+   }
+  }
+  ButtonWidgetClass "{6C0A7E5A17C400A6}" {
+   Name "Apply"
+   Slot FrameWidgetSlot "{6C0A7E5A17C400A7}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 370
+    OffsetLeft 370
+    PositionY 386
+    OffsetTop 386
+    SizeX 160
+    OffsetRight -530
+    SizeY 40
+    OffsetBottom -426
+   }
+   "Z Order" 1
+   Color 0.03 0.035 0.045 1
+   components {
+    SCR_ButtonTextComponent "{6C0A7E5A17C400A8}" {
+     m_sTextWidgetName ""
+    }
+   }
+   {
+    TextWidgetClass "{6C0A7E5A17C400A9}" {
+     Name "ActionButtonText"
+     Slot ButtonWidgetSlot "{6C0A7E5A17C400AA}" {
+     }
+     Color 0.8632 0.8879 0.9301 1
+     Text "Apply"
+     "Font Size" 15
+     "Min Font Size" 15
+    }
+   }
+  }
+ }
+}

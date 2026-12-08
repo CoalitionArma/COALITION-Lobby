@@ -78,6 +78,14 @@ modded class EditorMenuUI
 	override void OnMenuUpdate(float tDelta)
 	{
 		super.OnMenuUpdate(tDelta);
+
+		// Missing in worlds without the COALITION player controller, or when the editor opens before it exists
+		if (!m_PlayerControllerManager)
+			m_PlayerControllerManager = COA_PlayerControllerManager.GetInstance();
+
+		if (!m_PlayerControllerManager || !m_wCrossWidget)
+			return;
+
 		if (!m_PlayerControllerManager.m_bIsListeningToSpec)
 			m_wCrossWidget.SetVisible(true);
 		else
