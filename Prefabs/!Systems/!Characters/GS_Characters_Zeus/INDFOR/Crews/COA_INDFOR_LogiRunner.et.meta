@@ -1,0 +1,17 @@
+MetaFileClass {
+ Name "{5223B69D6B4F0472}Prefabs/!Systems/!Characters/GS_Characters_Zeus/INDFOR/Crews/COA_INDFOR_LogiRunner.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+  EntityTemplateResourceClass XBOX_ONE : PC {
+  }
+  EntityTemplateResourceClass XBOX_SERIES : PC {
+  }
+  EntityTemplateResourceClass PS4 : PC {
+  }
+  EntityTemplateResourceClass PS5 : PC {
+  }
+  EntityTemplateResourceClass HEADLESS : PC {
+  }
+ }
+}

@@ -18,11 +18,13 @@ modded class SCR_AIGroup
 	//! alongside a nickname. GM-placed groups never got a proper company/platoon/squad callsign
 	//! assigned, so their "original" name is just a bare auto-numbered fallback (e.g. "13") - showing
 	//! it after a GM-typed name is just noise, not a meaningful callsign. Skip the suffix entirely
-	//! for groups COA_SlottingManager.RegisterGMPossessionGroup has registered.
+	//! for those groups. COA_GMPossessionManager's list of them only exists on the server, so a client
+	//! recognises one by what it can see: a Zeus-placed group (it has the editable group component,
+	//! which the mission's slotting groups don't) carrying a name set by script.
 	override string GetCustomNameWithOriginal()
 	{
-		if (COA_GMPossessionManager.GetInstance().IsGroupAlreadyRegistered(this))
-			return GetCustomName();
+		if (m_iNameAuthorID <= 0 && !m_sCustomName.IsEmpty() && COA_IsEditorGroup())
+			return m_sCustomName;
 
 		// See GetCustomName - skip vanilla's SocialComponent.IsRestricted check for script-named groups
 		if (m_iNameAuthorID <= 0)
@@ -38,6 +40,23 @@ modded class SCR_AIGroup
 		}
 
 		return super.GetCustomNameWithOriginal();
+	}
+
+	//! -1 until looked up: names are asked for every frame (nametags, spectator icons)
+	protected int m_iCOA_IsEditorGroup = -1;
+
+	//------------------------------------------------------------------------------------------------
+	//! Placed through Zeus, as opposed to one of the mission's own slotting groups
+	protected bool COA_IsEditorGroup()
+	{
+		if (m_iCOA_IsEditorGroup < 0)
+		{
+			m_iCOA_IsEditorGroup = 0;
+			if (FindComponent(SCR_EditableGroupComponent))
+				m_iCOA_IsEditorGroup = 1;
+		}
+
+		return m_iCOA_IsEditorGroup == 1;
 	}
 
 	//------------------------------------------------------------------------------------------------

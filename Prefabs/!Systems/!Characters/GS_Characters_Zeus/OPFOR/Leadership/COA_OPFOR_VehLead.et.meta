@@ -1,0 +1,17 @@
+MetaFileClass {
+ Name "{AEAC980AD44CB431}Prefabs/!Systems/!Characters/GS_Characters_Zeus/OPFOR/Leadership/COA_OPFOR_VehLead.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+  EntityTemplateResourceClass XBOX_ONE : PC {
+  }
+  EntityTemplateResourceClass XBOX_SERIES : PC {
+  }
+  EntityTemplateResourceClass PS4 : PC {
+  }
+  EntityTemplateResourceClass PS5 : PC {
+  }
+  EntityTemplateResourceClass HEADLESS : PC {
+  }
+ }
+}

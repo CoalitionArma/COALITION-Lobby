@@ -1559,7 +1559,7 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 			return;
 
 		int callerId = ownerController.GetPlayerId();
-		if (!GetGame().GetPlayerManager().HasPlayerRole(callerId, EPlayerRole.GAME_MASTER))
+		if (!IsCallerStaff() && !GetGame().GetPlayerManager().HasPlayerRole(callerId, EPlayerRole.GAME_MASTER))
 			return;
 
 		SCR_AIGroup group = COA_EntityHelper.GetGroupFromRplId(groupId);

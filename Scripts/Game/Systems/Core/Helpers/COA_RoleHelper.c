@@ -1,8 +1,62 @@
 class COA_RoleHelper
 {	
 	//------------------------------------------------------------------------------------------------
+	//! Prefab -> the role prefab it is or inherits from (itself when it is neither), filled as prefabs are asked about
+	protected static ref map<ResourceName, ResourceName> s_mRoleResources = new map<ResourceName, ResourceName>();
+
+	//------------------------------------------------------------------------------------------------
+	//! The registered role prefab a prefab stands for: itself, or the role prefab it inherits from.
+	//! The per-faction Zeus units (GS_Characters_Zeus) inherit from the role prefabs, and so does
+	//! anything else built on top of one. Returns the prefab unchanged when no role prefab is found.
+	static ResourceName ResolveRoleResource(ResourceName resource)
+	{
+		COA_RolesConfig rolesConfig = COA_GearscriptManager.GetRolesConfig();
+		if (resource.IsEmpty() || !rolesConfig)
+			return resource;
+
+		ResourceName resolved;
+		if (s_mRoleResources.Find(resource, resolved))
+			return resolved;
+
+		resolved = resource;
+		if (!IsRoleResource(rolesConfig, resource))
+		{
+			// The Resource has to outlive the walk up the ancestors
+			Resource loaded = Resource.Load(resource);
+			if (loaded && loaded.IsValid())
+			{
+				BaseContainer container = loaded.GetResource().ToBaseContainer();
+				while (container)
+				{
+					container = container.GetAncestor();
+					if (container && IsRoleResource(rolesConfig, container.GetResourceName()))
+					{
+						resolved = container.GetResourceName();
+						break;
+					}
+				}
+			}
+		}
+
+		s_mRoleResources.Set(resource, resolved);
+		return resolved;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected static bool IsRoleResource(notnull COA_RolesConfig rolesConfig, ResourceName resource)
+	{
+		foreach (COA_RoleConfig roleConfig : rolesConfig.m_RoleConfigs)
+			if (roleConfig.m_RoleResource == resource)
+				return true;
+
+		return false;
+	}
+
+	//------------------------------------------------------------------------------------------------
 	static COA_EGearRole ResourceToRole(ResourceName roleResource)
 	{
+		roleResource = ResolveRoleResource(roleResource);
+
 		foreach(COA_RoleConfig roleConfig : COA_GearscriptManager.GetRolesConfig().m_RoleConfigs)
 			if (roleConfig.m_RoleResource == roleResource)
 				return roleConfig.m_Role;
@@ -28,11 +82,7 @@ class COA_RoleHelper
 		if (!rolesConfig)
 			return false;
 
-		foreach (COA_RoleConfig roleConfig : rolesConfig.m_RoleConfigs)
-			if (roleConfig.m_RoleResource == resource)
-				return true;
-
-		return false;
+		return IsRoleResource(rolesConfig, ResolveRoleResource(resource));
 	};
 
 	// Pulled from the respawn manager, need to find a better solution eventually^tm.

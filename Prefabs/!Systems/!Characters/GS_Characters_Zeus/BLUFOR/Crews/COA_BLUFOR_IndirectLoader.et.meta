@@ -1,0 +1,17 @@
+MetaFileClass {
+ Name "{4EE89030D4F94AF6}Prefabs/!Systems/!Characters/GS_Characters_Zeus/BLUFOR/Crews/COA_BLUFOR_IndirectLoader.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+  EntityTemplateResourceClass XBOX_ONE : PC {
+  }
+  EntityTemplateResourceClass XBOX_SERIES : PC {
+  }
+  EntityTemplateResourceClass PS4 : PC {
+  }
+  EntityTemplateResourceClass PS5 : PC {
+  }
+  EntityTemplateResourceClass HEADLESS : PC {
+  }
+ }
+}
