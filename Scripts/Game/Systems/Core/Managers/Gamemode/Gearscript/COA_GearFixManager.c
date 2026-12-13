@@ -1289,22 +1289,33 @@ class COA_GearFixManager
 				if (!job.m_bSpawnPass)
 					ApplyLoadedFraction(job, gearOverride, character, newWeapon);
 
-				if (job.m_bSpawnPass)
+				// Back in hands: always on a spawn (the gearscript's own draw went to the weapon this
+				// replaced), otherwise only if they were holding the old one. The owner is told which
+				// weapon to wait for - it reaches their client after this call does, and drawing "the
+				// primary" before then picks the pistol or nothing.
+				if (job.m_bSpawnPass || job.m_bWasCurrent)
 				{
-					COA_WeaponHelper.SelectWeapon(character);
-				}
-				else if (job.m_bWasCurrent)
-				{
+					bool selected = false;
+					RplId weaponId = RplId.Invalid();
+					RplComponent weaponRpl = RplComponent.Cast(newWeapon.FindComponent(RplComponent));
+					if (weaponRpl)
+						weaponId = weaponRpl.Id();
+
 					array<WeaponSlotComponent> slots = {};
 					weaponManager.GetWeaponsSlots(slots);
 					foreach (WeaponSlotComponent slot : slots)
 					{
 						if (slot.GetWeaponEntity() == newWeapon)
 						{
-							character.SelectWeaponSlot(slot.GetWeaponSlotIndex());
+							character.SelectWeaponSlot(slot.GetWeaponSlotIndex(), weaponId);
+							selected = true;
 							break;
 						}
 					}
+
+					// Stowed in the inventory instead of a weapon slot: whatever they do have slotted
+					if (!selected && job.m_bSpawnPass)
+						COA_WeaponHelper.SelectWeapon(character);
 				}
 			}
 		}
