@@ -554,6 +554,15 @@ class COA_ArsenalContentsDialog : ChimeraMenuBase
 		SCR_AttributesManagerEditorComponent attributesManager = SCR_AttributesManagerEditorComponent.Cast(SCR_AttributesManagerEditorComponent.GetInstance(SCR_AttributesManagerEditorComponent));
 		if (m_Arsenal && attributesManager)
 		{
+			// The server keeps no more than this; say so instead of saving a cut-off list
+			if (m_aContentPrefabs.Count() > SCR_ArsenalComponent.COA_MAX_CONTENT_ITEMS)
+			{
+				if (m_wCatalogInfo)
+					m_wCatalogInfo.SetTextFormat("The list holds %1 items, the limit is %2. Remove some, then save again.", m_aContentPrefabs.Count(), SCR_ArsenalComponent.COA_MAX_CONTENT_ITEMS);
+
+				return;
+			}
+
 			array<string> prefabs = {};
 			array<int> counts = {};
 			foreach (ResourceName prefab : m_aContentPrefabs)

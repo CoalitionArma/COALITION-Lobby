@@ -45,11 +45,18 @@ class COA_ArsenalContentItem : SCR_ArsenalItemStandalone
 modded class SCR_ArsenalComponent
 {
 	static const int COA_UNLIMITED = -1;
-	static const int COA_MAX_CONTENT_ITEMS = 150; // Keeps the contents RPC small
+	static const int COA_MAX_CONTENT_ITEMS = 600; // "Add current" on a modded arsenal runs to several hundred
+	static const int COA_CONTENTS_CHUNK = 25; // Items per RPC: a whole list in one RPC is too large to arrive reliably
 	static const int COA_MAX_ITEM_COUNT = 9999;
 
 	// Items at count 0 stay listed (hidden from players) so that returning one restocks it
 	protected ref array<ref COA_ArsenalContentItem> m_aCOA_Contents = {};
+
+	// A list arrives in several RPCs; it replaces m_aCOA_Contents once the last one is in
+	protected int m_iCOA_ContentsSequence;
+	protected int m_iCOA_PendingSequence = -1;
+	protected ref array<string> m_aCOA_PendingPrefabs = {};
+	protected ref array<int> m_aCOA_PendingCounts = {};
 
 	//------------------------------------------------------------------------------------------------
 	bool COA_HasCustomContents()
@@ -92,19 +99,52 @@ modded class SCR_ArsenalComponent
 	{
 		array<string> validPrefabs = {};
 		array<int> validCounts = {};
+		set<string> seen = new set<string>();
 
-		int count = Math.Min(Math.Min(prefabs.Count(), counts.Count()), COA_MAX_CONTENT_ITEMS);
+		int received = Math.Min(prefabs.Count(), counts.Count());
+		int count = Math.Min(received, COA_MAX_CONTENT_ITEMS);
+		int unknown;
 		for (int i = 0; i < count; i++)
 		{
-			if (validPrefabs.Contains(prefabs[i]) || !COA_ArsenalContentItem.FindCatalogItem(prefabs[i]))
+			if (seen.Contains(prefabs[i]))
 				continue;
+
+			seen.Insert(prefabs[i]);
+			if (!COA_ArsenalContentItem.FindCatalogItem(prefabs[i]))
+			{
+				unknown++;
+				continue;
+			}
 
 			validPrefabs.Insert(prefabs[i]);
 			validCounts.Insert(Math.ClampInt(counts[i], COA_UNLIMITED, COA_MAX_ITEM_COUNT));
 		}
 
-		COA_RpcDo_SetContents(validPrefabs, validCounts);
-		Rpc(COA_RpcDo_SetContents, validPrefabs, validCounts);
+		if (unknown > 0 || received > count)
+			Print(string.Format("[COA] Arsenal contents: %1 of %2 items kept (%3 in no item catalog, %4 over the limit of %5)", validPrefabs.Count(), received, unknown, received - count, COA_MAX_CONTENT_ITEMS), LogLevel.WARNING);
+
+		COA_ApplyContents(validPrefabs, validCounts);
+
+		// Clients get the list in chunks
+		m_iCOA_ContentsSequence++;
+		int total = validPrefabs.Count();
+		int start = 0;
+		bool sent = false;
+		while (!sent)
+		{
+			int end = Math.Min(start + COA_CONTENTS_CHUNK, total);
+			array<string> chunkPrefabs = {};
+			array<int> chunkCounts = {};
+			for (int j = start; j < end; j++)
+			{
+				chunkPrefabs.Insert(validPrefabs[j]);
+				chunkCounts.Insert(validCounts[j]);
+			}
+
+			sent = end >= total;
+			Rpc(COA_RpcDo_ContentsChunk, m_iCOA_ContentsSequence, start == 0, sent, chunkPrefabs, chunkCounts);
+			start = end;
+		}
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -122,8 +162,43 @@ modded class SCR_ArsenalComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! One part of a new list. A client that streamed the arsenal in midway already has the whole
+	//! list from RplLoad, and skips the parts of a sequence it did not see the start of.
 	[RplRpc(RplChannel.Reliable, RplRcver.Broadcast)]
-	protected void COA_RpcDo_SetContents(array<string> prefabs, array<int> counts)
+	protected void COA_RpcDo_ContentsChunk(int sequence, bool first, bool last, array<string> prefabs, array<int> counts)
+	{
+		if (first)
+		{
+			m_iCOA_PendingSequence = sequence;
+			m_aCOA_PendingPrefabs.Clear();
+			m_aCOA_PendingCounts.Clear();
+		}
+		else if (sequence != m_iCOA_PendingSequence)
+		{
+			return;
+		}
+
+		if (prefabs && counts)
+		{
+			int count = Math.Min(prefabs.Count(), counts.Count());
+			for (int i = 0; i < count; i++)
+			{
+				m_aCOA_PendingPrefabs.Insert(prefabs[i]);
+				m_aCOA_PendingCounts.Insert(counts[i]);
+			}
+		}
+
+		if (!last)
+			return;
+
+		m_iCOA_PendingSequence = -1;
+		COA_ApplyContents(m_aCOA_PendingPrefabs, m_aCOA_PendingCounts);
+		m_aCOA_PendingPrefabs.Clear();
+		m_aCOA_PendingCounts.Clear();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void COA_ApplyContents(notnull array<string> prefabs, notnull array<int> counts)
 	{
 		m_aCOA_Contents.Clear();
 		foreach (int i, string prefab : prefabs)
