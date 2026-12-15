@@ -3,9 +3,16 @@ class COA_PlayerRadialMenuManagerClass : ScriptComponentClass
 
 }
 
+class COA_PlayerRadialMenuCategory
+{
+    string id;
+    ResourceName iconImageSet;
+    string iconName;
+}
+
 class COA_PlayerRadialMenuAction
 {
-    string catagoryID;
+    COA_PlayerRadialMenuCategory category;
     SCR_SelectionMenuEntry entry;
 }
 
@@ -17,6 +24,7 @@ class COA_PlayerRadialMenuManager : ScriptComponent
 
     protected SCR_RadialMenu m_RadialMenu;
 
+    protected ref array<ref COA_PlayerRadialMenuCategory> m_aRegisteredCategories = {};
     protected ref array<ref COA_PlayerRadialMenuAction> m_aRegisteredActions = {};
 
     protected ref ScriptInvoker<SCR_SelectionMenuEntry> m_OnActionPerformed = new ScriptInvoker<SCR_SelectionMenuEntry>();
@@ -133,7 +141,7 @@ class COA_PlayerRadialMenuManager : ScriptComponent
             
             foreach (SCR_SelectionMenuCategoryEntry existingCategory : categories)
             {
-                if (existingCategory.GetId() == action.catagoryID)
+                if (existingCategory.GetId() == action.category.id)
                 {
                     catagory = existingCategory;
                     break;
@@ -143,8 +151,9 @@ class COA_PlayerRadialMenuManager : ScriptComponent
             if (!catagory)
             {
                 catagory = new SCR_SelectionMenuCategoryEntry();
-                catagory.SetId(action.catagoryID);
-                catagory.SetName(action.catagoryID);
+                catagory.SetId(action.category.id);
+                catagory.SetName(action.category.id);
+                catagory.SetIcon(action.category.iconImageSet, action.category.iconName);
                 
                 categories.Insert(catagory);
                 
@@ -156,15 +165,66 @@ class COA_PlayerRadialMenuManager : ScriptComponent
     }
 
     //------------------------------------------------------------------------------------------------
+    //! Registers a category and its icon.
+    //! \param[in] categoryID Name used to group entries in this category.
+    //! \param[in] iconImageSet Image set resource for the category icon.
+    //! \param[in] iconName Icon name within the image set.
+    COA_PlayerRadialMenuCategory RegisterCategory(string categoryID, ResourceName iconImageSet, string iconName)
+    {
+        foreach (COA_PlayerRadialMenuCategory registeredCategory : m_aRegisteredCategories)
+        {
+            if (registeredCategory.id == categoryID)
+                return registeredCategory;
+        }
+
+        COA_PlayerRadialMenuCategory category = new COA_PlayerRadialMenuCategory();
+        category.id = categoryID;
+        category.iconImageSet = iconImageSet;
+        category.iconName = iconName;
+        m_aRegisteredCategories.Insert(category);
+        return category;
+    }
+
+    //------------------------------------------------------------------------------------------------
+    //! Returns a previously registered category for other components to reuse.
+    //! \param[in] categoryID ID passed to RegisterCategory.
+    COA_PlayerRadialMenuCategory GetCategory(string categoryID)
+    {
+        foreach (COA_PlayerRadialMenuCategory category : m_aRegisteredCategories)
+        {
+            if (category.id == categoryID)
+                return category;
+        }
+
+        return null;
+    }
+
+    //------------------------------------------------------------------------------------------------
     //! Adds a menu option to the player radial menu.
     //! This registers a single entry for a category and makes it available when the redial menu is built.
     //! Use this to add quick actions, toggles, or utility entries to the player's radial menu.
-    //! \param[in] catagoryName Name of the category/group the entry should belong to. Entries with the same category name are grouped together under one radial menu section.
+    //! \param[in] category COA_PlayerRadialMenuCategory object containing the category entry.
     //! \param[in] entry The SCR_SelectionMenuEntry to register. It will be displayed and invoked when the user selects it from the radial menu.
-    void RegisterEntry(string catagoryName, SCR_SelectionMenuEntry entry)
+    void RegisterEntry(COA_PlayerRadialMenuCategory category, SCR_SelectionMenuEntry entry)
     {
+        if (!category || !entry)
+            return;
+
+        bool isRegisteredCategory;
+        foreach (COA_PlayerRadialMenuCategory registeredCategory : m_aRegisteredCategories)
+        {
+            if (registeredCategory == category)
+            {
+                isRegisteredCategory = true;
+                break;
+            }
+        }
+
+        if (!isRegisteredCategory)
+            return;
+
         COA_PlayerRadialMenuAction action = new COA_PlayerRadialMenuAction();
-        action.catagoryID = catagoryName;
+        action.category = category;
         action.entry = entry;
 
         m_aRegisteredActions.Insert(action);
