@@ -18,7 +18,7 @@ FrameWidgetClass {
    "Z Order" 99
    "Is Visible" 0
    {
-    PanelWidgetClass "{6694ADF1AE3F49B5}" {
+    SmartPanelWidgetClass "{6694ADF1AE3F49B5}" {
      Name "Panel0"
      Slot FrameWidgetSlot "{6694ADF1AE3F49D1}" {
       Anchor 0.5 0.5 0.5 0.5
@@ -31,7 +31,8 @@ FrameWidgetClass {
       SizeY 50
       OffsetBottom 18.43
      }
-     Color 0.042 0.042 0.042 1
+     Color 0.0033 0.0037 0.0052 0.92
+     style rounded_12px
     }
     TextWidgetClass "{66948BF1C605874F}" {
      Name "SlotWarningText"
@@ -46,7 +47,7 @@ FrameWidgetClass {
       SizeY 0
       OffsetBottom 0
      }
-     Color 1 0.5427 0.0513 1
+     Color 0.8070 0.4020 0.0648 1
      Text "Hold U to Open Slotting Menu"
      "Font Size" 237
      "Horizontal Alignment" Center
@@ -180,264 +181,417 @@ FrameWidgetClass {
    }
    Clipping True
   }
-  FrameWidgetClass "{6900000000000001}" {
+  FrameWidgetClass "{6A64000000001034}" {
    Name "DamageReportPanel"
-   Slot FrameWidgetSlot "{6900000000000002}" {
+   Slot FrameWidgetSlot "{6A64000000001024}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -490
     OffsetLeft -490
-    PositionY -215
-    OffsetTop -215
+    PositionY -230
+    OffsetTop -230
     SizeX 980
     OffsetRight -490
-    SizeY 430
-    OffsetBottom -215
+    SizeY 460
+    OffsetBottom -230
    }
    "Z Order" 90
    "Is Visible" 0
    {
-    ImageWidgetClass "{6900000000000003}" {
+    SmartPanelWidgetClass "{6A64000000001026}" {
      Name "DamageReportBackground"
-     Slot FrameWidgetSlot "{6900000000000004}" {
+     Slot FrameWidgetSlot "{6A64000000001025}" {
       Anchor 0 0 1 1
+      PositionX 0
       OffsetLeft 0
+      PositionY 0
       OffsetTop 0
       SizeX 0
       OffsetRight 0
       SizeY 0
       OffsetBottom 0
      }
-     Color 0 0 0 0.85
+     Color 0.0033 0.0037 0.0052 0.985
+     style rounded_12px
     }
-    TextWidgetClass "{6900000000000005}" {
+    ImageWidgetClass "{6A64000000001028}" {
+     Name "DamageReportAccent"
+     Slot FrameWidgetSlot "{6A64000000001027}" {
+      Anchor 0 0 1 0
+      PositionX 0
+      OffsetLeft 0
+      PositionY 0
+      OffsetTop 0
+      SizeX 0
+      OffsetRight 0
+      SizeY 3
+      OffsetBottom -3
+     }
+     Color 0.5841 0.0369 0.0369 1
+    }
+    TextWidgetClass "{6A6400000000102B}" {
      Name "DamageReportTitle"
-     Slot FrameWidgetSlot "{6900000000000006}" {
+     Slot FrameWidgetSlot "{6A64000000001029}" {
       Anchor 0 0 1 0
-      OffsetLeft 20
-      OffsetTop 12
-      SizeX -40
-      OffsetRight 20
-      SizeY 32
-      OffsetBottom -44
+      PositionX 24
+      OffsetLeft 24
+      PositionY 16
+      OffsetTop 16
+      SizeX -48
+      OffsetRight 24
+      SizeY 20
+      OffsetBottom -36
      }
-     Color 1 1 1 1
+     Color 0.3968 0.4564 0.6038 1
      Text "DAMAGE REPORT"
-     "Font Size" 24
-     "Horizontal Alignment" Center
+     "Font Size" 14
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
      "Vertical Alignment" Center
-     FontProperties FontProperties "{6900000000000007}" {
+     FontProperties FontProperties "{6A6400000000102A}" {
       Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-      OutlineSize 1
      }
     }
-    TextWidgetClass "{6900000000000008}" {
+    TextWidgetClass "{6A6400000000102E}" {
      Name "DamageReportSubject"
-     Slot FrameWidgetSlot "{6900000000000009}" {
-      Anchor 0 0 1 0
-      OffsetLeft 20
-      OffsetTop 42
-      SizeX -40
-      OffsetRight 20
-      SizeY 24
-      OffsetBottom -66
+     Slot FrameWidgetSlot "{6A6400000000102C}" {
+      Anchor 0 0 0.6 0
+      PositionX 24
+      OffsetLeft 24
+      PositionY 38
+      OffsetTop 38
+      SizeX -24
+      OffsetRight 0
+      SizeY 40
+      OffsetBottom -78
      }
-     Color 0.72 0.72 0.72 1
+     Color 0.8632 0.8879 0.9301 1
      Text ""
-     "Font Size" 16
-     "Horizontal Alignment" Center
+     "Font Size" 28
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
      "Vertical Alignment" Center
+     FontProperties FontProperties "{6A6400000000102D}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
     }
-    FrameWidgetClass "{690000000000000A}" {
+    TextWidgetClass "{6A64000000001031}" {
+     Name "DamageReportSummary"
+     Slot FrameWidgetSlot "{6A6400000000102F}" {
+      Anchor 0.6 0 1 0
+      PositionX 0
+      OffsetLeft 0
+      PositionY 38
+      OffsetTop 38
+      SizeX -24
+      OffsetRight 24
+      SizeY 40
+      OffsetBottom -78
+     }
+     Color 0.3968 0.4564 0.6038 1
+     Text ""
+     "Font Size" 17
+     "Min Font Size" 10
+     "Horizontal Alignment" Right
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6A64000000001030}" {
+      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+     }
+    }
+    ImageWidgetClass "{6A64000000001033}" {
+     Name "DamageReportDivider"
+     Slot FrameWidgetSlot "{6A64000000001032}" {
+      Anchor 0 0 1 0
+      PositionX 24
+      OffsetLeft 24
+      PositionY 84
+      OffsetTop 84
+      SizeX -48
+      OffsetRight 24
+      SizeY 1
+      OffsetBottom -85
+     }
+     Color 1 1 1 0.013
+    }
+    FrameWidgetClass "{6A64000000001017}" {
      Name "DamageReportBodyFrame"
-     Slot FrameWidgetSlot "{690000000000000B}" {
-      Anchor 0 0 0 0
-      OffsetLeft 20
-      OffsetTop 76
-      SizeX 330
-      OffsetRight -350
-      SizeY 330
-      OffsetBottom -406
+     Slot FrameWidgetSlot "{6A64000000001001}" {
+      Anchor 0 0 0 1
+      PositionX 24
+      OffsetLeft 24
+      PositionY 96
+      OffsetTop 96
+      SizeX 320
+      OffsetRight -344
+      SizeY -120
+      OffsetBottom 24
      }
      {
-      ImageWidgetClass "{690000000000000C}" {
+      SmartPanelWidgetClass "{6A64000000001003}" {
        Name "DamageReportBodyBackground"
-       Slot FrameWidgetSlot "{690000000000000D}" {
+       Slot FrameWidgetSlot "{6A64000000001002}" {
         Anchor 0 0 1 1
+        PositionX 0
         OffsetLeft 0
+        PositionY 0
         OffsetTop 0
         SizeX 0
         OffsetRight 0
         SizeY 0
         OffsetBottom 0
        }
-       Color 0.042 0.042 0.042 0.92
+       Color 0.0075 0.0086 0.0123 1
+       style rounded_6px
       }
-      ImageWidgetClass "{6900000000000022}" {
+      ImageWidgetClass "{6A64000000001005}" {
        Name "DamageReportBodyOutline"
-       Slot FrameWidgetSlot "{6900000000000023}" {
+       Slot FrameWidgetSlot "{6A64000000001004}" {
         Anchor 0 0 1 1
-        OffsetLeft 0
-        OffsetTop 0
-        SizeX 0
-        OffsetRight 0
-        SizeY 0
-        OffsetBottom 0
+        PositionX 10
+        OffsetLeft 10
+        PositionY 10
+        OffsetTop 10
+        SizeX -20
+        OffsetRight 10
+        SizeY -58
+        OffsetBottom 48
        }
        Color 1 1 1 1
        Texture "{FA3183D43A82BEFB}UI/Images/DamageReport/ace_player_model.edds"
        Size 512 512
       }
-      ImageWidgetClass "{690000000000000E}" {
+      ImageWidgetClass "{6A64000000001007}" {
        Name "DamageRegionHead"
-       Slot FrameWidgetSlot "{690000000000000F}" {
+       Slot FrameWidgetSlot "{6A64000000001006}" {
         Anchor 0 0 1 1
-        OffsetLeft 0
-        OffsetTop 0
-        SizeX 0
-        OffsetRight 0
-        SizeY 0
-        OffsetBottom 0
+        PositionX 10
+        OffsetLeft 10
+        PositionY 10
+        OffsetTop 10
+        SizeX -20
+        OffsetRight 10
+        SizeY -58
+        OffsetBottom 48
        }
        Color 1 1 1 0
        Texture "{DD56B2D615DF6168}UI/Images/DamageReport/damage_head.edds"
        Size 512 512
       }
-      ImageWidgetClass "{6900000000000010}" {
+      ImageWidgetClass "{6A64000000001009}" {
        Name "DamageRegionTorso"
-       Slot FrameWidgetSlot "{6900000000000011}" {
+       Slot FrameWidgetSlot "{6A64000000001008}" {
         Anchor 0 0 1 1
-        OffsetLeft 0
-        OffsetTop 0
-        SizeX 0
-        OffsetRight 0
-        SizeY 0
-        OffsetBottom 0
+        PositionX 10
+        OffsetLeft 10
+        PositionY 10
+        OffsetTop 10
+        SizeX -20
+        OffsetRight 10
+        SizeY -58
+        OffsetBottom 48
        }
        Color 1 1 1 0
        Texture "{624C15FE16D3E6D9}UI/Images/DamageReport/damage_torso.edds"
        Size 512 512
       }
-      ImageWidgetClass "{6900000000000012}" {
+      ImageWidgetClass "{6A6400000000100B}" {
        Name "DamageRegionLeftArm"
-       Slot FrameWidgetSlot "{6900000000000013}" {
+       Slot FrameWidgetSlot "{6A6400000000100A}" {
         Anchor 0 0 1 1
-        OffsetLeft 0
-        OffsetTop 0
-        SizeX 0
-        OffsetRight 0
-        SizeY 0
-        OffsetBottom 0
+        PositionX 10
+        OffsetLeft 10
+        PositionY 10
+        OffsetTop 10
+        SizeX -20
+        OffsetRight 10
+        SizeY -58
+        OffsetBottom 48
        }
        Color 1 1 1 0
        Texture "{635CFD77538EF5B5}UI/Images/DamageReport/damage_left_arm.edds"
        Size 512 512
       }
-      ImageWidgetClass "{6900000000000014}" {
+      ImageWidgetClass "{6A6400000000100D}" {
        Name "DamageRegionRightArm"
-       Slot FrameWidgetSlot "{6900000000000015}" {
+       Slot FrameWidgetSlot "{6A6400000000100C}" {
         Anchor 0 0 1 1
-        OffsetLeft 0
-        OffsetTop 0
-        SizeX 0
-        OffsetRight 0
-        SizeY 0
-        OffsetBottom 0
+        PositionX 10
+        OffsetLeft 10
+        PositionY 10
+        OffsetTop 10
+        SizeX -20
+        OffsetRight 10
+        SizeY -58
+        OffsetBottom 48
        }
        Color 1 1 1 0
        Texture "{96DD13FD6E5A7CAA}UI/Images/DamageReport/damage_right_arm.edds"
        Size 512 512
       }
-      ImageWidgetClass "{6900000000000016}" {
+      ImageWidgetClass "{6A6400000000100F}" {
        Name "DamageRegionLeftLeg"
-       Slot FrameWidgetSlot "{6900000000000017}" {
+       Slot FrameWidgetSlot "{6A6400000000100E}" {
         Anchor 0 0 1 1
-        OffsetLeft 0
-        OffsetTop 0
-        SizeX 0
-        OffsetRight 0
-        SizeY 0
-        OffsetBottom 0
+        PositionX 10
+        OffsetLeft 10
+        PositionY 10
+        OffsetTop 10
+        SizeX -20
+        OffsetRight 10
+        SizeY -58
+        OffsetBottom 48
        }
        Color 1 1 1 0
        Texture "{48EDAB246566DEB3}UI/Images/DamageReport/damage_left_leg.edds"
        Size 512 512
       }
-      ImageWidgetClass "{6900000000000018}" {
+      ImageWidgetClass "{6A64000000001011}" {
        Name "DamageRegionRightLeg"
-       Slot FrameWidgetSlot "{6900000000000019}" {
+       Slot FrameWidgetSlot "{6A64000000001010}" {
         Anchor 0 0 1 1
-        OffsetLeft 0
-        OffsetTop 0
-        SizeX 0
-        OffsetRight 0
-        SizeY 0
-        OffsetBottom 0
+        PositionX 10
+        OffsetLeft 10
+        PositionY 10
+        OffsetTop 10
+        SizeX -20
+        OffsetRight 10
+        SizeY -58
+        OffsetBottom 48
        }
        Color 1 1 1 0
        Texture "{6B1AFAA6450E91FA}UI/Images/DamageReport/damage_right_leg.edds"
        Size 512 512
       }
-      TextWidgetClass "{690000000000001A}" {
-       Name "DamageReportFatalRegion"
-       Slot FrameWidgetSlot "{690000000000001B}" {
+      ImageWidgetClass "{6A64000000001013}" {
+       Name "DamageReportFatalBG"
+       Slot FrameWidgetSlot "{6A64000000001012}" {
         Anchor 0 1 1 1
-        OffsetLeft 12
-        PositionY -28
-        OffsetTop -28
-        SizeX -24
-        OffsetRight 12
-        SizeY 20
-        OffsetBottom 8
+        PositionX 10
+        OffsetLeft 10
+        PositionY -42
+        OffsetTop -42
+        SizeX -20
+        OffsetRight 10
+        SizeY 32
+        OffsetBottom 10
        }
-       Color 0.9 0.9 0.9 1
-       Text "Fatal Location: No fatal damage recorded"
-       "Font Size" 15
+       Color 0.011 0.0137 0.0212 1
+      }
+      TextWidgetClass "{6A64000000001016}" {
+       Name "DamageReportFatalRegion"
+       Slot FrameWidgetSlot "{6A64000000001014}" {
+        Anchor 0 1 1 1
+        PositionX 20
+        OffsetLeft 20
+        PositionY -42
+        OffsetTop -42
+        SizeX -40
+        OffsetRight 20
+        SizeY 32
+        OffsetBottom 10
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "No fatal damage recorded"
+       "Font Size" 16
+       "Min Font Size" 10
        "Horizontal Alignment" Center
        "Vertical Alignment" Center
+       FontProperties FontProperties "{6A64000000001015}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
       }
      }
     }
-    FrameWidgetClass "{690000000000001C}" {
+    FrameWidgetClass "{6A64000000001023}" {
      Name "DamageReportLogFrame"
-     Slot FrameWidgetSlot "{690000000000001D}" {
+     Slot FrameWidgetSlot "{6A64000000001018}" {
       Anchor 0 0 1 1
-      OffsetLeft 370
-      OffsetTop 76
-      SizeX -390
-      OffsetRight 20
-      SizeY -100
+      PositionX 364
+      OffsetLeft 364
+      PositionY 96
+      OffsetTop 96
+      SizeX -388
+      OffsetRight 24
+      SizeY -120
       OffsetBottom 24
      }
      {
-      ImageWidgetClass "{690000000000001E}" {
+      SmartPanelWidgetClass "{6A6400000000101A}" {
        Name "DamageReportLogBackground"
-       Slot FrameWidgetSlot "{690000000000001F}" {
+       Slot FrameWidgetSlot "{6A64000000001019}" {
         Anchor 0 0 1 1
+        PositionX 0
         OffsetLeft 0
+        PositionY 0
         OffsetTop 0
         SizeX 0
         OffsetRight 0
         SizeY 0
         OffsetBottom 0
        }
-       Color 0.042 0.042 0.042 0.92
+       Color 0.0075 0.0086 0.0123 1
+       style rounded_6px
       }
-      RichTextWidgetClass "{6900000000000020}" {
+      TextWidgetClass "{6A6400000000101D}" {
+       Name "DamageReportLogTitle"
+       Slot FrameWidgetSlot "{6A6400000000101B}" {
+        Anchor 0 0 1 0
+        PositionX 18
+        OffsetLeft 18
+        PositionY 12
+        OffsetTop 12
+        SizeX -36
+        OffsetRight 18
+        SizeY 22
+        OffsetBottom -34
+       }
+       Color 0.3968 0.4564 0.6038 1
+       Text "HIT LOG"
+       "Font Size" 14
+       "Min Font Size" 10
+       "Horizontal Alignment" Left
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6A6400000000101C}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+      ImageWidgetClass "{6A6400000000101F}" {
+       Name "DamageReportLogDivider"
+       Slot FrameWidgetSlot "{6A6400000000101E}" {
+        Anchor 0 0 1 0
+        PositionX 18
+        OffsetLeft 18
+        PositionY 40
+        OffsetTop 40
+        SizeX -36
+        OffsetRight 18
+        SizeY 1
+        OffsetBottom -41
+       }
+       Color 1 1 1 0.013
+      }
+      RichTextWidgetClass "{6A64000000001022}" {
        Name "DamageReportLog"
-       Slot FrameWidgetSlot "{6900000000000021}" {
+       Slot FrameWidgetSlot "{6A64000000001020}" {
         Anchor 0 0 1 1
-        OffsetLeft 16
-        OffsetTop 14
-        SizeX -32
-        OffsetRight 16
-        SizeY -28
+        PositionX 18
+        OffsetLeft 18
+        PositionY 50
+        OffsetTop 50
+        SizeX -36
+        OffsetRight 18
+        SizeY -64
         OffsetBottom 14
        }
-       Color 0.9 0.9 0.9 1
-       Text "No damage recorded."
-       "Font Size" 16
-       "Min Font Size" 16
        Wrap 1
+       Color 0.8632 0.8879 0.9301 1
+       Text "No damage recorded."
+       "Font Size" 17
+       "Min Font Size" 10
+       "Horizontal Alignment" Left
+       "Vertical Alignment" Top
+       FontProperties FontProperties "{6A64000000001021}" {
+        Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+       }
       }
      }
     }
@@ -926,7 +1080,7 @@ FrameWidgetClass {
       SizeY -360
       OffsetBottom 180
      }
-     Color 0.144 0.144 0.144 0.35
+     Color 0.0075 0.0086 0.0123 0.96
      Texture "{123C22FEC78BBCF7}UI/Images/UIElements/tab.edds"
      Size 640 360
      "Transition width" 0.71
@@ -945,7 +1099,7 @@ FrameWidgetClass {
       SizeY -413.809
       OffsetBottom 207.4
      }
-     Color 1 1 1 0.35
+     Color 1 1 1 0.85
      Rotation 270
      Texture "{D45AE7F19DBF4021}UI/Textures/InventoryIcons/Medical/lines_UI.edds"
      Size 64 64
@@ -965,8 +1119,8 @@ FrameWidgetClass {
       SizeY 0
       OffsetBottom 0
      }
-     Opacity 0.2
-     Color 0.042 0.042 0.042 1
+     Opacity 1
+     Color 0.0033 0.0037 0.0052 0.92
      "Transition width" 0.71
      Progress 0.5
     }
@@ -1398,7 +1552,7 @@ FrameWidgetClass {
       SizeY -360
       OffsetBottom 180
      }
-     Color 0.144 0.144 0.144 0.35
+     Color 0.0075 0.0086 0.0123 0.96
      Texture "{123C22FEC78BBCF7}UI/Images/UIElements/tab.edds"
      Size 640 360
      "Transition width" 0.71
@@ -1417,7 +1571,7 @@ FrameWidgetClass {
       SizeY -413.809
       OffsetBottom 207.4
      }
-     Color 1 1 1 0.35
+     Color 1 1 1 0.85
      Rotation 90
      Texture "{D45AE7F19DBF4021}UI/Textures/InventoryIcons/Medical/lines_UI.edds"
      Size 64 64
@@ -1437,8 +1591,8 @@ FrameWidgetClass {
       SizeY 0
       OffsetBottom 0
      }
-     Opacity 0.2
-     Color 0.042 0.042 0.042 1
+     Opacity 1
+     Color 0.0033 0.0037 0.0052 0.92
      "Transition width" 0.71
      Progress 0.5
     }
@@ -1561,8 +1715,8 @@ FrameWidgetClass {
         OffsetLeft 1477.99
         PositionY -5.096
         OffsetTop -5.096
-        SizeX -2697.69
-        OffsetRight 1219.7
+        SizeX -2700.243
+        OffsetRight 1222.253
         SizeY 0
         OffsetBottom 5.096
        }
@@ -1577,14 +1731,14 @@ FrameWidgetClass {
        Name "Compass0"
        Slot FrameWidgetSlot "{6335338FD7906532}" {
         Anchor 0 0 1 1
-        PositionX -450.048
-        OffsetLeft -450.048
-        PositionY -0.306
-        OffsetTop -0.306
-        SizeX -2661.89
-        OffsetRight 3111.94
+        PositionX -402.01
+        OffsetLeft -402.01
+        PositionY -5.096
+        OffsetTop -5.096
+        SizeX -2700.243
+        OffsetRight 3102.253
         SizeY 0
-        OffsetBottom 0.306
+        OffsetBottom 5.096
        }
        Opacity 0.5
        Texture "{AAC9CD790A7F63FA}UI/Images/SpecImages/Spec_Compass.edds"
@@ -1596,14 +1750,14 @@ FrameWidgetClass {
        Name "Compass1"
        Slot FrameWidgetSlot "{6335338FD7906532}" {
         Anchor 0 0 1 1
-        PositionX 3350.02
-        OffsetLeft 3350.02
-        PositionY 0.364
-        OffsetTop 0.364
-        SizeX -2661.9
-        OffsetRight -688.115
+        PositionX 3357.99
+        OffsetLeft 3357.99
+        PositionY -5.096
+        OffsetTop -5.096
+        SizeX -2700.243
+        OffsetRight -657.747
         SizeY 0
-        OffsetBottom -0.364
+        OffsetBottom 5.096
        }
        Opacity 0.5
        Texture "{AAC9CD790A7F63FA}UI/Images/SpecImages/Spec_Compass.edds"
@@ -1652,7 +1806,7 @@ FrameWidgetClass {
          Slot LayoutSlot "{6674EDCBB2814F4E}" {
           Padding 0 0 0 5
          }
-         Color 0 0 0 0.35
+         Color 0.0033 0.0037 0.0052 0.92
          "Shadow Offset" 0.5 0.5
         }
         TextWidgetClass "{64E05E71F1A66A86}" {
@@ -1686,7 +1840,7 @@ FrameWidgetClass {
          Slot LayoutSlot "{6674EDC2C99EA65D}" {
           Padding 0 0 0 5
          }
-         Color 0 0 0 0.35
+         Color 0.0033 0.0037 0.0052 0.92
          "Shadow Offset" 0.5 0.5
         }
         TextWidgetClass "{6674EDC792D10A4E}" {
@@ -1720,7 +1874,7 @@ FrameWidgetClass {
          Slot LayoutSlot "{6674EDC2A0D91810}" {
           Padding 0 0 0 5
          }
-         Color 0 0 0 0.35
+         Color 0.0033 0.0037 0.0052 0.92
          "Shadow Offset" 0.5 0.5
         }
         TextWidgetClass "{6674EDC70672776A}" {
@@ -1754,7 +1908,7 @@ FrameWidgetClass {
          Slot LayoutSlot "{6674EDC22A587ED5}" {
           Padding 0 0 0 5
          }
-         Color 0 0 0 0.35
+         Color 0.0033 0.0037 0.0052 0.92
          "Shadow Offset" 0.5 0.5
         }
         TextWidgetClass "{6674EDC7024408FB}" {
@@ -1788,7 +1942,7 @@ FrameWidgetClass {
          Slot LayoutSlot "{6674EDC20FB459B3}" {
           Padding 0 0 0 5
          }
-         Color 0 0 0 0.35
+         Color 0.0033 0.0037 0.0052 0.92
          "Shadow Offset" 0.5 0.5
         }
         TextWidgetClass "{6674EDC778D8EE10}" {
@@ -1826,7 +1980,7 @@ FrameWidgetClass {
       SizeY -320
       OffsetBottom 55
      }
-     Color 0.144 0.144 0.144 0.35
+     Color 0.0075 0.0086 0.0123 0.96
      Texture "{123C22FEC78BBCF7}UI/Images/UIElements/tab.edds"
      Size 640 360
      "Transition width" 0.71
@@ -1845,7 +1999,7 @@ FrameWidgetClass {
       SizeY -413.809
       OffsetBottom 82
      }
-     Color 1 1 1 0.35
+     Color 1 1 1 0.85
      Rotation 270
      Texture "{D45AE7F19DBF4021}UI/Textures/InventoryIcons/Medical/lines_UI.edds"
      Size 64 64
@@ -1854,69 +2008,205 @@ FrameWidgetClass {
     }
    }
   }
-  ScaleWidgetClass "{CFC5CA0000000100}" : "{B206B37D7D02D9F4}UI/layouts/Menus/Spectator/Elements/CameraModeButtons.layout" {
-   Name "CameraModeButtons"
-   Slot FrameWidgetSlot "{CFC5CA0000000101}" {
+  ScaleWidgetClass "{68B43878917A5827}" : "{80CE24AD6D65F26C}UI/layouts/Menus/Spectator/Elements/EntityInfoDisplay.layout" {
+   Name "EntityInfoDisplay"
+   Slot FrameWidgetSlot "{6A7114000000014D}" {
     Anchor 0.5 1 0.5 1
-    PositionX -175
-    OffsetLeft -175
-    PositionY -154
-    OffsetTop -154
-    SizeX 350
-    OffsetRight -175
-    SizeY 36
-    OffsetBottom 118
+    PositionX -210
+    OffsetLeft -210
+    PositionY -268
+    OffsetTop -268
+    SizeX 420
+    OffsetRight -210
+    SizeY 196
+    OffsetBottom 72
+   }
+  }
+  FrameWidgetClass "{6A71140000000159}" {
+   Name "KeyHintBar"
+   Slot FrameWidgetSlot "{6A71140000000151}" {
+    Anchor 0.5 1 0.5 1
+    PositionX -500
+    OffsetLeft -500
+    PositionY -64
+    OffsetTop -64
+    SizeX 1000
+    OffsetRight -500
+    SizeY 52
+    OffsetBottom 12
+   }
+   "Z Order" 5
+   {
+    SmartPanelWidgetClass "{6A71140000000153}" {
+     Name "KeyHintTab"
+     Slot FrameWidgetSlot "{6A71140000000152}" {
+      Anchor 0 0 0 0
+      PositionX 425
+      OffsetLeft 425
+      PositionY 0
+      OffsetTop 0
+      SizeX 150
+      OffsetRight -575
+      SizeY 28
+      OffsetBottom -28
+     }
+     Color 0.0033 0.0037 0.0052 0.85
+     style rounded_6px
+    }
+    TextWidgetClass "{6A71140000000155}" {
+     Name "KeyHintTabLabel"
+     Slot FrameWidgetSlot "{6A71140000000154}" {
+      Anchor 0 0 0 0
+      PositionX 425
+      OffsetLeft 425
+      PositionY 0
+      OffsetTop 0
+      SizeX 150
+      OffsetRight -575
+      SizeY 22
+      OffsetBottom -22
+     }
+     Color 0.3968 0.4564 0.6038 1
+     Text "CONTROLS"
+     "Font Size" 11
+     "Min Font Size" 10
+     "Horizontal Alignment" Center
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6A71140000000156}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    SmartPanelWidgetClass "{6A71140000000158}" {
+     Name "KeyHintBG"
+     Slot FrameWidgetSlot "{6A71140000000157}" {
+      Anchor 0 0 1 1
+      PositionX 0
+      OffsetLeft 0
+      PositionY 22
+      OffsetTop 22
+      SizeX 0
+      OffsetRight 0
+      SizeY -22
+      OffsetBottom 0
+     }
+     Color 0.0033 0.0037 0.0052 0.85
+     style rounded_6px
+    }
+    RichTextWidgetClass "{6A7114000000014F}" {
+     Name "KeyHintText"
+     Slot FrameWidgetSlot "{6A7114000000014E}" {
+      Anchor 0 0 1 1
+      PositionX 14
+      OffsetLeft 14
+      PositionY 22
+      OffsetTop 22
+      SizeX -28
+      OffsetRight 14
+      SizeY -22
+      OffsetBottom 0
+     }
+     Color 0.3968 0.4564 0.6038 1
+     Text ""
+     "Font Size" 13
+     "Min Font Size" 9
+     "Horizontal Alignment" Center
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6A71140000000150}" {
+      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+     }
+    }
+   }
+  }
+  ButtonWidgetClass "{BEBC3A654EC68370}" {
+   Name "RespawnStatus"
+   Slot FrameWidgetSlot "{50BE9486C779B008}" {
+    Anchor 0.5 0 0.5 0
+    PositionX -190
+    OffsetLeft -190
+    PositionY 52
+    OffsetTop 52
+    SizeX 380
+    OffsetRight -190
+    SizeY 58
+    OffsetBottom -110
+   }
+   "Z Order" 5
+   "Is Visible" 0
+   Color 1 1 1 0
+   components {
+    SCR_ButtonComponent "{FA89475568DBFBE4}" {
+     m_BackgroundDefault 0 0 0 0
+     m_BackgroundHovered 0.011 0.0137 0.0212 0.5
+     m_BackgroundSelected 0 0 0 0
+     m_BackgroundSelectedHovered 0.011 0.0137 0.0212 0.5
+     m_BackgroundClicked 0.0144 0.0168 0.0262 0.6
+     m_bShowBorderOnFocus 0
+    }
    }
    {
-    FrameWidgetClass "{CFC5CA0000000002}" {
-     Prefab "{CFC5CA0000000002}"
+    OverlayWidgetClass "{805BBE01380E3F24}" {
+     Name "RespawnStatusLayers"
+     Slot ButtonWidgetSlot "{CF52425CBA8274FC}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
      {
-      ImageWidgetClass "{CFC5CA0000000004}" {
-       Prefab "{CFC5CA0000000004}"
+      SmartPanelWidgetClass "{9CB662D3C94AE6AF}" {
+       Name "RespawnStatusBG"
+       Slot OverlayWidgetSlot "{36D295E92939F87F}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       Color 0.0033 0.0037 0.0052 0.85
+       style rounded_6px
       }
-      HorizontalLayoutWidgetClass "{CFC5CA0000000006}" {
-       Prefab "{CFC5CA0000000006}"
+      ImageWidgetClass "{D106CECF25E4D5CD}" {
+       Name "RespawnStatusPill"
+       Slot OverlayWidgetSlot "{173DA449C00B053A}" {
+        HorizontalAlign 0
+        VerticalAlign 1
+        Padding 10 0 0 0
+       }
+       Color 0.807 0.402 0.0648 1
+       Size 3 34
+      }
+      VerticalLayoutWidgetClass "{E12D15F0AA36E22D}" {
+       Name "RespawnStatusLines"
+       Slot OverlayWidgetSlot "{0F1BADDF7C09ECCC}" {
+        HorizontalAlign 3
+        VerticalAlign 1
+        Padding 22 0 14 0
+       }
        {
-        FrameWidgetClass "{CFC5CA0000000008}" {
-         Prefab "{CFC5CA0000000008}"
-         {
-          ImageWidgetClass "{CFC5CA0000000010}" {
-           Prefab "{CFC5CA0000000010}"
-          }
-          TextWidgetClass "{CFC5CA0000000012}" {
-           Prefab "{CFC5CA0000000012}"
-          }
-          ButtonWidgetClass "{CFC5CA0000000014}" {
-           Prefab "{CFC5CA0000000014}"
-          }
+        TextWidgetClass "{D49AF71D438A65F5}" {
+         Name "RespawnStatusTitle"
+         Slot LayoutSlot "{C761D34F642E2466}" {
+          HorizontalAlign 3
+         }
+         Color 0.8632 0.8879 0.9301 1
+         Text "Respawning in 0:00"
+         "Font Size" 20
+         "Min Font Size" 14
+         "Horizontal Alignment" Center
+         "Vertical Alignment" Center
+         FontProperties FontProperties "{6D7981D0D33D6E01}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
          }
         }
-        FrameWidgetClass "{CFC5CA0000000018}" {
-         Prefab "{CFC5CA0000000018}"
-         {
-          ImageWidgetClass "{CFC5CA0000000020}" {
-           Prefab "{CFC5CA0000000020}"
-          }
-          TextWidgetClass "{CFC5CA0000000022}" {
-           Prefab "{CFC5CA0000000022}"
-          }
-          ButtonWidgetClass "{CFC5CA0000000024}" {
-           Prefab "{CFC5CA0000000024}"
-          }
+        RichTextWidgetClass "{80F162B7E025F7C8}" {
+         Name "RespawnStatusDetail"
+         Slot LayoutSlot "{3A56DCB668EEC9D0}" {
+          HorizontalAlign 3
+          Padding 0 2 0 0
          }
-        }
-        FrameWidgetClass "{CFC5CA0000000028}" {
-         Prefab "{CFC5CA0000000028}"
-         {
-          ImageWidgetClass "{CFC5CA0000000030}" {
-           Prefab "{CFC5CA0000000030}"
-          }
-          TextWidgetClass "{CFC5CA0000000032}" {
-           Prefab "{CFC5CA0000000032}"
-          }
-          ButtonWidgetClass "{CFC5CA0000000034}" {
-           Prefab "{CFC5CA0000000034}"
-          }
+         Color 0.3968 0.4564 0.6038 1
+         Text ""
+         "Font Size" 13
+         "Min Font Size" 9
+         "Horizontal Alignment" Center
+         "Vertical Alignment" Center
+         FontProperties FontProperties "{5684F559224F3222}" {
+          Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
          }
         }
        }
@@ -1925,51 +2215,33 @@ FrameWidgetClass {
     }
    }
   }
-  ScaleWidgetClass "{68B43878917A5827}" : "{80CE24AD6D65F26C}UI/layouts/Menus/Spectator/Elements/EntityInfoDisplay.layout" {
-   Name "EntityInfoDisplay"
-   Slot FrameWidgetSlot "{68B4386FF0862A5A}" {
-    Anchor 0.5 1 0.5 1
-    PositionX -175
-    OffsetLeft -175
-    PositionY -110
-    OffsetTop -110
-    SizeX 350
-    OffsetRight -175
-    SizeY 90
-    OffsetBottom 20
+  FrameWidgetClass "{6A7114000000015D}" {
+   Name "KillFeed"
+   Slot FrameWidgetSlot "{6A7114000000015A}" {
+    Anchor 1 0 1 0
+    PositionX -376
+    OffsetLeft -376
+    PositionY 60
+    OffsetTop 60
+    SizeX 360
+    OffsetRight 16
+    SizeY 200
+    OffsetBottom -260
    }
+   "Z Order" 5
    {
-    FrameWidgetClass "{68B4386F22E954D9}" {
-     Prefab "{68B4386F22E954D9}"
-     {
-      ImageWidgetClass "{68B4386F2B93A280}" {
-       Prefab "{68B4386F2B93A280}"
-      }
-      VerticalLayoutWidgetClass "{68B4386142F725B6}" {
-       Prefab "{68B4386142F725B6}"
-       {
-        TextWidgetClass "{68B4386F74A20FAF}" {
-         Prefab "{68B4386F74A20FAF}"
-        }
-        TextWidgetClass "{68B4386017BABB0A}" {
-         Prefab "{68B4386017BABB0A}"
-        }
-        HorizontalLayoutWidgetClass "{68B43863815C8A4B}" {
-         Prefab "{68B43863815C8A4B}"
-         {
-          TextWidgetClass "{68B4386049A85C9C}" {
-           Prefab "{68B4386049A85C9C}"
-          }
-          TextWidgetClass "{68B43863AE17F1F1}" {
-           Prefab "{68B43863AE17F1F1}"
-          }
-         }
-        }
-        SliderWidgetClass "{68B438635C75B6D2}" {
-         Prefab "{68B438635C75B6D2}"
-        }
-       }
-      }
+    VerticalLayoutWidgetClass "{6A7114000000015C}" {
+     Name "KillFeedList"
+     Slot FrameWidgetSlot "{6A7114000000015B}" {
+      Anchor 0 0 1 1
+      PositionX 0
+      OffsetLeft 0
+      PositionY 0
+      OffsetTop 0
+      SizeX 0
+      OffsetRight 0
+      SizeY 0
+      OffsetBottom 0
      }
     }
    }

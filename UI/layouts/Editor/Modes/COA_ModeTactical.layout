@@ -1,0 +1,431 @@
+FrameWidgetClass {
+ Name "ModeTactical"
+ components {
+  SCR_BaseModeEditorUIComponent "{6A6612AB7E3CB101}" {
+  }
+  COA_TacticalHUDEditorUIComponent "{6A6612AB7E3CB102}" {
+  }
+ }
+ {
+  FrameWidgetClass "{6A6612AB7E3CB110}" : "{2B8174DFA0BB53BD}UI/layouts/Editor/Cursors/Cursor_Gamepad.layout" {
+   Name "Cursor"
+   Slot FrameWidgetSlot "{6A6612AB7E3CB111}" {
+    Anchor 0 0 1 1
+    PositionX 0
+    OffsetLeft 0
+    PositionY 0
+    OffsetTop 0
+    SizeX -1920
+    OffsetRight 0
+    SizeY -1080
+    OffsetBottom 0
+   }
+   components {
+    SCR_SelectionEditorUIComponent "{50F4ED2BB98C80DA}" {
+     m_UnselectedState ACTIVE
+    }
+   }
+   {
+   }
+  }
+  FrameWidgetClass "{6A6612AB7E3CB112}" : "{6C241229C02E23AA}UI/layouts/Editor/EditableEntities/EditableEntities.layout" {
+   Name "Entities"
+   Slot FrameWidgetSlot "{6A6612AB7E3CB113}" {
+    Anchor 0 0 1 1
+    PositionX 0
+    OffsetLeft 0
+    PositionY 0
+    OffsetTop 0
+    SizeX -1920
+    OffsetRight 0
+    SizeY -1080
+    OffsetBottom 0
+   }
+  }
+  FrameWidgetClass "{6A6612AB7E3CB114}" {
+   Name "SquadLabels"
+   Slot FrameWidgetSlot "{6A6612AB7E3CB115}" {
+    Anchor 0 0 1 1
+    PositionX 0
+    OffsetLeft 0
+    PositionY 0
+    OffsetTop 0
+    SizeX 0
+    OffsetRight 0
+    SizeY 0
+    OffsetBottom 0
+   }
+   "Ignore Cursor" 1
+  }
+  FrameWidgetClass "{6A6612AB7E3CB201}" {
+   Name "Header"
+   Slot FrameWidgetSlot "{6A6612AB7E3CB202}" {
+    Anchor 0.5 0 0.5 0
+    PositionX -300
+    OffsetLeft -300
+    PositionY 12
+    OffsetTop 12
+    SizeX 600
+    OffsetRight -300
+    SizeY 52
+    OffsetBottom -64
+   }
+   "Z Order" 20
+   {
+    ImageWidgetClass "{6A6612AB7E3CB203}" {
+     Name "HeaderBG"
+     Slot FrameWidgetSlot "{6A6612AB7E3CB204}" {
+      Anchor 0 0 1 1
+      PositionX 0
+      OffsetLeft 0
+      PositionY 0
+      OffsetTop 0
+      SizeX 0
+      OffsetRight 0
+      SizeY 0
+      OffsetBottom 0
+     }
+     Color 0.0033 0.0037 0.0052 0.92
+    }
+    ImageWidgetClass "{6A6612AB7E3CB205}" {
+     Name "HeaderAccent"
+     Slot FrameWidgetSlot "{6A6612AB7E3CB206}" {
+      Anchor 0 0 0 1
+      PositionX 0
+      OffsetLeft 0
+      PositionY 0
+      OffsetTop 0
+      SizeX 3
+      OffsetRight -3
+      SizeY 0
+      OffsetBottom 0
+     }
+     Color 0.5841 0.0369 0.0369 1
+    }
+    TextWidgetClass "{6A6612AB7E3CB207}" {
+     Name "HeaderTitle"
+     Slot FrameWidgetSlot "{6A6612AB7E3CB208}" {
+      Anchor 0 0 0 0
+      PositionX 14
+      OffsetLeft 14
+      PositionY 7
+      OffsetTop 7
+      SizeX 460
+      OffsetRight -474
+      SizeY 20
+      OffsetBottom -27
+     }
+     Color 0.8632 0.8879 0.9301 1
+     Text "TACTICAL CAMERA"
+     "Font Size" 17
+     "Min Font Size" 11
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6A6612AB7E3CB209}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    TextWidgetClass "{6A6612AB7E3CB20A}" {
+     Name "HeaderHint"
+     Slot FrameWidgetSlot "{6A6612AB7E3CB20B}" {
+      Anchor 0 0 0 0
+      PositionX 14
+      OffsetLeft 14
+      PositionY 28
+      OffsetTop 28
+      SizeX 460
+      OffsetRight -474
+      SizeY 18
+      OffsetBottom -46
+     }
+     Color 0.3968 0.4564 0.6038 1
+     Text "Left-click a squad to select it  -  right-click the ground to give it an order"
+     "Font Size" 13
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6A6612AB7E3CB20C}" {
+      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+     }
+    }
+    ButtonWidgetClass "{6A6612AB7E3CB20D}" {
+     Name "ExitButton"
+     Slot FrameWidgetSlot "{6A6612AB7E3CB20E}" {
+      Anchor 1 0 1 1
+      PositionX -108
+      OffsetLeft -108
+      PositionY 8
+      OffsetTop 8
+      SizeX 96
+      OffsetRight 12
+      SizeY -16
+      OffsetBottom 8
+     }
+     Color 1 1 1 0
+     components {
+      COA_TacticalExitButton "{6A6612AB7E3CB20F}" {
+      }
+      SCR_ModularButtonComponent "{6A6612AB7E3CB210}" {
+       m_aEffects {
+        SCR_ButtonEffectColor "{6A6612AB7E3CB218}" {
+         m_eEvents 6159
+         m_sWidgetName "ExitBG"
+         m_fAnimationTime 0.12
+         m_cDefault 0.011 0.0137 0.0212 1
+         m_cHovered 0.5841 0.0369 0.0369 1
+         m_cActivated 0.5841 0.0369 0.0369 1
+         m_cActivatedHovered 0.5841 0.0369 0.0369 1
+         m_cFocusGained 0.5841 0.0369 0.0369 1
+         m_cFocusLost 0.011 0.0137 0.0212 1
+        }
+       }
+      }
+     }
+     {
+      OverlayWidgetClass "{6A6612AB7E3CB211}" {
+       Name "ExitOverlay"
+       Slot ButtonWidgetSlot "{6A6612AB7E3CB212}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       {
+        ImageWidgetClass "{6A6612AB7E3CB213}" {
+         Name "ExitBG"
+         Slot OverlayWidgetSlot "{6A6612AB7E3CB214}" {
+          HorizontalAlign 3
+          VerticalAlign 3
+         }
+         Color 0.011 0.0137 0.0212 1
+        }
+        TextWidgetClass "{6A6612AB7E3CB215}" {
+         Name "ExitText"
+         Slot OverlayWidgetSlot "{6A6612AB7E3CB216}" {
+          HorizontalAlign 1
+          VerticalAlign 1
+         }
+         Color 0.8632 0.8879 0.9301 1
+         Text "EXIT"
+         "Font Size" 15
+         "Min Font Size" 11
+         "Horizontal Alignment" Center
+         "Vertical Alignment" Center
+         FontProperties FontProperties "{6A6612AB7E3CB217}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+  VerticalLayoutWidgetClass "{6A6612AB7E3CB301}" {
+   Name "SquadPanel"
+   Slot FrameWidgetSlot "{6A6612AB7E3CB302}" {
+    Anchor 0 0 0 0
+    PositionX 16
+    OffsetLeft 16
+    PositionY 84
+    OffsetTop 84
+    SizeX 320
+    OffsetRight -336
+    SizeY 400
+    OffsetBottom -484
+    SizeToContent 1
+   }
+   "Z Order" 20
+   {
+    OverlayWidgetClass "{6A6612AB7E3CB303}" {
+     Name "SquadHeader"
+     Slot LayoutSlot "{6A6612AB7E3CB304}" {
+      HorizontalAlign 3
+      Padding 0 0 0 2
+     }
+     {
+      ImageWidgetClass "{6A6612AB7E3CB305}" {
+       Name "SquadHeaderBG"
+       Slot OverlayWidgetSlot "{6A6612AB7E3CB306}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       Color 0.0033 0.0037 0.0052 0.92
+      }
+      ImageWidgetClass "{6A6612AB7E3CB307}" {
+       Name "SquadHeaderAccent"
+       Slot OverlayWidgetSlot "{6A6612AB7E3CB308}" {
+        HorizontalAlign 3
+        VerticalAlign 0
+       }
+       Size 320 3
+       Color 0.5841 0.0369 0.0369 1
+      }
+      VerticalLayoutWidgetClass "{6A6612AB7E3CB309}" {
+       Name "SquadHeaderText"
+       Slot OverlayWidgetSlot "{6A6612AB7E3CB30A}" {
+        HorizontalAlign 3
+        VerticalAlign 1
+        Padding 12 8 12 7
+       }
+       {
+        HorizontalLayoutWidgetClass "{6A6612AB7E3CB30B}" {
+         Name "SquadTitleRow"
+         Slot LayoutSlot "{6A6612AB7E3CB30C}" {
+          HorizontalAlign 3
+         }
+         {
+          TextWidgetClass "{6A6612AB7E3CB30D}" {
+           Name "SquadTitle"
+           Slot LayoutSlot "{6A6612AB7E3CB30E}" {
+            SizeMode Fill
+            VerticalAlign 1
+           }
+           Color 0.8632 0.8879 0.9301 1
+           Text "SQUADS"
+           "Font Size" 16
+           "Min Font Size" 11
+           "Horizontal Alignment" Left
+           "Vertical Alignment" Center
+           FontProperties FontProperties "{6A6612AB7E3CB30F}" {
+            Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+           }
+          }
+          TextWidgetClass "{6A6612AB7E3CB310}" {
+           Name "SquadCount"
+           Slot LayoutSlot "{6A6612AB7E3CB311}" {
+            VerticalAlign 1
+           }
+           Color 0.3968 0.4564 0.6038 1
+           Text "0"
+           "Font Size" 16
+           "Min Font Size" 11
+           "Horizontal Alignment" Right
+           "Vertical Alignment" Center
+           FontProperties FontProperties "{6A6612AB7E3CB312}" {
+            Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+           }
+          }
+         }
+        }
+        TextWidgetClass "{6A6612AB7E3CB313}" {
+         Name "SquadHint"
+         Slot LayoutSlot "{6A6612AB7E3CB314}" {
+          HorizontalAlign 3
+         }
+         Color 0.3968 0.4564 0.6038 1
+         Text "Click a squad to select it and fly to it"
+         "Font Size" 12
+         "Min Font Size" 9
+         "Horizontal Alignment" Left
+         "Vertical Alignment" Center
+         FontProperties FontProperties "{6A6612AB7E3CB315}" {
+          Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+         }
+        }
+       }
+      }
+     }
+    }
+    VerticalLayoutWidgetClass "{6A6612AB7E3CB316}" {
+     Name "SquadList"
+     Slot LayoutSlot "{6A6612AB7E3CB317}" {
+      HorizontalAlign 3
+     }
+    }
+   }
+  }
+  OverlayWidgetClass "{6A6612AB7E3CB401}" {
+   Name "InfoPanel"
+   Slot FrameWidgetSlot "{6A6612AB7E3CB402}" {
+    Anchor 0.5 1 0.5 1
+    PositionX 0
+    OffsetLeft 0
+    PositionY -24
+    OffsetTop -24
+    SizeX 600
+    OffsetRight -600
+    SizeY 56
+    OffsetBottom -32
+    Alignment 0.5 1
+    SizeToContent 1
+   }
+   "Z Order" 20
+   {
+    ImageWidgetClass "{6A6612AB7E3CB403}" {
+     Name "InfoBG"
+     Slot OverlayWidgetSlot "{6A6612AB7E3CB404}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     Color 0.0033 0.0037 0.0052 0.85
+    }
+    VerticalLayoutWidgetClass "{6A6612AB7E3CB405}" {
+     Name "InfoText"
+     Slot OverlayWidgetSlot "{6A6612AB7E3CB406}" {
+      HorizontalAlign 1
+      VerticalAlign 1
+      Padding 18 8 18 8
+     }
+     {
+      TextWidgetClass "{6A6612AB7E3CB407}" {
+       Name "SelectionInfo"
+       Slot LayoutSlot "{6A6612AB7E3CB408}" {
+        HorizontalAlign 1
+       }
+       Color 0.3968 0.4564 0.6038 1
+       Text "No squad selected"
+       "Font Size" 15
+       "Min Font Size" 11
+       "Horizontal Alignment" Center
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6A6612AB7E3CB409}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+      TextWidgetClass "{6A6612AB7E3CB40A}" {
+       Name "CameraInfo"
+       Slot LayoutSlot "{6A6612AB7E3CB40B}" {
+        HorizontalAlign 1
+       }
+       Color 0.3968 0.4564 0.6038 1
+       Text ""
+       "Font Size" 13
+       "Min Font Size" 10
+       "Horizontal Alignment" Center
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6A6612AB7E3CB40C}" {
+        Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+       }
+      }
+     }
+    }
+   }
+  }
+  FrameWidgetClass "{6A6612AB7E3CB501}" : "{DBF85B0190DE8C25}UI/layouts/Editor/Compass/Compass.layout" {
+   Name "Compass0"
+   Slot FrameWidgetSlot "{6A6612AB7E3CB502}" {
+    Anchor 1 1 1 1
+    PositionX -130
+    OffsetLeft -130
+    PositionY -130
+    OffsetTop -130
+    SizeX 200
+    OffsetRight -70
+    SizeY 200
+    OffsetBottom -70
+    Alignment 0.5 0.5
+   }
+   Opacity 0.5
+   {
+   }
+  }
+  FrameWidgetClass "{6A6612AB7E3CB503}" : "{854650EAF734E1EF}UI/layouts/Editor/Tooltips/Tooltip_Manager.layout" {
+   Name "TooltipManager0"
+   Slot FrameWidgetSlot "{6A6612AB7E3CB504}" {
+    SizeX 0
+    OffsetRight 0
+    SizeY 0
+    OffsetBottom 0
+   }
+  }
+ }
+}

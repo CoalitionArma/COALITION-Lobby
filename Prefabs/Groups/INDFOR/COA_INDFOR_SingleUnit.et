@@ -1,0 +1,7 @@
+SCR_AIGroup : "{242BC3C6BCE96EA5}Prefabs/Groups/INDFOR/Group_FIA_Base.et" {
+ ID "0000000000000001"
+ coords 0 0 0
+ m_faction "INDFOR"
+ m_bDeleteWhenEmpty 1
+ m_bPlayable 0
+}

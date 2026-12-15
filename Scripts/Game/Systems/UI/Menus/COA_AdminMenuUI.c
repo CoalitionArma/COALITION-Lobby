@@ -2,6 +2,9 @@
 //! Administrative menu for server management
 class COA_AdminMenu : ChimeraMenuBase
 {
+	// Hover/press feedback and entrance animation - see COA_UIPolish
+	protected ref COA_MenuPolish m_UIPolish;
+
 	//-----------------------------------------------------------------------------
 	// UI Components
 	//-----------------------------------------------------------------------------
@@ -51,6 +54,8 @@ class COA_AdminMenu : ChimeraMenuBase
 	protected SCR_ButtonTextComponent m_healMenuButton;
 	protected SCR_ButtonTextComponent m_ticketMenuButton;
 	protected SCR_ButtonTextComponent m_GamemodeMenuButton;
+	protected SCR_ButtonTextComponent m_EnvironmentMenuButton;
+	protected SCR_ButtonTextComponent m_GearFixMenuButton;
 	
 	// Action buttons
 	protected SCR_ButtonTextComponent m_actionButton;
@@ -76,6 +81,9 @@ class COA_AdminMenu : ChimeraMenuBase
 	protected ref COA_GearScriptConfigStruct m_gearsetlist;
 	
 	protected bool m_bGameModeMenuOpen = false;
+	protected bool m_bHintMenuOpen = false;
+	protected bool m_bEnvironmentMenuOpen = false;
+	protected ref COA_GearFixPanel m_GearFixPanel;
 	protected ref array<int> m_CachedTickets = {};
 	
 	//-----------------------------------------------------------------------------
@@ -109,6 +117,9 @@ class COA_AdminMenu : ChimeraMenuBase
 		
 		// Delay opening of initial menu
 		GetGame().GetCallqueue().Call(DelayedMenuInitialization);
+
+		// Hover feedback on buttons without their own, and a quick staggered fade-in (COA_UIPolish)
+		m_UIPolish = new COA_MenuPolish(GetRootWidget(), true);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -119,12 +130,19 @@ class COA_AdminMenu : ChimeraMenuBase
 		SCR_ButtonTextComponent filterLogHigh = GetMenuButton("HighFilterButton", m_wRoot);
 		SCR_ButtonTextComponent filterLogMedium = GetMenuButton("MediumFilterButton", m_wRoot);
 		SCR_ButtonTextComponent filterLogLow = GetMenuButton("LowFilterButton", m_wRoot);
-		if (!filterLogLow || !filterLogMedium || !filterLogLow)
+		if (!filterLogHigh || !filterLogMedium || !filterLogLow)
 			return;
 		
 		filterLogHigh.m_OnToggled.Insert(ToggleLogLevelFilter);
 		filterLogMedium.m_OnToggled.Insert(ToggleLogLevelFilter);
 		filterLogLow.m_OnToggled.Insert(ToggleLogLevelFilter);
+
+		// The gear check's warning card opens the menu straight on the Gear Fix tab
+		if (COA_GearFixClient.HasPendingOpen())
+		{
+			GearFixButton();
+			return;
+		}
 
 		InitializeTicketMenu();
 		UpdateMenuButtonColors(m_ticketMenuButton);
@@ -189,6 +207,36 @@ class COA_AdminMenu : ChimeraMenuBase
 		
 		return EditBoxWidget.Cast(widget.FindAnyWidget(EditBox));
 	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Like GetListBox, but returns null instead of failing when the widget isn't in the layout
+	protected SCR_ListBoxComponent FindListBox(string listbox, Widget widget = null)
+	{
+		if (!widget)
+			widget = m_wMenuContent;
+
+		if (!widget)
+			return null;
+
+		Widget listRoot = widget.FindAnyWidget(listbox);
+		if (!listRoot)
+			return null;
+
+		return SCR_ListBoxComponent.Cast(listRoot.FindHandler(SCR_ListBoxComponent));
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Text widget lookup that tolerates a missing widget
+	protected TextWidget FindText(string name, Widget widget = null)
+	{
+		if (!widget)
+			widget = m_wMenuContent;
+
+		if (!widget)
+			return null;
+
+		return TextWidget.Cast(widget.FindAnyWidget(name));
+	}
 	
 	//------------------------------------------------------------------------------------------------
 	//! Initialize menu navigation buttons
@@ -221,6 +269,28 @@ class COA_AdminMenu : ChimeraMenuBase
 		// Heal menu button
 		m_GamemodeMenuButton = SCR_ButtonTextComponent.GetButtonText("GamemodeButton", m_wRoot);
 		m_GamemodeMenuButton.m_OnClicked.Insert(GamemodeButton);
+
+		// Weather & time menu button
+		m_EnvironmentMenuButton = SCR_ButtonTextComponent.GetButtonText("EnvironmentButton", m_wRoot);
+		if (m_EnvironmentMenuButton)
+			m_EnvironmentMenuButton.m_OnClicked.Insert(EnvironmentButton);
+
+		// Gear Fix menu button
+		m_GearFixMenuButton = SCR_ButtonTextComponent.GetButtonText("GearFixButton", m_wRoot);
+		if (m_GearFixMenuButton)
+			m_GearFixMenuButton.m_OnClicked.Insert(GearFixButton);
+
+		// Nav rail hover: the item's own rounded fill fades in (it's transparent until selected), rather than
+		// the generic square overlay COA_MenuPolish would give the transparent button
+		array<SCR_ButtonTextComponent> navButtons = {m_ticketMenuButton, m_respawnMenuButton, m_teleportMenuButton, m_healMenuButton, m_resetGearMenuButton, m_hintMenuButton, m_GamemodeMenuButton, m_EnvironmentMenuButton, m_GearFixMenuButton};
+		foreach (SCR_ButtonTextComponent navButton : navButtons)
+		{
+			if (!navButton)
+				continue;
+
+			Widget navRoot = navButton.GetRootWidget();
+			COA_UIHoverEffect.Attach(navRoot, navRoot.FindAnyWidget("NavBG"), COA_EHoverStyle.RAISE);
+		}
 	}
 	
 	//------------------------------------------------------------------------------------------------
@@ -242,16 +312,26 @@ class COA_AdminMenu : ChimeraMenuBase
 	//! Clean up when menu is closed
 	override void OnMenuClose()
 	{
+		if (m_UIPolish)
+		{
+			m_UIPolish.Cleanup();
+			m_UIPolish = null;
+		}
+
 		super.OnMenuClose();
 
 		SCR_UISoundEntity.SoundEvent(SCR_SoundEvent.SOUND_FE_HUD_PAUSE_MENU_CLOSE);
 		GetGame().GetInputManager().RemoveActionListener("ChatToggle", EActionTrigger.DOWN, Action_OnCOA_ChatToggleAction);
 		
+		CleanupGearFixPanel();
+
 		if (m_wMenuContent)
 			delete m_wMenuContent;
-		
+
 		CloseConfirmAction();
-		
+		CloseEndMissionDialog();
+		CloseContextMenu();
+
 		if (m_ChatPanel)
 			m_ChatPanel.SetAlwaysVisible(false);
 	}
@@ -318,26 +398,75 @@ class COA_AdminMenu : ChimeraMenuBase
 		ClearMenu();
 		InitializeGamemodeMenu();
 	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Activates the Weather & Time menu
+	void EnvironmentButton()
+	{
+		UpdateMenuButtonColors(m_EnvironmentMenuButton);
+		ClearMenu();
+		InitializeEnvironmentMenu();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Activates the Gear Fix menu
+	void GearFixButton()
+	{
+		UpdateMenuButtonColors(m_GearFixMenuButton);
+		ClearMenu();
+		InitializeGearFixMenu();
+	}
 	
 	//------------------------------------------------------------------------------------------------
 	//! Updates menu button colors to highlight the active menu
 	//! \param[in]  activeButton The button widget of the active menu button
 	protected void UpdateMenuButtonColors(SCR_ButtonTextComponent activeButton)
 	{
-		// Default color for inactive buttons
-		Color inactiveColor = Color.FromSRGBA(23, 26, 28, 255);
-		
-		// Set all texts to inactive color
-		m_ticketMenuButton.GetRootWidget().SetColor(inactiveColor);
-		m_respawnMenuButton.GetRootWidget().SetColor(inactiveColor);
-		m_resetGearMenuButton.GetRootWidget().SetColor(inactiveColor);
-		m_teleportMenuButton.GetRootWidget().SetColor(inactiveColor);
-		m_hintMenuButton.GetRootWidget().SetColor(inactiveColor);
-		m_healMenuButton.GetRootWidget().SetColor(inactiveColor);
-		m_GamemodeMenuButton.GetRootWidget().SetColor(inactiveColor);
-		
-		// Set active button text to white
-		activeButton.GetRootWidget().SetColor(Color.FromSRGBA(18, 20, 22, 255));
+		array<SCR_ButtonTextComponent> navButtons = {m_ticketMenuButton, m_respawnMenuButton, m_teleportMenuButton, m_healMenuButton, m_resetGearMenuButton, m_hintMenuButton, m_GamemodeMenuButton, m_EnvironmentMenuButton, m_GearFixMenuButton};
+		foreach (SCR_ButtonTextComponent navButton : navButtons)
+		{
+			if (navButton)
+				SetNavButtonActive(navButton.GetRootWidget(), navButton == activeButton);
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Nav rail item look: active = raised fill, accent bar, bright icon and label
+	protected void SetNavButtonActive(Widget button, bool active)
+	{
+		if (!button)
+			return;
+
+		// Through the hover effect: the item was just clicked, so it's hovered and its animation would paint over a plain SetColor
+		Widget navBG = button.FindAnyWidget("NavBG");
+		if (navBG)
+		{
+			if (active)
+				COA_UIHoverEffect.SetTargetColor(button, navBG, Color.FromSRGBA(28, 31, 40, 255));
+			else
+				COA_UIHoverEffect.SetTargetColor(button, navBG, Color.FromSRGBA(28, 31, 40, 0));
+		}
+
+		Widget accent = button.FindAnyWidget("NavAccent");
+		if (accent)
+		{
+			if (active)
+				accent.SetColor(Color.FromSRGBA(201, 54, 54, 255));
+			else
+				accent.SetColor(Color.FromSRGBA(201, 54, 54, 0));
+		}
+
+		Color foreground = Color.FromSRGBA(169, 180, 204, 255);
+		if (active)
+			foreground = Color.FromSRGBA(239, 242, 247, 255);
+
+		Widget icon = button.FindAnyWidget("NavIcon");
+		if (icon)
+			icon.SetColor(foreground);
+
+		Widget label = button.FindAnyWidget("NavLabel");
+		if (label)
+			label.SetColor(foreground);
 	}
 	
 	//------------------------------------------------------------------------------------------------ 	
@@ -351,6 +480,9 @@ class COA_AdminMenu : ChimeraMenuBase
 	//! Resets visibility and clears event handlers
 	void ClearMenu()
 	{
+		CloseContextMenu();
+		CleanupGearFixPanel();
+
 		// Remove menu widget
 		if (m_wMenuContent)
 			delete m_wMenuContent;
@@ -363,6 +495,11 @@ class COA_AdminMenu : ChimeraMenuBase
 		m_factions.Clear();
 		m_selectableFactions.Clear();
 		m_bGameModeMenuOpen = false;
+		m_bHintMenuOpen = false;
+		m_bEnvironmentMenuOpen = false;
+		m_aWeatherStateNames.Clear();
+		m_aAnnouncementTemplates.Clear();
+		CloseEndMissionDialog();
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -476,6 +613,8 @@ class COA_AdminMenu : ChimeraMenuBase
 
 			list.AddItemWithColor(string.Format("%1", name), playerFaction.GetFactionColor());
 		}
+
+		AttachContextMenu(list);
 
 		if (selectOpenTicket)
 			SelectOpenTicketOnwer(list);
@@ -664,6 +803,8 @@ class COA_AdminMenu : ChimeraMenuBase
 
 			list.AddItemWithColor(string.Format("%1", name), playerFaction.GetFactionColor());
 		}
+
+		AttachContextMenu(list);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -696,7 +837,7 @@ class COA_AdminMenu : ChimeraMenuBase
 		SCR_ButtonTextComponent filterLogHigh = GetMenuButton("HighFilterButton", m_wRoot);
 		SCR_ButtonTextComponent filterLogMedium = GetMenuButton("MediumFilterButton", m_wRoot);
 		SCR_ButtonTextComponent filterLogLow = GetMenuButton("LowFilterButton", m_wRoot);
-		if (!filterLogLow || !filterLogMedium || !filterLogLow)
+		if (!filterLogHigh || !filterLogMedium || !filterLogLow)
 			return;
 
 		ImageWidget filterLogHighCheck = GetImageWidget("HighFilterButtonImage", m_wRoot);
@@ -717,15 +858,28 @@ class COA_AdminMenu : ChimeraMenuBase
 	float m_fUpdateBuffer = 0;
 	override void OnMenuUpdate(float tDelta)
 	{
+		if (m_UIPolish)
+			m_UIPolish.Update(tDelta);
+
 		super.OnMenuUpdate(tDelta);
 
 		if (m_ChatPanel)
 			m_ChatPanel.OnUpdateChat(tDelta);
-		
+
+		// The right-click menu's player left (ticket rows stay - a ticket can be closed after they leave)
+		if (m_wContextMenu && m_iContextTicket == -1 && !m_playerManager.IsPlayerConnected(m_iContextPlayerId))
+			CloseContextMenu();
+
 		if (m_fUpdateBuffer >= 1)
 		{
 			if (m_bGameModeMenuOpen)
 				GamemodeMenuUpdate();
+			if (m_bHintMenuOpen)
+				UpdateCountdownStatus();
+			if (m_bEnvironmentMenuOpen)
+				EnvironmentMenuUpdate();
+			if (m_GearFixPanel)
+				m_GearFixPanel.Update();
 			m_fUpdateBuffer = 0;
 		}
 		m_fUpdateBuffer += tDelta;
@@ -755,7 +909,8 @@ class COA_AdminMenu : ChimeraMenuBase
 	void InitializeGearMenu()
 	{
 		// Load menu content widget
-        m_wMenuContent = GetGame().GetWorkspace().CreateWidgets("{5C7EC9AAE498F6B6}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/GearMenu.layout");
+		m_wMenuContent = GetGame().GetWorkspace().CreateWidgets("{5C7EC9AAE498F6B6}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/GearMenu.layout");
+		COA_UIPolish.AttachHoverEffects(m_wMenuContent); // hover feedback - sub-menus are separate workspace roots
 		if (!m_wMenuContent)
 			return;
 		
@@ -1191,6 +1346,7 @@ class COA_AdminMenu : ChimeraMenuBase
 	{
 		// Load menu content widget
 		m_wMenuContent = GetGame().GetWorkspace().CreateWidgets("{FD7582ED92D34192}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/TicketMenu.layout");
+		COA_UIPolish.AttachHoverEffects(m_wMenuContent); // hover feedback - sub-menus are separate workspace roots
 		if (!m_wMenuContent)
 			return;
 		
@@ -1395,6 +1551,17 @@ class COA_AdminMenu : ChimeraMenuBase
 			string name = m_playerManager.GetPlayerName(playerId);
 			playerList.AddItem(string.Format("%1:%2", playerId ,name));
 		}
+
+		AttachContextMenu(playerList);
+
+		// "Open ticket" from another tab's right-click menu - rows are in the order of the tickets array
+		if (m_iTicketToSelect > 0)
+		{
+			int index = tickets.Find(m_iTicketToSelect);
+			m_iTicketToSelect = 0;
+			if (index >= 0 && index < playerList.GetItemCount())
+				playerList.SetItemSelected(index, true, true);
+		}
 	}
 	
 	//------------------------------------------------------------------------------------------------
@@ -1425,25 +1592,25 @@ class COA_AdminMenu : ChimeraMenuBase
 		SCR_ButtonTextComponent filterLogHigh = GetMenuButton("HighFilterButton", m_wRoot);
 		SCR_ButtonTextComponent filterLogMedium = GetMenuButton("MediumFilterButton", m_wRoot);
 		SCR_ButtonTextComponent filterLogLow = GetMenuButton("LowFilterButton", m_wRoot);
-		if (!filterLogLow || !filterLogMedium || !filterLogLow)
+		if (!filterLogHigh || !filterLogMedium || !filterLogLow)
 			return;
 
 		// Format and add the messages to the list
 		foreach (int i, ref COA_AdminActionLog action : reversed)
 		{
-			Color textColor = Color.White;
+			Color textColor = Color.FromSRGBA(239, 242, 247, 255);
 
 			if (action.level == COA_EAdminLogLevel.High)
 				if (!filterLogHigh.IsToggled())
 					continue;
 				else
-					textColor = Color.Red;
+					textColor = Color.FromSRGBA(232, 96, 96, 255);
 
 			if (action.level == COA_EAdminLogLevel.Medium)
 				if (!filterLogMedium.IsToggled())
 					continue;
 				else
-					textColor = Color.Orange;
+					textColor = Color.FromSRGBA(232, 170, 72, 255);
 
 			if (action.level == COA_EAdminLogLevel.Low && !filterLogLow.IsToggled())
 				continue;
@@ -1463,6 +1630,7 @@ class COA_AdminMenu : ChimeraMenuBase
 	{
 		// Load menu content widget
 		m_wMenuContent = GetGame().GetWorkspace().CreateWidgets("{0F4AF70DE5AA8A96}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/RespawnMenu.layout");
+		COA_UIPolish.AttachHoverEffects(m_wMenuContent); // hover feedback - sub-menus are separate workspace roots
 		if (!m_wMenuContent)
 			return;
 		
@@ -1572,6 +1740,8 @@ class COA_AdminMenu : ChimeraMenuBase
 				m_spawnPoints.Insert(playerId);
 			}
 		}
+
+		AttachContextMenu(respawnPoints);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -1635,6 +1805,7 @@ class COA_AdminMenu : ChimeraMenuBase
 	{
 		// Load menu content widget
 		m_wMenuContent = GetGame().GetWorkspace().CreateWidgets("{681BEBC7B2B45D4E}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/TeleportMenu.layout");
+		COA_UIPolish.AttachHoverEffects(m_wMenuContent); // hover feedback - sub-menus are separate workspace roots
 		if (!m_wMenuContent)
 			return;
 		
@@ -1824,6 +1995,7 @@ class COA_AdminMenu : ChimeraMenuBase
 	{
 		// Load menu content widget
 		m_wMenuContent = GetGame().GetWorkspace().CreateWidgets("{10F6DA929AEE2069}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/HintMenu.layout");
+		COA_UIPolish.AttachHoverEffects(m_wMenuContent); // hover feedback - sub-menus are separate workspace roots
 		if (!m_wMenuContent)
 			return;
 		
@@ -1870,6 +2042,12 @@ class COA_AdminMenu : ChimeraMenuBase
 		
 		// Populate faction list
 		PopulateFactionList(factionList);
+
+		// One-click templates and the HUD countdown (optional parts of the layout)
+		InitializeAnnouncementTemplates();
+		InitializeCountdownControls();
+		m_bHintMenuOpen = true;
+		UpdateCountdownStatus();
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -1937,7 +2115,194 @@ class COA_AdminMenu : ChimeraMenuBase
 			
 		COA_PlayerRplToAuthorityManager.GetInstance().SendHint(data, playerId);
 	}
-	
+
+	//-----------------------------------------------------------------------------
+	// Hint Menu: Announcement Templates & Countdown
+	//-----------------------------------------------------------------------------
+
+	protected ref array<string> m_aAnnouncementTemplates = {};
+	protected string m_sCountdownMessage;		// feedback shown in place of the countdown status for a moment
+	protected float m_fCountdownMessageUntil;	// world time (ms)
+
+	//------------------------------------------------------------------------------------------------
+	//! Fill the TEMPLATES list (COA_AdminAnnouncementTemplates); clicking one fills the message box,
+	//! which the usual Send to player / faction / everyone buttons then send
+	protected void InitializeAnnouncementTemplates()
+	{
+		SCR_ListBoxComponent templateList = FindListBox("TemplateListBox0");
+		if (!templateList)
+			return;
+
+		COA_AdminAnnouncementTemplates.GetTemplates(m_aAnnouncementTemplates);
+		foreach (string announcement : m_aAnnouncementTemplates)
+		{
+			templateList.AddItem(announcement);
+		}
+
+		templateList.m_OnChanged.Insert(ApplySelectedTemplate);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void ApplySelectedTemplate()
+	{
+		SCR_ListBoxComponent templateList = FindListBox("TemplateListBox0");
+		MultilineEditBoxWidget hintBox = GetMultilineEditBox("HintBox0");
+		if (!templateList || !hintBox)
+			return;
+
+		int index = templateList.GetSelectedItem();
+		if (!m_aAnnouncementTemplates.IsIndexValid(index))
+			return;
+
+		hintBox.SetText(m_aAnnouncementTemplates[index]);
+		m_clientComponent.m_sHintText = m_aAnnouncementTemplates[index];
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void InitializeCountdownControls()
+	{
+		SCR_ButtonTextComponent startAllButton = GetMenuButton("CountdownAllButton");
+		if (startAllButton)
+			startAllButton.m_OnClicked.Insert(StartCountdownAll);
+
+		SCR_ButtonTextComponent startFactionButton = GetMenuButton("CountdownFactionButton");
+		if (startFactionButton)
+			startFactionButton.m_OnClicked.Insert(StartCountdownFaction);
+
+		SCR_ButtonTextComponent cancelButton = GetMenuButton("CountdownCancelButton");
+		if (cancelButton)
+			cancelButton.m_OnClicked.Insert(CancelAdminCountdown);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Read the countdown label and duration fields
+	//! \return false (with feedback shown) if the duration isn't usable
+	protected bool ReadCountdownInput(out string label, out int seconds)
+	{
+		EditBoxWidget labelBox = GetEditBox("CountdownLabelBox");
+		EditBoxWidget minutesBox = GetEditBox("CountdownMinutesBox");
+		EditBoxWidget secondsBox = GetEditBox("CountdownSecondsBox");
+		if (!labelBox || !minutesBox || !secondsBox)
+			return false;
+
+		string labelText = labelBox.GetText();
+		string minutesText = minutesBox.GetText();
+		string secondsText = secondsBox.GetText();
+
+		label = labelText.Trim();
+		int minutes = minutesText.Trim().ToInt();
+		int extraSeconds = secondsText.Trim().ToInt();
+		seconds = minutes * 60 + extraSeconds;
+
+		if (minutes < 0 || extraSeconds < 0 || seconds <= 0)
+		{
+			ShowCountdownMessage("Enter a duration in minutes and/or seconds.");
+			return false;
+		}
+
+		if (seconds > COA_AdminMenuManager.COUNTDOWN_MAX_SECONDS)
+		{
+			ShowCountdownMessage("A countdown can run for 2 hours at most.");
+			return false;
+		}
+
+		return true;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void StartCountdownAll()
+	{
+		string label;
+		int seconds;
+		if (!ReadCountdownInput(label, seconds))
+			return;
+
+		COA_PlayerRplToAuthorityManager.GetInstance().StartAdminCountdown(label, seconds, string.Empty);
+		ShowCountdownMessage("Countdown started for everyone.");
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! For the faction selected in the FACTIONS list
+	void StartCountdownFaction()
+	{
+		SCR_ListBoxComponent factionList = FindListBox("FactionListBox0");
+		int factionIndex = -1;
+		if (factionList)
+			factionIndex = factionList.GetSelectedItem();
+
+		if (!m_selectableFactions.IsIndexValid(factionIndex))
+		{
+			ShowCountdownMessage("Select a faction in the Factions list first.");
+			return;
+		}
+
+		string label;
+		int seconds;
+		if (!ReadCountdownInput(label, seconds))
+			return;
+
+		string factionKey = m_selectableFactions[factionIndex];
+		COA_PlayerRplToAuthorityManager.GetInstance().StartAdminCountdown(label, seconds, factionKey);
+		ShowCountdownMessage(string.Format("Countdown started for %1.", factionKey));
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void CancelAdminCountdown()
+	{
+		if (!m_AdminMenuManager || !m_AdminMenuManager.IsCountdownActive())
+		{
+			ShowCountdownMessage("No countdown is running.");
+			return;
+		}
+
+		COA_PlayerRplToAuthorityManager.GetInstance().CancelAdminCountdown();
+		ShowCountdownMessage("Countdown cancelled.");
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void ShowCountdownMessage(string message)
+	{
+		m_sCountdownMessage = message;
+		m_fCountdownMessageUntil = GetGame().GetWorld().GetWorldTime() + 4000;
+		UpdateCountdownStatus();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Status line under the countdown buttons - refreshed every second while the Hints tab is open
+	protected void UpdateCountdownStatus()
+	{
+		TextWidget statusText = FindText("CountdownStatusText");
+		if (!statusText)
+			return;
+
+		if (!m_sCountdownMessage.IsEmpty() && GetGame().GetWorld().GetWorldTime() < m_fCountdownMessageUntil)
+		{
+			statusText.SetText(m_sCountdownMessage);
+			return;
+		}
+
+		m_sCountdownMessage = string.Empty;
+
+		if (!m_AdminMenuManager || !m_AdminMenuManager.IsCountdownActive())
+		{
+			statusText.SetText("No countdown running.");
+			return;
+		}
+
+		float remainingMs = m_AdminMenuManager.GetCountdownRemainingMs();
+		if (remainingMs <= 0)
+		{
+			statusText.SetText(string.Format("\"%1\" has finished.", m_AdminMenuManager.GetCountdownLabel()));
+			return;
+		}
+
+		string target = "everyone";
+		if (!m_AdminMenuManager.GetCountdownFaction().IsEmpty())
+			target = m_AdminMenuManager.GetCountdownFaction();
+
+		statusText.SetText(string.Format("Running for %1: \"%2\", %3 left.", target, m_AdminMenuManager.GetCountdownLabel(), COA_AdminCountdownDisplay.FormatRemaining(remainingMs)));
+	}
+
 	//-----------------------------------------------------------------------------
 	// Heal Menu Methods
 	//-----------------------------------------------------------------------------
@@ -1949,6 +2314,7 @@ class COA_AdminMenu : ChimeraMenuBase
 	{
 		// Load menu content widget
 		m_wMenuContent = GetGame().GetWorkspace().CreateWidgets("{CCFF9CCE4508B294}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/HealMenu.layout");
+		COA_UIPolish.AttachHoverEffects(m_wMenuContent); // hover feedback - sub-menus are separate workspace roots
 		if (!m_wMenuContent)
 			return;
 		
@@ -2039,6 +2405,7 @@ class COA_AdminMenu : ChimeraMenuBase
 	{
 		// Load menu content widget
 		m_wMenuContent = GetGame().GetWorkspace().CreateWidgets("{36D941F5D1C10513}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/GameModeMenu.layout");
+		COA_UIPolish.AttachHoverEffects(m_wMenuContent); // hover feedback - sub-menus are separate workspace roots
 		if (!m_wMenuContent)
 			return;
 		
@@ -2056,7 +2423,12 @@ class COA_AdminMenu : ChimeraMenuBase
 		
 		// Setup invokers
 		resetGearButton.m_OnClicked.Insert(ConfirmAction);
-		aarGearButton.m_OnClicked.Insert(EnterAAR);
+		aarGearButton.m_OnClicked.Insert(ConfirmEnterAAR);
+
+		// End with result: a winner or a draw plus a result line (EndMissionDialog.layout)
+		SCR_ButtonTextComponent endMissionButton = GetMenuButton("EndMissionButton");
+		if (endMissionButton)
+			endMissionButton.m_OnClicked.Insert(OpenEndMissionDialog);
 		
 		//	!!!!! Changing the time delta is done below and in the menu layout !!!!!
 		
@@ -2258,6 +2630,7 @@ class COA_AdminMenu : ChimeraMenuBase
 		
 		// Load menu content widget
 		m_wConfirmationMenu = GetGame().GetWorkspace().CreateWidgets("{905BF1B70A9A44AC}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/ConfirmationMenu.layout");
+		COA_UIPolish.AttachHoverEffects(m_wConfirmationMenu); // hover feedback - sub-menus are separate workspace roots
 		if (!m_wMenuContent)
 			return;
 
@@ -2294,6 +2667,228 @@ class COA_AdminMenu : ChimeraMenuBase
 
 		COA_PlayerRplToAuthorityManager.GetInstance().RequestAdvanceGamemodeState(true);
 		CloseConfirmAction();
+	}
+
+	//-----------------------------------------------------------------------------
+	// End Mission With Result (Game Mode tab)
+	//-----------------------------------------------------------------------------
+
+	protected static const ResourceName CONFIRMATION_LAYOUT = "{905BF1B70A9A44AC}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/ConfirmationMenu.layout";
+	protected static const ResourceName END_MISSION_DIALOG_LAYOUT = "{3CBAACA6BFBB04F8}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/EndMissionDialog.layout";
+
+	protected Widget m_wEndMissionDialog;
+	protected ref array<string> m_aEndMissionOutcomes = {};	// outcome key per row of OutcomeListBox0
+	protected string m_sPendingEndOutcome;
+	protected string m_sPendingEndNote;
+
+	//------------------------------------------------------------------------------------------------
+	//! The confirmation popup (ConfirmationMenu.layout) with a custom question
+	//! \return its Execute button for the caller to hook, or null
+	protected SCR_ButtonTextComponent OpenConfirmation(string message)
+	{
+		CloseConfirmAction();
+
+		m_wConfirmationMenu = GetGame().GetWorkspace().CreateWidgets(CONFIRMATION_LAYOUT);
+		if (!m_wConfirmationMenu)
+			return null;
+
+		COA_UIPolish.AttachHoverEffects(m_wConfirmationMenu); // hover feedback - sub-menus are separate workspace roots
+
+		TextWidget messageText = TextWidget.Cast(m_wConfirmationMenu.FindAnyWidget("ConfirmMessage"));
+		if (messageText != null && !message.IsEmpty())
+			messageText.SetText(message);
+
+		SCR_ButtonTextComponent cancelButton = GetMenuButton("CancelButton", m_wConfirmationMenu);
+		if (cancelButton)
+			cancelButton.m_OnClicked.Insert(CloseConfirmAction);
+
+		return GetMenuButton("ExcuteButton", m_wConfirmationMenu);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! "Enter AAR, no result" - it ends the mission, so it asks first
+	void ConfirmEnterAAR()
+	{
+		SCR_ButtonTextComponent runButton = OpenConfirmation("End the mission without a result?");
+		if (runButton)
+			runButton.m_OnClicked.Insert(EnterAAR);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! End with result: pick the winning side (the mission's playable factions) or a draw, plus an
+	//! optional result line. Confirmed, then sent to the server (RequestEndMission).
+	void OpenEndMissionDialog()
+	{
+		CloseEndMissionDialog();
+
+		m_wEndMissionDialog = GetGame().GetWorkspace().CreateWidgets(END_MISSION_DIALOG_LAYOUT);
+		if (!m_wEndMissionDialog)
+			return;
+
+		COA_UIPolish.AttachHoverEffects(m_wEndMissionDialog); // hover feedback - sub-menus are separate workspace roots
+
+		SCR_ButtonTextComponent cancelButton = GetMenuButton("EndMissionCancelButton", m_wEndMissionDialog);
+		if (cancelButton)
+			cancelButton.m_OnClicked.Insert(CloseEndMissionDialog);
+
+		SCR_ButtonTextComponent submitButton = GetMenuButton("EndMissionSubmitButton", m_wEndMissionDialog);
+		if (submitButton)
+			submitButton.m_OnClicked.Insert(SubmitEndMission);
+
+		m_aEndMissionOutcomes.Clear();
+		SCR_ListBoxComponent outcomeList = FindListBox("OutcomeListBox0", m_wEndMissionDialog);
+		if (outcomeList)
+		{
+			array<string> factionKeys = {};
+			GetPlayableFactionKeys(factionKeys);
+
+			FactionManager factionManager = GetGame().GetFactionManager();
+			foreach (string factionKey : factionKeys)
+			{
+				Faction faction;
+				if (factionManager)
+					faction = factionManager.GetFactionByKey(factionKey);
+
+				string rowText = COA_MissionResultHelper.GetOutcomeText(factionKey);
+				if (faction)
+					outcomeList.AddItemWithColor(string.Format("%1  (%2)", rowText, faction.GetFactionName()), faction.GetFactionColor());
+				else
+					outcomeList.AddItem(rowText);
+
+				m_aEndMissionOutcomes.Insert(factionKey);
+			}
+
+			outcomeList.AddItem("DRAW  (no winner)");
+			m_aEndMissionOutcomes.Insert(COA_MissionResultHelper.DRAW);
+		}
+
+		// The server checks both as well - saying so here beats a button that silently does nothing
+		if (!SCR_Global.IsAdmin())
+			SetEndMissionStatus("Only admins can end the mission.");
+		else if (!IsMissionRunning())
+			SetEndMissionStatus("The mission isn't running, so there's nothing to end.");
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! The mission's playable sides, in BLUFOR/OPFOR/INDFOR/CIV order: those with slots, or - if
+	//! there's no slot data - those the faction manager knows
+	protected void GetPlayableFactionKeys(notnull array<string> outKeys)
+	{
+		array<string> candidates = {"BLUFOR", "OPFOR", "INDFOR", "CIV"};
+		array<string> slottedKeys = {};
+
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		if (slottingManager != null && slottingManager.GetSlotMap() != null)
+		{
+			foreach (int slotId, COA_SlotData slotData : slottingManager.GetSlotMap())
+			{
+				if (!slotData)
+					continue;
+
+				string slotFactionKey = slotData.GetSlotFactionKey();
+				if (!slottedKeys.Contains(slotFactionKey))
+					slottedKeys.Insert(slotFactionKey);
+			}
+		}
+
+		FactionManager factionManager = GetGame().GetFactionManager();
+		foreach (string candidate : candidates)
+		{
+			if (!slottedKeys.IsEmpty())
+			{
+				if (slottedKeys.Contains(candidate))
+					outKeys.Insert(candidate);
+			}
+			else if (factionManager != null && factionManager.GetFactionByKey(candidate) != null)
+			{
+				outKeys.Insert(candidate);
+			}
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected bool IsMissionRunning()
+	{
+		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
+		return gamemode != null && gamemode.m_GamemodeState == COA_EGamemodeState.GAME;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Dialog's End mission button: validate, then ask for confirmation
+	void SubmitEndMission()
+	{
+		if (!m_wEndMissionDialog)
+			return;
+
+		if (!SCR_Global.IsAdmin())
+		{
+			SetEndMissionStatus("Only admins can end the mission.");
+			return;
+		}
+
+		if (!IsMissionRunning())
+		{
+			SetEndMissionStatus("The mission isn't running, so there's nothing to end.");
+			return;
+		}
+
+		SCR_ListBoxComponent outcomeList = FindListBox("OutcomeListBox0", m_wEndMissionDialog);
+		int index = -1;
+		if (outcomeList)
+			index = outcomeList.GetSelectedItem();
+
+		if (!m_aEndMissionOutcomes.IsIndexValid(index))
+		{
+			SetEndMissionStatus("Pick the winner, or Draw, first.");
+			return;
+		}
+
+		m_sPendingEndOutcome = m_aEndMissionOutcomes[index];
+		m_sPendingEndNote = string.Empty;
+
+		EditBoxWidget noteBox = GetEditBox("ResultNoteBox", m_wEndMissionDialog);
+		if (noteBox)
+			m_sPendingEndNote = COA_MissionResultHelper.SanitizeNote(noteBox.GetText());
+
+		SetEndMissionStatus(string.Empty);
+
+		SCR_ButtonTextComponent runButton = OpenConfirmation(string.Format("End the mission: %1?", COA_MissionResultHelper.GetOutcomeText(m_sPendingEndOutcome)));
+		if (runButton)
+			runButton.m_OnClicked.Insert(ExecuteEndMission);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Confirmed: the server records the result, announces it and advances to the AAR
+	void ExecuteEndMission()
+	{
+		CloseConfirmAction();
+
+		if (m_sPendingEndOutcome.IsEmpty())
+			return;
+
+		COA_PlayerRplToAuthorityManager.GetInstance().RequestEndMission(m_sPendingEndOutcome, m_sPendingEndNote);
+
+		m_sPendingEndOutcome = string.Empty;
+		m_sPendingEndNote = string.Empty;
+		CloseEndMissionDialog();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void CloseEndMissionDialog()
+	{
+		if (m_wEndMissionDialog)
+			delete m_wEndMissionDialog;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void SetEndMissionStatus(string text)
+	{
+		if (!m_wEndMissionDialog)
+			return;
+
+		TextWidget statusText = TextWidget.Cast(m_wEndMissionDialog.FindAnyWidget("EndMissionStatusText"));
+		if (statusText)
+			statusText.SetText(text);
 	}
 	
 	//------------------------------------------------------------------------------------------------
@@ -2355,12 +2950,12 @@ class COA_AdminMenu : ChimeraMenuBase
 		if (respawnWave)
 		{
 			respawnWaveButtonText.SetText("Respawn Wave Enabled");
-			respawnWaveButtonText.SetColorInt(Color.GREEN);
+			respawnWaveButtonText.SetColor(Color.FromSRGBA(92, 196, 128, 255));
 		}
 		else
 		{
 			respawnWaveButtonText.SetText("Respawn Wave Disabled");
-			respawnWaveButtonText.SetColorInt(Color.RED);
+			respawnWaveButtonText.SetColor(Color.FromSRGBA(232, 96, 96, 255));
 		}
 		
 		bool m_bRespawnEnabled = COA_RespawnManager.GetInstance().m_bCurrentRespawnEnabled;
@@ -2369,15 +2964,274 @@ class COA_AdminMenu : ChimeraMenuBase
 		if (m_bRespawnEnabled)
 		{
 			respawnEnabledText.SetText("Respawns Enabled");
-			respawnEnabledText.SetColorInt(Color.GREEN);
+			respawnEnabledText.SetColor(Color.FromSRGBA(92, 196, 128, 255));
 		}
 		else
 		{
 			respawnEnabledText.SetText("Respawns Disabled");
-			respawnEnabledText.SetColorInt(Color.RED);
+			respawnEnabledText.SetColor(Color.FromSRGBA(232, 96, 96, 255));
 		}
 	}
 	
+	//-----------------------------------------------------------------------------
+	// Gear Fix Menu
+	//-----------------------------------------------------------------------------
+
+	protected static const ResourceName GEAR_FIX_MENU_LAYOUT = "{A3D95E17C2B8460D}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/GearFixMenu.layout";
+
+	//------------------------------------------------------------------------------------------------
+	//! Session-wide gear overrides and the gear check. All of it lives in COA_GearFixPanel.
+	void InitializeGearFixMenu()
+	{
+		// Load menu content widget
+		m_wMenuContent = GetGame().GetWorkspace().CreateWidgets(GEAR_FIX_MENU_LAYOUT);
+		if (!m_wMenuContent)
+			return;
+
+		COA_UIPolish.AttachHoverEffects(m_wMenuContent); // hover feedback - sub-menus are separate workspace roots
+
+		// Change title of the menu
+		UpdateMenuTitle("Gear Fix");
+
+		m_GearFixPanel = new COA_GearFixPanel();
+		m_GearFixPanel.Init(m_wMenuContent);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void CleanupGearFixPanel()
+	{
+		if (m_GearFixPanel)
+			m_GearFixPanel.Cleanup();
+
+		m_GearFixPanel = null;
+	}
+
+	//-----------------------------------------------------------------------------
+	// Weather & Time Menu
+	//-----------------------------------------------------------------------------
+
+	protected static const ResourceName ENVIRONMENT_MENU_LAYOUT = "{B997328C23673A96}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/EnvironmentMenu.layout";
+
+	//! In-game hours the Blend button's weather change takes (15 in-game minutes)
+	protected static const float WEATHER_BLEND_HOURS = 0.25;
+
+	protected ref array<string> m_aWeatherStateNames = {};	// state name per row of WeatherListBox0
+
+	//------------------------------------------------------------------------------------------------
+	//! Initialize the Weather & Time menu: weather states read from the world's own weather state
+	//! machine (so a mod's WeatherStates.conf override shows its states, not vanilla's), and the time of day
+	void InitializeEnvironmentMenu()
+	{
+		// Load menu content widget
+		m_wMenuContent = GetGame().GetWorkspace().CreateWidgets(ENVIRONMENT_MENU_LAYOUT);
+		if (!m_wMenuContent)
+			return;
+
+		COA_UIPolish.AttachHoverEffects(m_wMenuContent); // hover feedback - sub-menus are separate workspace roots
+
+		// Change title of the menu
+		UpdateMenuTitle("Weather & Time");
+
+		PopulateWeatherList();
+
+		SCR_ButtonTextComponent instantButton = GetMenuButton("WeatherInstantButton");
+		if (instantButton)
+			instantButton.m_OnClicked.Insert(ApplyWeatherInstant);
+
+		SCR_ButtonTextComponent blendButton = GetMenuButton("WeatherBlendButton");
+		if (blendButton)
+			blendButton.m_OnClicked.Insert(ApplyWeatherBlend);
+
+		SCR_ButtonTextComponent setTimeButton = GetMenuButton("SetTimeButton");
+		if (setTimeButton)
+			setTimeButton.m_OnClicked.Insert(SetTimeOfDayFromInput);
+
+		// Quick presets - the time is in the button's name, "Preset_HHMM" (see EnvironmentMenu.layout)
+		array<string> presetNames = {"Preset_0530", "Preset_0800", "Preset_1200", "Preset_1830", "Preset_2300"};
+		foreach (string presetName : presetNames)
+		{
+			SCR_ButtonTextComponent presetButton = GetMenuButton(presetName);
+			if (presetButton)
+				presetButton.m_OnClicked.Insert(SetTimeOfDayPreset);
+		}
+
+		// Start the time fields at the current in-game time
+		TimeAndWeatherManagerEntity weatherManager = FindTimeAndWeatherManager();
+		EditBoxWidget hourInput = GetEditBox("HourInput");
+		EditBoxWidget minuteInput = GetEditBox("MinuteInput");
+		if (weatherManager != null && hourInput != null && minuteInput != null)
+		{
+			int hours;
+			int minutes;
+			SplitTimeOfDay(weatherManager.GetTimeOfTheDay(), hours, minutes);
+			hourInput.SetText(hours.ToString(2));
+			minuteInput.SetText(minutes.ToString(2));
+		}
+
+		m_bEnvironmentMenuOpen = true;
+		EnvironmentMenuUpdate();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected static TimeAndWeatherManagerEntity FindTimeAndWeatherManager()
+	{
+		ChimeraWorld world = ChimeraWorld.CastFrom(GetGame().GetWorld());
+		if (!world)
+			return null;
+
+		return world.GetTimeAndWeatherManager();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] timeOfDay24 Hours <0, 24) as from GetTimeOfTheDay
+	protected static void SplitTimeOfDay(float timeOfDay24, out int hours, out int minutes)
+	{
+		int totalMinutes = Math.Floor(timeOfDay24 * 60);
+		hours = (totalMinutes / 60) % 24;
+		minutes = totalMinutes % 60;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Every state in the world's weather state machine, current one selected
+	protected void PopulateWeatherList()
+	{
+		SCR_ListBoxComponent weatherList = FindListBox("WeatherListBox0");
+		TimeAndWeatherManagerEntity weatherManager = FindTimeAndWeatherManager();
+		if (!weatherList || !weatherManager)
+			return;
+
+		weatherList.Clear();
+		m_aWeatherStateNames.Clear();
+
+		array<ref WeatherState> weatherStates = {};
+		weatherManager.GetWeatherStatesList(weatherStates);
+
+		foreach (WeatherState weatherState : weatherStates)
+		{
+			if (!weatherState)
+				continue;
+
+			string stateName = weatherState.GetStateName();
+			if (stateName.IsEmpty())
+				continue;
+
+			m_aWeatherStateNames.Insert(stateName);
+			weatherList.AddItem(stateName);
+		}
+
+		WeatherState currentState = weatherManager.GetCurrentWeatherState();
+		if (!currentState)
+			return;
+
+		int currentIndex = m_aWeatherStateNames.Find(currentState.GetStateName());
+		if (currentIndex >= 0)
+			weatherList.SetItemSelected(currentIndex, true, false);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void ApplyWeatherInstant()
+	{
+		ApplySelectedWeather(0);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void ApplyWeatherBlend()
+	{
+		ApplySelectedWeather(WEATHER_BLEND_HOURS);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] transitionHours 0 = instant
+	protected void ApplySelectedWeather(float transitionHours)
+	{
+		SCR_ListBoxComponent weatherList = FindListBox("WeatherListBox0");
+		if (!weatherList)
+			return;
+
+		int index = weatherList.GetSelectedItem();
+		if (!m_aWeatherStateNames.IsIndexValid(index))
+		{
+			SetEnvironmentStatus("Select a weather state first.");
+			return;
+		}
+
+		COA_PlayerRplToAuthorityManager.GetInstance().RequestSetWeather(m_aWeatherStateNames[index], transitionHours);
+		SetEnvironmentStatus(string.Empty);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void SetTimeOfDayFromInput()
+	{
+		EditBoxWidget hourInput = GetEditBox("HourInput");
+		EditBoxWidget minuteInput = GetEditBox("MinuteInput");
+		if (!hourInput || !minuteInput)
+			return;
+
+		string hourText = hourInput.GetText();
+		string minuteText = minuteInput.GetText();
+		hourText = hourText.Trim();
+		minuteText = minuteText.Trim();
+
+		int hours = hourText.ToInt();
+		int minutes = minuteText.ToInt();
+		if (hourText.IsEmpty() || hours < 0 || hours > 23 || minutes < 0 || minutes > 59)
+		{
+			SetEnvironmentStatus("Enter a time from 00:00 to 23:59.");
+			return;
+		}
+
+		COA_PlayerRplToAuthorityManager.GetInstance().RequestSetTimeOfDay(hours, minutes);
+		SetEnvironmentStatus(string.Empty);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Preset buttons are named "Preset_HHMM"
+	void SetTimeOfDayPreset(SCR_ButtonBaseComponent button)
+	{
+		if (!button || !button.GetRootWidget())
+			return;
+
+		array<string> nameParts = {};
+		button.GetRootWidget().GetName().Split("_", nameParts, true);
+		if (nameParts.Count() < 2)
+			return;
+
+		int hhmm = nameParts[1].ToInt();
+		COA_PlayerRplToAuthorityManager.GetInstance().RequestSetTimeOfDay(hhmm / 100, hhmm % 100);
+		SetEnvironmentStatus(string.Empty);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void SetEnvironmentStatus(string text)
+	{
+		TextWidget statusText = FindText("TimeStatusText");
+		if (statusText)
+			statusText.SetText(text);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Current weather and in-game time - every second while the tab is open
+	void EnvironmentMenuUpdate()
+	{
+		TimeAndWeatherManagerEntity weatherManager = FindTimeAndWeatherManager();
+		if (!weatherManager)
+			return;
+
+		TextWidget weatherText = FindText("CurrentWeatherText");
+		WeatherState currentState = weatherManager.GetCurrentWeatherState();
+		if (weatherText != null && currentState != null)
+			weatherText.SetText(currentState.GetStateName());
+
+		TextWidget timeText = FindText("CurrentTimeText");
+		if (timeText)
+		{
+			int hours;
+			int minutes;
+			SplitTimeOfDay(weatherManager.GetTimeOfTheDay(), hours, minutes);
+			timeText.SetText(string.Format("%1:%2", hours.ToString(2), minutes.ToString(2)));
+		}
+	}
+
 	//-----------------------------------------------------------------------------
 	// Chat Methods
 	//-----------------------------------------------------------------------------
@@ -2402,6 +3256,367 @@ class COA_AdminMenu : ChimeraMenuBase
 		}
 	}
 	
+	//-----------------------------------------------------------------------------
+	// Right-Click Menu Methods (see COA_AdminContextMenu.c)
+	//-----------------------------------------------------------------------------
+
+	protected static const ResourceName CONTEXT_MENU_LAYOUT = "{7C1A4E2B9D3F6A01}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/AdminContextMenu.layout";
+	protected static const ResourceName CONTEXT_MENU_ROW_LAYOUT = "{7C1A4E2B9D3F6A02}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/AdminContextMenuRow.layout";
+	protected static const float CONTEXT_MENU_WIDTH = 240;
+	protected static const float CONTEXT_MENU_HEADER = 36;
+	protected static const float CONTEXT_MENU_ROW_HEIGHT = 36;
+	protected static const float CONTEXT_MENU_PADDING = 6;
+
+	protected Widget m_wContextMenu;
+	protected int m_iContextPlayerId;
+	protected int m_iContextTicket = -1; // the ticket right-clicked in the Tickets tab, else -1
+	protected int m_iTicketToSelect; // player whose ticket "Open ticket" selects once the Tickets tab loads
+
+	//------------------------------------------------------------------------------------------------
+	//! Hook right click on every row of a player (or ticket) list - called after each repopulation
+	protected void AttachContextMenu(SCR_ListBoxComponent list)
+	{
+		if (!list)
+			return;
+
+		int count = list.GetItemCount();
+		for (int i = 0; i < count; i++)
+		{
+			Widget row = list.GetElementComponent(i).GetRootWidget();
+			if (!row || row.FindHandler(COA_AdminListRowContextHandler))
+				continue;
+
+			COA_AdminListRowContextHandler handler = new COA_AdminListRowContextHandler();
+			handler.m_Menu = this;
+			handler.m_List = list;
+			handler.m_wRow = row;
+			row.AddHandler(handler);
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Right-click menu for a list row, at the cursor
+	//! \param[in] list the list the row is in
+	//! \param[in] row root widget of the row right-clicked
+	//! \param[in] screenX, screenY cursor position in screen pixels
+	void OpenContextMenu(SCR_ListBoxComponent list, Widget row, int screenX, int screenY)
+	{
+		CloseContextMenu();
+
+		int index = -1;
+		int count = list.GetItemCount();
+		for (int i = 0; i < count; i++)
+		{
+			if (list.GetElementComponent(i).GetRootWidget() == row)
+			{
+				index = i;
+				break;
+			}
+		}
+
+		if (index < 0)
+			return;
+
+		TextWidget rowText = TextWidget.Cast(row.FindAnyWidget("Text"));
+		if (!rowText)
+			return;
+
+		// Ticket rows read "playerId:name" (PopulateOpenTicketList), the other lists just the name
+		string rowName = rowText.GetText();
+		bool isTicketRow = GetCurrentOpenTab() == "Tickets" && list == GetListBox("PlayerListBox0");
+		int playerId;
+		if (isTicketRow)
+		{
+			array<string> data = {};
+			rowName.Split(":", data, true);
+			if (!data.IsEmpty())
+				playerId = data[0].ToInt();
+		}
+		else
+		{
+			playerId = GetplayerIdFromName(rowName);
+		}
+
+		bool connected = playerId > 0 && m_playerManager.IsPlayerConnected(playerId);
+		if (!connected && !isTicketRow)
+			return;
+
+		// The menu acts on the row, so select it like a left click would (this also loads a ticket's messages)
+		if (list.GetSelectedItem() != index)
+			list.SetItemSelected(index, true);
+
+		WorkspaceWidget workspace = GetGame().GetWorkspace();
+		m_wContextMenu = workspace.CreateWidgets(CONTEXT_MENU_LAYOUT);
+		if (!m_wContextMenu)
+		{
+			Print("[COA_AdminMenu] Failed to create " + CONTEXT_MENU_LAYOUT, LogLevel.WARNING);
+			return;
+		}
+
+		m_wContextMenu.SetZOrder(300);
+		m_iContextPlayerId = playerId;
+		if (isTicketRow)
+			m_iContextTicket = playerId;
+
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+
+		TextWidget title = TextWidget.Cast(m_wContextMenu.FindAnyWidget("MenuTitle"));
+		if (title)
+		{
+			string name = string.Format("Ticket %1", playerId);
+			if (connected)
+				name = m_playerManager.GetPlayerName(playerId);
+
+			name.ToUpper();
+			title.SetText(name);
+		}
+
+		// Accent in the player's faction colour, like their name in the list
+		Faction faction = slottingManager.GetPlayerSlotFaction(playerId);
+		Widget accent = m_wContextMenu.FindAnyWidget("MenuAccent");
+		if (accent && faction)
+			accent.SetColor(faction.GetFactionColor());
+
+		COA_AdminContextActionButton backdrop = COA_AdminContextActionButton.Cast(m_wContextMenu.FindAnyWidget("Backdrop").FindHandler(COA_AdminContextActionButton));
+		if (backdrop)
+			backdrop.m_OnClicked.Insert(OnContextActionClicked);
+
+		// Which actions apply to this player right now
+		IEntity target = m_playerManager.GetPlayerControlledEntity(playerId);
+		bool hasBody = connected && target && !COA_EntityHelper.IsSpectator(target) && !slottingManager.IsPlayerConsideredDead(playerId);
+		bool canRespawn = connected && !hasBody && slottingManager.GetPlayerSlotGroup(playerId) != null;
+
+		int localPlayerId = SCR_PlayerController.GetLocalPlayerId();
+		IEntity localEntity = m_playerManager.GetPlayerControlledEntity(localPlayerId);
+		bool localHasBody = localEntity && !COA_EntityHelper.IsSpectator(localEntity);
+		bool isSelf = playerId == localPlayerId;
+
+		int rows;
+		if (hasBody)
+		{
+			rows += AddContextAction("Heal", COA_EAdminContextAction.HEAL);
+			if (SCR_CompartmentAccessComponent.GetVehicleIn(target))
+				rows += AddContextAction("Repair vehicle", COA_EAdminContextAction.REPAIR_VEHICLE);
+
+			rows += AddContextAction("Unstuck", COA_EAdminContextAction.UNSTUCK);
+			if (localHasBody && !isSelf)
+			{
+				rows += AddContextAction("Bring to me", COA_EAdminContextAction.BRING_TO_ME);
+				rows += AddContextAction("Go to player", COA_EAdminContextAction.GO_TO_PLAYER);
+			}
+
+			if (!GetPlayerRolePrefab(playerId).IsEmpty())
+				rows += AddContextAction("Reset gear", COA_EAdminContextAction.RESET_GEAR);
+		}
+
+		if (canRespawn)
+			rows += AddContextAction("Respawn on group", COA_EAdminContextAction.RESPAWN_ON_GROUP);
+
+		if (isTicketRow)
+		{
+			rows += AddContextAction("Assign ticket to me", COA_EAdminContextAction.ASSIGN_TICKET);
+			rows += AddContextAction("Close ticket", COA_EAdminContextAction.CLOSE_TICKET);
+		}
+		else if (m_CachedTickets.Contains(playerId))
+		{
+			rows += AddContextAction("Open ticket", COA_EAdminContextAction.OPEN_TICKET);
+		}
+
+		if (connected)
+			rows += AddContextAction("Copy name", COA_EAdminContextAction.COPY_NAME);
+
+		// Size to the rows and keep the menu on screen
+		Widget menu = m_wContextMenu.FindAnyWidget("Menu");
+		if (!menu)
+			return;
+
+		float height = CONTEXT_MENU_HEADER + rows * CONTEXT_MENU_ROW_HEIGHT + CONTEXT_MENU_PADDING;
+		float screenWidth = workspace.DPIUnscale(workspace.GetWidth());
+		float screenHeight = workspace.DPIUnscale(workspace.GetHeight());
+		float x = Math.Clamp(workspace.DPIUnscale(screenX), 0, Math.Max(0, screenWidth - CONTEXT_MENU_WIDTH));
+		float y = Math.Clamp(workspace.DPIUnscale(screenY), 0, Math.Max(0, screenHeight - height));
+
+		FrameSlot.SetSize(menu, CONTEXT_MENU_WIDTH, height);
+		FrameSlot.SetPos(menu, x, y);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \return 1 if the row was added (for sizing), else 0
+	protected int AddContextAction(string label, COA_EAdminContextAction action)
+	{
+		Widget list = m_wContextMenu.FindAnyWidget("Actions");
+		if (!list)
+			return 0;
+
+		Widget row = GetGame().GetWorkspace().CreateWidgets(CONTEXT_MENU_ROW_LAYOUT, list);
+		if (!row)
+			return 0;
+
+		TextWidget text = TextWidget.Cast(row.FindAnyWidget("ActionText"));
+		if (text)
+			text.SetText(label);
+
+		COA_AdminContextActionButton button = COA_AdminContextActionButton.Cast(row.FindHandler(COA_AdminContextActionButton));
+		if (button)
+		{
+			button.m_iAction = action;
+			button.m_OnClicked.Insert(OnContextActionClicked);
+		}
+
+		// ActionBG starts fully transparent, so brighten by overlaying rather than lightening it
+		COA_UIHoverEffect.Attach(row, row.FindAnyWidget("ActionBG"), COA_EHoverStyle.OVERLAY);
+		return 1;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void OnContextActionClicked(int action)
+	{
+		int playerId = m_iContextPlayerId;
+		int ticket = m_iContextTicket;
+		CloseContextMenu();
+
+		if (action == COA_EAdminContextAction.CLOSE || playerId <= 0)
+			return;
+
+		COA_PlayerRplToAuthorityManager authorityManager = COA_PlayerRplToAuthorityManager.GetInstance();
+		if (!authorityManager)
+			return;
+
+		int localPlayerId = SCR_PlayerController.GetLocalPlayerId();
+
+		switch (action)
+		{
+			case COA_EAdminContextAction.HEAL:
+			{
+				authorityManager.Heal(playerId, true, false);
+				break;
+			}
+			case COA_EAdminContextAction.REPAIR_VEHICLE:
+			{
+				authorityManager.Heal(playerId, true, true);
+				break;
+			}
+			case COA_EAdminContextAction.UNSTUCK:
+			{
+				// Teleporting a player to themselves moves them to the nearest free spot (RpcDo_TeleportPlayers)
+				authorityManager.TeleportPlayers(playerId, playerId, true);
+				break;
+			}
+			case COA_EAdminContextAction.BRING_TO_ME:
+			{
+				authorityManager.TeleportPlayers(playerId, localPlayerId, true);
+				break;
+			}
+			case COA_EAdminContextAction.GO_TO_PLAYER:
+			{
+				TeleportLocalPlayer(localPlayerId, playerId);
+				break;
+			}
+			case COA_EAdminContextAction.RESET_GEAR:
+			{
+				ResourceName prefab = GetPlayerRolePrefab(playerId);
+				if (!prefab.IsEmpty())
+					authorityManager.ResetGear(playerId, prefab, true);
+				break;
+			}
+			case COA_EAdminContextAction.RESPAWN_ON_GROUP:
+			{
+				RespawnOnOwnGroup(playerId);
+				break;
+			}
+			case COA_EAdminContextAction.OPEN_TICKET:
+			{
+				m_iTicketToSelect = playerId;
+				TicketButton();
+				break;
+			}
+			case COA_EAdminContextAction.ASSIGN_TICKET:
+			{
+				m_iSelectedTicket = ticket;
+				authorityManager.AssignAdminTicket(ticket, localPlayerId, false);
+				break;
+			}
+			case COA_EAdminContextAction.CLOSE_TICKET:
+			{
+				authorityManager.CloseAdminTicket(ticket, localPlayerId, true);
+				m_iSelectedTicket = -1;
+				TicketButton();
+				break;
+			}
+			case COA_EAdminContextAction.COPY_NAME:
+			{
+				System.ExportToClipboard(m_playerManager.GetPlayerName(playerId));
+				break;
+			}
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void CloseContextMenu()
+	{
+		if (m_wContextMenu)
+			m_wContextMenu.RemoveFromHierarchy();
+
+		m_wContextMenu = null;
+		m_iContextPlayerId = 0;
+		m_iContextTicket = -1;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \return the prefab of the role in the player's slot, for resetting their gear to it
+	protected ResourceName GetPlayerRolePrefab(int playerId)
+	{
+		COA_SlotData slotData = COA_SlottingManager.GetInstance().GetPlayerSlotData(playerId);
+		if (!slotData)
+			return ResourceName.Empty;
+
+		COA_RolesConfig rolesConfig = COA_GearscriptManager.GetRolesConfig();
+		if (!rolesConfig)
+			return ResourceName.Empty;
+
+		COA_RoleConfig roleConfig = rolesConfig.FindRoleConfig(slotData.GetSlotRole());
+		if (!roleConfig)
+			return ResourceName.Empty;
+
+		return roleConfig.m_RoleResource;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Respawn a dead or spectating player on a living member of their own group (the server falls
+	//! back to the group leader when nobody is alive)
+	protected void RespawnOnOwnGroup(int playerId)
+	{
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		SCR_AIGroup group = slottingManager.GetPlayerSlotGroup(playerId);
+		if (!group)
+			return;
+
+		int spawnOnPlayerId = -1;
+		array<int> players = {};
+		m_playerManager.GetPlayers(players);
+		foreach (int memberId : players)
+		{
+			if (memberId == playerId || slottingManager.GetPlayerSlotGroup(memberId) != group)
+				continue;
+
+			IEntity member = m_playerManager.GetPlayerControlledEntity(memberId);
+			if (!member || COA_EntityHelper.IsSpectator(member) || slottingManager.IsPlayerConsideredDead(memberId))
+				continue;
+
+			spawnOnPlayerId = memberId;
+			break;
+		}
+
+		COA_PlayerRplToAuthorityManager.GetInstance().SpawnOnGroup(playerId, spawnOnPlayerId, group.GetGroupID(), true);
+
+		// Refresh the dead players list, as RespawnPlayer does
+		if (GetCurrentOpenTab() == "Respawn")
+		{
+			GetGame().GetCallqueue().CallLater(ClearMenu, 1250, false);
+			GetGame().GetCallqueue().CallLater(InitializeRespawnMenu, 1825, false);
+		}
+	}
+
 	//------------------------------------------------------------------------------------------------
 	// GETTERS
 	//------------------------------------------------------------------------------------------------

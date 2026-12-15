@@ -6,6 +6,10 @@ class COA_Outro: ChimeraMenuBase
 	protected float               m_fStatsFadeElapsed;
 	protected bool                m_bFadingStats;
 
+	// The outro reopens itself when closed (e.g. by a stray menu close) so it can't be skipped.
+	// Set this before closing to hand over to another menu instead, such as the AAR screen.
+	protected bool                m_bAllowClose;
+
 	string SanitizeMissionName(string fullName)
 	{
 	    array<string> parts = {};
@@ -43,7 +47,10 @@ class COA_Outro: ChimeraMenuBase
 	{
 		AudioSystem.SetMasterVolume(AudioSystem.SFX, 100);
 		GetGame().GetInputManager().RemoveActionListener("MenuBack", EActionTrigger.DOWN, Action_Exit);
-		GetGame().GetMenuManager().OpenMenu(ChimeraMenuPreset.COA_Outro);
+		GetGame().GetCallqueue().Remove(SubTitle);
+
+		if (!m_bAllowClose)
+			GetGame().GetMenuManager().OpenMenu(ChimeraMenuPreset.COA_Outro);
 	}
 	
 	void SubTitle()
@@ -55,7 +62,14 @@ class COA_Outro: ChimeraMenuBase
 			TextWidget outcomeTxt = TextWidget.Cast(GetRootWidget().FindAnyWidget("TitleText3"));
 			if (outcomeTxt)
 			{
-				outcomeTxt.SetText(GetOutcomeText(rplBroadcast.m_sOutroWinningFaction));
+				// Plus the admin's result line when the mission was ended from the admin menu
+				string outcome = GetOutcomeText(rplBroadcast.m_sOutroWinningFaction);
+				string resultNote = rplBroadcast.m_sOutroResultNote;
+				resultNote.ToUpper();
+				if (!resultNote.IsEmpty())
+					outcome = outcome + " - " + resultNote;
+
+				outcomeTxt.SetText(outcome);
 				outcomeTxt.SetVisible(true);
 			}
 		}
@@ -70,6 +84,7 @@ class COA_Outro: ChimeraMenuBase
 		if (faction == "OPFOR")   return "OPFOR VICTORY";
 		if (faction == "INDFOR")  return "INDFOR VICTORY";
 		if (faction == "CIV")     return "CIVILIAN VICTORY";
+		if (faction == COA_MissionResultHelper.DRAW) return "DRAW";
 		return "";
 	}
 

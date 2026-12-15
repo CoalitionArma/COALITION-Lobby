@@ -51,7 +51,43 @@ class COA_EntityHelper
 
 		return false;
 	}
-	
+
+	//------------------------------------------------------------------------------------------------
+	//! Park the local spectator entity far above the map so its voice never reaches anyone through proximity.
+	//! Vanilla VON also plays a radio transmission as direct speech around the speaker, so a spectator entity near
+	//! alive players is heard by them even when talking on the spectator channel radio. Each player gets their own
+	//! cell (40m apart, outside direct speech range) so spectators only hear each other over the radio.
+	//! Same approach as PlayableSelector's PS_PlayableControllerComponent.UpdatePosition.
+	//! The grid is kept compact on purpose: the spectator radio (SpecRadioBag.et) only needs to cover it, and a
+	//! long transmitting range makes the server evaluate every radio on the map for each spectator transmission.
+	static void ParkLocalSpectatorForVoN()
+	{
+		IEntity specEntity = SCR_PlayerController.GetLocalMainEntity();
+		if (!specEntity || !IsSpectator(specEntity))
+			return;
+
+		// 7x7x7 cube at 40m spacing: 343 cells, ~416m corner to corner - keep inside SpecRadioBag.et's 500m transmitting range
+		int playerId = SCR_PlayerController.GetLocalPlayerId();
+		int cell = playerId - (playerId / 343) * 343;
+		int x = cell - (cell / 7) * 7;
+		int y = (cell / 7) - (cell / 49) * 7;
+		int z = cell / 49;
+		vector parkPosition = Vector(40 * x, 100000 + 40 * y, 40 * z);
+
+		if (vector.DistanceSq(specEntity.GetOrigin(), parkPosition) < 1)
+			return;
+
+		vector mat[4];
+		Math3D.MatrixIdentity4(mat);
+		mat[3] = parkPosition;
+
+		BaseGameEntity bgEntity = BaseGameEntity.Cast(specEntity);
+		if (bgEntity)
+			bgEntity.Teleport(mat);
+		else
+			specEntity.SetWorldTransform(mat);
+	}
+
 	//------------------------------------------------------------------------------------------------
 	//! Validate the proveied vector to ensure we arent spawning in a state that would cause errors or crashes
 	//! \param[in] vectorToCheck vector to check

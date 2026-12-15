@@ -40,7 +40,11 @@ class COA_MarkGroupJoinableAction : SCR_BaseEditorAction
 			return false;
 
 		SCR_AIGroup group = groupEntity.GetAIGroupComponent();
-		if (!group || group.GetPlayerAndAgentCount() <= 0)
+		if (!group)
+			return false;
+
+		// AI agents only exist on the server: a client always counts zero members in an AI group
+		if (Replication.IsServer() && group.GetPlayerAndAgentCount() <= 0)
 			return false;
 
 		Faction faction = groupEntity.GetFaction();
@@ -50,10 +54,9 @@ class COA_MarkGroupJoinableAction : SCR_BaseEditorAction
 		if (COA_GMPossessionManager.GetInstance().IsGroupAlreadyRegistered(group))
 			return false;
 
-		PlayerController localController = GetGame().GetPlayerController();
-		if (!localController || !GetGame().GetPlayerManager().HasPlayerRole(localController.GetPlayerId(), EPlayerRole.GAME_MASTER))
-			return false;
-
+		// No check of who is asking here. This also runs on the server to validate the action, where
+		// there is no local player controller, and the action is only in the Zeus mode's menu anyway.
+		// The caller is checked where the slots are made: RpcAsk_MarkGroupJoinable.
 		return true;
 	}
 

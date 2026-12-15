@@ -1,0 +1,17 @@
+MetaFileClass {
+ Name "{1ACBFDCEF2C76B96}Prefabs/!Systems/!Characters/GS_Characters_Zeus/OPFOR/Crews/COA_OPFOR_IndirectGunner.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+  EntityTemplateResourceClass XBOX_ONE : PC {
+  }
+  EntityTemplateResourceClass XBOX_SERIES : PC {
+  }
+  EntityTemplateResourceClass PS4 : PC {
+  }
+  EntityTemplateResourceClass PS5 : PC {
+  }
+  EntityTemplateResourceClass HEADLESS : PC {
+  }
+ }
+}

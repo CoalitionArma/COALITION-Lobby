@@ -47,15 +47,12 @@ class COA_SpawnPoint: Vehicle
 		if (!GetGame().InPlayMode() || !Replication.IsServer())
 			return;
 		
+		// Always cancel the repeating proximity check, even during world teardown when the game
+		// mode is already gone. Remove() is a no-op if nothing was queued.
+		GetGame().GetCallqueue().Remove(UpdateFlagProximity);
+
 		if (COA_RespawnManager.GetInstance())
 			COA_RespawnManager.GetInstance().UnRegisterRespawnPoint(m_iLocallyStoredId);
-
-		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
-		if (!gamemode)
-			return;
-
-		if (m_SpawnPointSettings.m_bSpawnBlockEnabled)
-			GetGame().GetCallqueue().Remove(UpdateFlagProximity);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -100,7 +97,8 @@ class COA_SpawnPoint: Vehicle
 
 		foreach (COA_PlayerCharacter character : characters)
 		{
-			if (COA_EntityHelper.IsSpectator(character))
+			// The list holds plain references, so a character deleted this frame shows up as null
+			if (!character || character.IsDeleted() || COA_EntityHelper.IsSpectator(character))
 				continue;
 
 			// Skip the dead so corpses do not keep a flag locked down.

@@ -1,5 +1,14 @@
 class COA_SlottingMenu: ChimeraMenuBase
 {
+	// Hover/press feedback and entrance animation - see COA_UIPolish
+	protected ref COA_MenuPolish m_UIPolish;
+
+	// Loadout card shown while hovering a slot row - see COA_LoadoutPreviewTooltip
+	protected ref COA_LoadoutPreviewTooltip m_LoadoutPreview;
+
+	// "Quick slot" button: the open slot matching a role this player recently played (COA_PlayerProfile)
+	protected int m_iQuickSlotId = -1;
+
 	//---------------------------------------------------------------------
 	// UI Widgets
 	//---------------------------------------------------------------------
@@ -54,8 +63,20 @@ class COA_SlottingMenu: ChimeraMenuBase
 	//---------------------------------------------------------------------
 	protected Faction m_fSelectedFaction;       // Currently selected faction
 	protected int m_iSelectedplayerId = 0;      // Currently selected player ID
+	protected string m_sPlayerListSignature;    // Player list state last rendered by UpdatePlayerLists()
 	protected int m_LocalSlottingState;         // Local copy of slotting state
-	
+
+	//---------------------------------------------------------------------
+	// Layout (UI/Phases/Slotting.layout)
+	//---------------------------------------------------------------------
+	protected static const float COLUMN_BOTTOM_MARGIN = 20;	// gap under the three columns
+	protected static const float ADMIN_STRIP_HEIGHT = 76;	// AdminStrip height, added to that gap for admins
+	protected bool m_bAdminStripLaidOut;
+	protected string m_sYourSlotText;             // last text shown in the "Your slot" chip
+	protected string m_sCommandListSignature;     // last leader list shown in the Command panel
+	protected float m_fCommandListTimer;
+	protected static const float COMMAND_LIST_INTERVAL = 0.5;
+	protected static const ResourceName COMMAND_ROW_LAYOUT = "{6A5D3C0A7E21B4F2}UI/Listbox/COA_CommandRow.layout";
 	//---------------------------------------------------------------------
 	// Faction Resources
 	//---------------------------------------------------------------------
@@ -128,6 +149,13 @@ class COA_SlottingMenu: ChimeraMenuBase
 
 		// Give a widget default focus so controller D-pad/stick navigation has somewhere to start
 		SetupDefaultFocus();
+
+		// Hover feedback on buttons without their own, and a quick staggered fade-in (COA_UIPolish)
+		m_UIPolish = new COA_MenuPolish(GetRootWidget(), true);
+
+		m_LoadoutPreview = new COA_LoadoutPreviewTooltip(GetRootWidget());
+
+		COA_NewPlayerHints.Show(COA_NewPlayerHints.SLOTTING, 1500);
 	}
 	
 	/**
@@ -222,7 +250,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 	protected void SetupWeatherInfo()
 	{
 		string currentStateName = ChimeraWorld.CastFrom(GetGame().GetWorld()).GetTimeAndWeatherManager().GetCurrentWeatherState().GetStateName();
-		TextWidget.Cast(m_wRoot.FindAnyWidget("WeatherText")).SetText("Weather: " + currentStateName);
+		TextWidget.Cast(m_wRoot.FindAnyWidget("WeatherText")).SetText(currentStateName);
 	}
 	
 	/**
@@ -240,11 +268,13 @@ class COA_SlottingMenu: ChimeraMenuBase
 		int gameState = COA_Gamemode.Cast(GetGame().GetGameMode()).m_GamemodeState; 
 		switch(gameState)
 		{
-			case 0: {m_wPreview.SetColor(Color.FromRGBA(122, 0, 0, 255)); break;}
-			case 1: {m_wSlotting.SetColor(Color.FromRGBA(122, 0, 0, 255)); break;}
-			case 2: {m_wGame.SetColor(Color.FromRGBA(122, 0, 0, 255)); break;}
-			case 3: {m_wAAR.SetColor(Color.FromRGBA(122, 0, 0, 255)); break;}
+			case 0: {m_wPreview.SetColor(COA_PhaseUI.ACCENT); break;}
+			case 1: {m_wSlotting.SetColor(COA_PhaseUI.ACCENT); break;}
+			case 2: {m_wGame.SetColor(COA_PhaseUI.ACCENT); break;}
+			case 3: {m_wAAR.SetColor(COA_PhaseUI.ACCENT); break;}
 		}
+
+		COA_PhaseUI.StyleStepper(m_wRoot, gameState);
 	}
 	
 	/**
@@ -252,6 +282,14 @@ class COA_SlottingMenu: ChimeraMenuBase
 	 */
 	protected void SetupButtons()
 	{
+		ButtonWidget quickSlotButton = ButtonWidget.Cast(m_wRoot.FindAnyWidget("QuickSlotButton"));
+		if (quickSlotButton)
+		{
+			SCR_ButtonTextComponent quickSlotComp = SCR_ButtonTextComponent.Cast(quickSlotButton.FindHandler(SCR_ButtonTextComponent));
+			if (quickSlotComp)
+				quickSlotComp.m_OnClicked.Insert(TakeQuickSlot);
+		}
+
 		ButtonWidget previewButton = ButtonWidget.Cast(m_wRoot.FindAnyWidget("PreviewButton"));
 		ButtonWidget gameButton = ButtonWidget.Cast(m_wRoot.FindAnyWidget("GameButton"));
 		ButtonWidget aarButton = ButtonWidget.Cast(m_wRoot.FindAnyWidget("AARButton"));
@@ -267,7 +305,8 @@ class COA_SlottingMenu: ChimeraMenuBase
 		m_wRoot.FindAnyWidget("TabButtonUnslotted").SetVisible(isAdmin);
 		m_wRoot.FindAnyWidget("SlottingPhases").SetOpacity(0);
 		FrameWidget.Cast(m_wRoot.FindAnyWidget("AdvanceFrame")).SetOpacity(0);
-		
+		SetAdminStripVisible(false);
+
 		// If in game state, enable game button
 		if(m_Gamemode.m_GamemodeState == COA_EGamemodeState.GAME)
 			gameButton.SetEnabled(true);
@@ -281,6 +320,39 @@ class COA_SlottingMenu: ChimeraMenuBase
 		SCR_ButtonTextComponent.Cast(ButtonWidget.Cast(m_wRoot.FindAnyWidget("TabButtonUnslotted")).FindHandler(SCR_ButtonTextComponent)).m_OnClicked.Insert(ShowUnslottedTab);
 	}
 	
+	/**
+	 * Shows or hides the admin strip along the bottom edge (slot ratio, next slot phase, start
+	 * mission) and lifts the three columns above it while it is shown
+	 */
+	protected void SetAdminStripVisible(bool visible)
+	{
+		Widget strip = m_wRoot.FindAnyWidget("AdminStrip");
+		if (!strip)
+			return;
+
+		if (m_bAdminStripLaidOut && strip.IsVisible() == visible)
+			return;
+
+		m_bAdminStripLaidOut = true;
+		strip.SetVisible(visible);
+
+		float bottom = COLUMN_BOTTOM_MARGIN;
+		if (visible)
+			bottom += ADMIN_STRIP_HEIGHT;
+
+		array<string> columns = {"LeftFaction", "Center", "PlayerPanel"};
+		foreach (string column : columns)
+		{
+			Widget columnWidget = m_wRoot.FindAnyWidget(column);
+			if (!columnWidget)
+				continue;
+
+			float left, top, right, oldBottom;
+			FrameSlot.GetOffsets(columnWidget, left, top, right, oldBottom);
+			FrameSlot.SetOffsets(columnWidget, left, top, right, bottom);
+		}
+	}
+
 	/**
 	 * Initializes list components
 	 */
@@ -298,10 +370,10 @@ class COA_SlottingMenu: ChimeraMenuBase
 	protected void InitializeFactionDisplay()
 	{
 		// Set up each faction if valid
-		SetupFactionUIDisplay("BLUFOR", m_rBluforIcon, "BluforFrame", "FlagBlufor", "BluforBGSelect", Color.FromRGBA(34, 196, 244, 33));
-		SetupFactionUIDisplay("OPFOR", m_rOpforIcon, "OpforFrame", "FlagOpfor", "OpforBGSelect", Color.FromRGBA(238, 49, 47, 33));
-		SetupFactionUIDisplay("INDFOR", m_rIndforIcon, "IndforFrame", "FlagIndfor", "IndforBGSelect", Color.FromRGBA(0, 177, 79, 33));
-		SetupFactionUIDisplay("CIV", m_rCivIcon, "CivFrame", "FlagCiv", "CivBGSelect", Color.FromRGBA(168, 110, 207, 33));
+		SetupFactionUIDisplay("BLUFOR", m_rBluforIcon, "BluforFrame", "FlagBlufor", "BluforBGSelect", Color.FromSRGBA(28, 31, 40, 255));
+		SetupFactionUIDisplay("OPFOR", m_rOpforIcon, "OpforFrame", "FlagOpfor", "OpforBGSelect", Color.FromSRGBA(28, 31, 40, 255));
+		SetupFactionUIDisplay("INDFOR", m_rIndforIcon, "IndforFrame", "FlagIndfor", "IndforBGSelect", Color.FromSRGBA(28, 31, 40, 255));
+		SetupFactionUIDisplay("CIV", m_rCivIcon, "CivFrame", "FlagCiv", "CivBGSelect", Color.FromSRGBA(28, 31, 40, 255));
 	}
 	
 	/**
@@ -338,6 +410,19 @@ class COA_SlottingMenu: ChimeraMenuBase
 		m_wRoot.FindAnyWidget(frameWidget).SetVisible(true);
 		ImageWidget.Cast(m_wRoot.FindAnyWidget(flagWidget)).LoadImageTexture(0, iconResource);
 		m_wRoot.FindAnyWidget(bgSelectWidget).SetColor(bgColor);
+
+		// Faction card: the faction's own name under the key, and the fill bar in its colour
+		// (card widgets are named after the frame: "BluforFrame" -> "BluforSub", "BluforFill")
+		string cardPrefix = frameWidget.Substring(0, frameWidget.Length() - 5);
+		Faction faction = GetGame().GetFactionManager().GetFactionByKey(factionKey);
+
+		TextWidget subText = TextWidget.Cast(m_wRoot.FindAnyWidget(cardPrefix + "Sub"));
+		if (subText && faction)
+			subText.SetText(faction.GetFactionName());
+
+		Widget fill = m_wRoot.FindAnyWidget(cardPrefix + "Fill");
+		if (fill && faction)
+			fill.SetColor(faction.GetFactionColor());
 	}
 	
 	/**
@@ -390,10 +475,10 @@ class COA_SlottingMenu: ChimeraMenuBase
 	{
 		switch(factionKey)
 		{
-			case "BLU": return Color.FromRGBA(0, 20, 255, 255);
-			case "OPF": return Color.FromRGBA(188, 0, 0, 255);
-			case "IND": return Color.FromRGBA(0, 145, 43, 255);
-			case "CIV": return Color.FromRGBA(137, 0, 188, 255);
+			case "BLU": return Color.FromSRGBA(46, 94, 191, 255);
+			case "OPF": return Color.FromSRGBA(166, 44, 44, 255);
+			case "IND": return Color.FromSRGBA(36, 128, 72, 255);
+			case "CIV": return Color.FromSRGBA(117, 62, 158, 255);
 		}
 		
 		return Color.White;
@@ -414,6 +499,11 @@ class COA_SlottingMenu: ChimeraMenuBase
 		TextWidget.Cast(m_wRoot.FindAnyWidget("RatioBox2Text")).SetVisible(false);
 		ImageWidget.Cast(m_wRoot.FindAnyWidget("FinalImage")).SetVisible(false);
 		TextWidget.Cast(m_wRoot.FindAnyWidget("Final")).SetVisible(false);
+
+		// ...and the admin strip's ratio group with its labels
+		Widget ratioGroup = m_wRoot.FindAnyWidget("RatioCalc");
+		if (ratioGroup)
+			ratioGroup.SetVisible(false);
 	}
 	
 	/**
@@ -657,6 +747,14 @@ class COA_SlottingMenu: ChimeraMenuBase
 	 */
 	override void OnMenuClose()
 	{
+		if (m_UIPolish)
+		{
+			m_UIPolish.Cleanup();
+			m_UIPolish = null;
+		}
+
+		m_LoadoutPreview = null;
+
 		super.OnMenuClose();
 		
 		// Unregister from slot updates to prevent memory leaks
@@ -749,8 +847,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 		m_bShowingUnslotted = false;
 		m_wRoot.FindAnyWidget("PlayerList").SetVisible(true);
 		m_wRoot.FindAnyWidget("UnslotPlayerList").SetVisible(false);
-		ButtonWidget.Cast(m_wRoot.FindAnyWidget("TabButtonPlayers")).SetColor(Color.FromRGBA(37, 37, 37, 255));
-		ButtonWidget.Cast(m_wRoot.FindAnyWidget("TabButtonUnslotted")).SetColor(Color.FromRGBA(11, 11, 11, 255));
+		SetPlayerPanelTab(true);
 	}
 	
 	/**
@@ -761,8 +858,40 @@ class COA_SlottingMenu: ChimeraMenuBase
 		m_bShowingUnslotted = true;
 		m_wRoot.FindAnyWidget("PlayerList").SetVisible(false);
 		m_wRoot.FindAnyWidget("UnslotPlayerList").SetVisible(true);
-		ButtonWidget.Cast(m_wRoot.FindAnyWidget("TabButtonPlayers")).SetColor(Color.FromRGBA(11, 11, 11, 255));
-		ButtonWidget.Cast(m_wRoot.FindAnyWidget("TabButtonUnslotted")).SetColor(Color.FromRGBA(37, 37, 37, 255));
+		SetPlayerPanelTab(false);
+	}
+
+	/**
+	 * Marks the active player panel tab: a raised background and an accent underline
+	 */
+	protected void SetPlayerPanelTab(bool playersActive)
+	{
+		Color active = Color.FromSRGBA(28, 31, 40, 255);
+		Color inactive = Color.FromSRGBA(21, 23, 29, 255);
+
+		Widget playersTab = m_wRoot.FindAnyWidget("TabButtonPlayers");
+		Widget unslottedTab = m_wRoot.FindAnyWidget("TabButtonUnslotted");
+		if (playersTab && unslottedTab)
+		{
+			if (playersActive)
+			{
+				playersTab.SetColor(active);
+				unslottedTab.SetColor(inactive);
+			}
+			else
+			{
+				playersTab.SetColor(inactive);
+				unslottedTab.SetColor(active);
+			}
+		}
+
+		Widget playersIndicator = m_wRoot.FindAnyWidget("TabPlayersIndicator");
+		if (playersIndicator)
+			playersIndicator.SetVisible(playersActive);
+
+		Widget unslottedIndicator = m_wRoot.FindAnyWidget("TabUnslottedIndicator");
+		if (unslottedIndicator)
+			unslottedIndicator.SetVisible(!playersActive);
 	}
 
 	/**
@@ -842,6 +971,12 @@ class COA_SlottingMenu: ChimeraMenuBase
 		// Set selected faction
 		m_fSelectedFaction = GetGame().GetFactionManager().GetFactionByKey(factionKey);
 
+		// Command panel follows on the next update instead of waiting for its timer
+		m_fCommandListTimer = COMMAND_LIST_INTERVAL;
+
+		// Quick slot only offers slots on the faction being viewed
+		UpdateQuickSlot();
+
 		// Update UI visibility for faction selection indicators
 		// This would be so much better if we had ternary operators #bohemiapls
 		if (bluforVisible)
@@ -864,8 +999,41 @@ class COA_SlottingMenu: ChimeraMenuBase
 		else
 			m_wRoot.FindAnyWidget("CivBGSelect").SetOpacity(0);
 
+		// Accent edge on the selected faction card
+		SetSelectEdge("BluforSelectEdge", bluforVisible);
+		SetSelectEdge("OpforSelectEdge", opforVisible);
+		SetSelectEdge("IndforSelectEdge", indforVisible);
+		SetSelectEdge("CivSelectEdge", civVisible);
+
+		// Slot list header: faction key and name, with a bar in the faction colour
+		if (m_fSelectedFaction)
+		{
+			TextWidget title = TextWidget.Cast(m_wRoot.FindAnyWidget("SlotListTitle"));
+			if (title)
+				title.SetText(factionKey + "  ·  " + m_fSelectedFaction.GetFactionName());
+
+			Widget accent = m_wRoot.FindAnyWidget("SlotListAccent");
+			if (accent)
+				accent.SetColor(m_fSelectedFaction.GetFactionColor());
+		}
+
 		// Update slot list for selected faction
 		UpdateSlots();
+	}
+
+	/**
+	 * Shows or hides one faction card's selected-state edge
+	 */
+	protected void SetSelectEdge(string widgetName, bool selected)
+	{
+		Widget edge = m_wRoot.FindAnyWidget(widgetName);
+		if (!edge)
+			return;
+
+		if (selected)
+			edge.SetOpacity(1);
+		else
+			edge.SetOpacity(0);
 	}
 	
 	/**
@@ -1633,6 +1801,13 @@ class COA_SlottingMenu: ChimeraMenuBase
 	 */
 	override void OnMenuUpdate(float tDelta)
 	{
+		if (m_UIPolish)
+			m_UIPolish.Update(tDelta);
+
+		// RoleList holds the slot list's rows (see InitializeListComponents)
+		if (m_LoadoutPreview)
+			m_LoadoutPreview.Update(tDelta, GetCachedWidget("RoleList"));
+
 		super.OnMenuUpdate(tDelta);
 		
 		// Update time display
@@ -1647,7 +1822,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 		
 		// Update player count text
 		int playerCount = GetGame().GetPlayerManager().GetPlayerCount();
-		TextWidget.Cast(m_wRoot.FindAnyWidget("PlayersText")).SetText("Players: " + playerCount);
+		TextWidget.Cast(GetCachedWidget("PlayersText")).SetText(playerCount.ToString() + " players");
 		
 		// Update faction ratio calculation
 		UpdateRatioCalculation(playerCount);
@@ -1655,6 +1830,14 @@ class COA_SlottingMenu: ChimeraMenuBase
 		// Update faction slot counts
 		UpdateFactionSlotCounts();
 		
+		// Command panel: leaders of the selected faction (checked twice a second)
+		m_fCommandListTimer += tDelta;
+		if (m_fCommandListTimer >= COMMAND_LIST_INTERVAL)
+		{
+			m_fCommandListTimer = 0;
+			RefreshCommandList();
+		}
+
 		// Update slotting phase display
 		UpdateSlottingPhaseDisplay();
 		
@@ -1728,19 +1911,55 @@ class COA_SlottingMenu: ChimeraMenuBase
 		else
 			hourString = hours.ToString();
 		
-		TextWidget.Cast(m_wRoot.FindAnyWidget("TimeText")).SetText("Time: " + hourString + ":" + minuteString);
+		TextWidget.Cast(GetCachedWidget("TimeText")).SetText(hourString + ":" + minuteString);
 	}
 	
 	/**
 	 * Updates player lists in the UI
 	 * Shows admins first, then regular players
 	 */
+	// Widgets looked up by name from OnMenuUpdate, cached because FindAnyWidget searches the whole tree
+	protected ref map<string, Widget> m_mCachedWidgets = new map<string, Widget>();
+	protected Widget m_wCachedWidgetsRoot;
+
+	/**
+	 * FindAnyWidget with a per-menu cache. OnMenuUpdate looks the same widgets up every frame, and
+	 * each FindAnyWidget call is a recursive search of the whole menu layout.
+	 * @param name - Widget name
+	 * @return The widget, or null if it does not exist
+	 */
+	protected Widget GetCachedWidget(string name)
+	{
+		if (m_wCachedWidgetsRoot != m_wRoot)
+		{
+			m_mCachedWidgets.Clear();
+			m_wCachedWidgetsRoot = m_wRoot;
+		}
+
+		Widget widget = m_mCachedWidgets.Get(name);
+		if (widget)
+			return widget;
+
+		widget = m_wRoot.FindAnyWidget(name);
+		if (widget)
+			m_mCachedWidgets.Set(name, widget);
+
+		return widget;
+	}
+
 	private void UpdatePlayerLists()
 	{
 		// Get all player IDs
 		array<int> playerIds = {};
 		GetGame().GetPlayerManager().GetAllPlayers(playerIds);
-		
+
+		// Called every frame - rebuilding re-creates every row's layout and reloads its faction flag texture
+		// (a world flag texture logs a GUI error per load), so only rebuild when something the rows show changed
+		string signature = BuildPlayerListSignature(playerIds);
+		if (signature == m_sPlayerListSignature)
+			return;
+		m_sPlayerListSignature = signature;
+
 		// Clear the player list
 		m_cPlayerListBoxComponent.Clear();
 		
@@ -1763,6 +1982,47 @@ class COA_SlottingMenu: ChimeraMenuBase
 		}
 	}
 	
+	/**
+	 * Captures everything a player list row displays (order, name, faction icon, status color, talking)
+	 * so UpdatePlayerLists() can skip rebuilding when nothing changed
+	 * @param playerIds - All player IDs from the player manager
+	 * @return Signature string of the current player list state
+	 */
+	private string BuildPlayerListSignature(array<int> playerIds)
+	{
+		PlayerManager playerManager = GetGame().GetPlayerManager();
+		COA_PermissionManager permissionManager = COA_PermissionManager.GetInstance();
+		string signature = m_iSelectedplayerId.ToString();
+
+		foreach (int playerId : playerIds)
+		{
+			if (!playerManager.IsPlayerConnected(playerId))
+				continue;
+
+			string factionKey;
+			Faction playerFaction = COA_SlottingManager.GetInstance().GetPlayerSlotFaction(playerId, true);
+			if (playerFaction)
+				factionKey = playerFaction.GetFactionKey();
+
+			signature += string.Format("|%1:%2:%3:%4:%5:%6:%7", playerId, playerManager.GetPlayerName(playerId), factionKey,
+				SCR_Global.IsAdmin(playerId), permissionManager.IsModerator(playerId), permissionManager.IsDonator(playerId), IsPlayerShownTalking(playerId));
+		}
+
+		return signature;
+	}
+
+	/**
+	 * @param playerId - ID of the player
+	 * @return True if the player list should show this player as talking
+	 */
+	private bool IsPlayerShownTalking(int playerId)
+	{
+		if (!CVON_VONGameModeComponent.GetInstance())
+			return m_MenuManager.m_aPlayersTalking.Contains(playerId);
+
+		return playerId == SCR_PlayerController.GetLocalPlayerId() && m_VONController.m_bIsBroadcasting;
+	}
+
 	private void SetPlayerStatusColor(int playerId, SCR_ListBoxElementComponent comp)
 	{
 		// Selected player
@@ -1822,19 +2082,8 @@ class COA_SlottingMenu: ChimeraMenuBase
 		SetPlayerStatusColor(playerId, comp);
 		
 		// Highlight players who are talking
-		if (!CVON_VONGameModeComponent.GetInstance())
-		{
-			if (m_MenuManager.m_aPlayersTalking.Contains(playerId))
-				comp.SetTalking();
-		}
-		else
-		{
-			if (playerId == SCR_PlayerController.GetLocalPlayerId())
-			{
-				if (m_VONController.m_bIsBroadcasting)
-					comp.SetTalking();
-			}
-		}
+		if (IsPlayerShownTalking(playerId))
+			comp.SetTalking();
 	}
 	
 	/**
@@ -1863,8 +2112,8 @@ class COA_SlottingMenu: ChimeraMenuBase
 	private void UpdateRatioCalculation(int playerCount)
 	{
 		// Get ratio values from UI
-		int leftRatio = EditBoxWidget.Cast(m_wRoot.FindAnyWidget("RatioBox1")).GetText().ToInt();
-		int rightRatio = EditBoxWidget.Cast(m_wRoot.FindAnyWidget("RatioBox2")).GetText().ToInt();
+		int leftRatio = EditBoxWidget.Cast(GetCachedWidget("RatioBox1")).GetText().ToInt();
+		int rightRatio = EditBoxWidget.Cast(GetCachedWidget("RatioBox2")).GetText().ToInt();
 		
 		// Avoid division by zero
 		if(leftRatio + rightRatio == 0)
@@ -1874,7 +2123,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 		int leftPlayers = Math.Round(playerCount / (leftRatio + rightRatio) * leftRatio);
 		int rightPlayers = Math.Round(playerCount / (leftRatio + rightRatio) * rightRatio);
 		
-		TextWidget.Cast(m_wRoot.FindAnyWidget("Final")).SetText(leftPlayers.ToString() + " : " + rightPlayers.ToString());
+		TextWidget.Cast(GetCachedWidget("Final")).SetText(leftPlayers.ToString() + " : " + rightPlayers.ToString());
 	}
 	
 	/**
@@ -1887,38 +2136,232 @@ class COA_SlottingMenu: ChimeraMenuBase
 		// Update BLUFOR slot count if faction is valid
 		if(slottingManager.IsFactionValid("BLUFOR"))
 		{
-			TextWidget.Cast(m_wRoot.FindAnyWidget("SlotsBlufor")).SetText(m_iTakenBluforSlots.ToString() + "/" + m_iBluforSlots);
-			ImageWidget.Cast(m_wRoot.FindAnyWidget("BluforFactionLockBG")).SetColor(Color.FromRGBA(63, 63, 63, 0));
-			ImageWidget.Cast(m_wRoot.FindAnyWidget("BluforFactionLock")).SetColor(Color.FromRGBA(255, 255, 255, 0));
-			ButtonWidget.Cast(m_wRoot.FindAnyWidget("ButtonBlufor")).SetEnabled(true);
+			TextWidget.Cast(GetCachedWidget("SlotsBlufor")).SetText(m_iTakenBluforSlots.ToString() + "/" + m_iBluforSlots);
+			ImageWidget.Cast(GetCachedWidget("BluforFactionLockBG")).SetColor(Color.FromRGBA(63, 63, 63, 0));
+			ImageWidget.Cast(GetCachedWidget("BluforFactionLock")).SetColor(Color.FromRGBA(255, 255, 255, 0));
+			ButtonWidget.Cast(GetCachedWidget("ButtonBlufor")).SetEnabled(true);
 		}
 
 		// Update OPFOR slot count if faction is valid
 		if(slottingManager.IsFactionValid("OPFOR"))
 		{
-			TextWidget.Cast(m_wRoot.FindAnyWidget("SlotsOpfor")).SetText(m_iTakenOpforSlots.ToString() + "/" + m_iOpforSlots);
-			ImageWidget.Cast(m_wRoot.FindAnyWidget("OpforFactionLockBG")).SetColor(Color.FromRGBA(63, 63, 63, 0));
-			ImageWidget.Cast(m_wRoot.FindAnyWidget("OpforFactionLock")).SetColor(Color.FromRGBA(255, 255, 255, 0));
-			ButtonWidget.Cast(m_wRoot.FindAnyWidget("ButtonOpfor")).SetEnabled(true);
+			TextWidget.Cast(GetCachedWidget("SlotsOpfor")).SetText(m_iTakenOpforSlots.ToString() + "/" + m_iOpforSlots);
+			ImageWidget.Cast(GetCachedWidget("OpforFactionLockBG")).SetColor(Color.FromRGBA(63, 63, 63, 0));
+			ImageWidget.Cast(GetCachedWidget("OpforFactionLock")).SetColor(Color.FromRGBA(255, 255, 255, 0));
+			ButtonWidget.Cast(GetCachedWidget("ButtonOpfor")).SetEnabled(true);
 		}
 
 		// Update INDFOR slot count if faction is valid
 		if(slottingManager.IsFactionValid("INDFOR"))
 		{
-			TextWidget.Cast(m_wRoot.FindAnyWidget("SlotsIndfor")).SetText(m_iTakenIndforSlots.ToString() + "/" + m_iIndforSlots);
-			ImageWidget.Cast(m_wRoot.FindAnyWidget("IndforFactionLockBG")).SetColor(Color.FromRGBA(63, 63, 63, 0));
-			ImageWidget.Cast(m_wRoot.FindAnyWidget("IndforFactionLock")).SetColor(Color.FromRGBA(255, 255, 255, 0));
-			ButtonWidget.Cast(m_wRoot.FindAnyWidget("ButtonIndfor")).SetEnabled(true);
+			TextWidget.Cast(GetCachedWidget("SlotsIndfor")).SetText(m_iTakenIndforSlots.ToString() + "/" + m_iIndforSlots);
+			ImageWidget.Cast(GetCachedWidget("IndforFactionLockBG")).SetColor(Color.FromRGBA(63, 63, 63, 0));
+			ImageWidget.Cast(GetCachedWidget("IndforFactionLock")).SetColor(Color.FromRGBA(255, 255, 255, 0));
+			ButtonWidget.Cast(GetCachedWidget("ButtonIndfor")).SetEnabled(true);
 		}
 
 		// Update CIV slot count if faction is valid
 		if(slottingManager.IsFactionValid("CIV"))
 		{
-			TextWidget.Cast(m_wRoot.FindAnyWidget("SlotsCiv")).SetText(m_iTakenCivSlots.ToString() + "/" + m_iCivSlots);
-			ImageWidget.Cast(m_wRoot.FindAnyWidget("CivFactionLockBG")).SetColor(Color.FromRGBA(63, 63, 63, 0));
-			ImageWidget.Cast(m_wRoot.FindAnyWidget("CivFactionLock")).SetColor(Color.FromRGBA(255, 255, 255, 0));
-			ButtonWidget.Cast(m_wRoot.FindAnyWidget("ButtonCiv")).SetEnabled(true);
+			TextWidget.Cast(GetCachedWidget("SlotsCiv")).SetText(m_iTakenCivSlots.ToString() + "/" + m_iCivSlots);
+			ImageWidget.Cast(GetCachedWidget("CivFactionLockBG")).SetColor(Color.FromRGBA(63, 63, 63, 0));
+			ImageWidget.Cast(GetCachedWidget("CivFactionLock")).SetColor(Color.FromRGBA(255, 255, 255, 0));
+			ButtonWidget.Cast(GetCachedWidget("ButtonCiv")).SetEnabled(true);
 		}
+
+		// Faction card fill bars and the slot list's "x / y slotted"
+		SetFactionFill("BluforFill", m_iTakenBluforSlots, m_iBluforSlots);
+		SetFactionFill("OpforFill", m_iTakenOpforSlots, m_iOpforSlots);
+		SetFactionFill("IndforFill", m_iTakenIndforSlots, m_iIndforSlots);
+		SetFactionFill("CivFill", m_iTakenCivSlots, m_iCivSlots);
+		UpdateSlotListCount();
+		UpdateYourSlot();
+		UpdateQuickSlot();
+	}
+
+	/**
+	 * Sizes a faction card's fill bar to taken / total
+	 */
+	protected void SetFactionFill(string widgetName, int taken, int total)
+	{
+		Widget fill = GetCachedWidget(widgetName);
+		if (!fill)
+			return;
+
+		float ratio;
+		if (total > 0)
+		{
+			ratio = taken;
+			ratio = Math.Clamp(ratio / total, 0, 1);
+		}
+
+		FrameSlot.SetAnchorMax(fill, ratio, 1);
+	}
+
+	/**
+	 * "18 / 24 slotted" for the faction shown in the slot list
+	 */
+	protected void UpdateSlotListCount()
+	{
+		TextWidget countText = TextWidget.Cast(GetCachedWidget("SlotListCount"));
+		if (!countText || !m_fSelectedFaction)
+			return;
+
+		int taken, total;
+		switch (m_fSelectedFaction.GetFactionKey())
+		{
+			case "BLUFOR": { taken = m_iTakenBluforSlots; total = m_iBluforSlots; break; }
+			case "OPFOR": { taken = m_iTakenOpforSlots; total = m_iOpforSlots; break; }
+			case "INDFOR": { taken = m_iTakenIndforSlots; total = m_iIndforSlots; break; }
+			case "CIV": { taken = m_iTakenCivSlots; total = m_iCivSlots; break; }
+		}
+
+		countText.SetText(taken.ToString() + " / " + total.ToString() + " slotted");
+	}
+
+	/**
+	 * Command panel (left column, "CommandRows"): each slotted squad leader of the selected faction -
+	 * rank icon and name - in the same order as the slot list. Rebuilt only when that changes.
+	 */
+	protected void RefreshCommandList()
+	{
+		VerticalLayoutWidget rows = VerticalLayoutWidget.Cast(GetCachedWidget("CommandRows"));
+		if (!rows || !m_fSelectedFaction)
+			return;
+
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		if (!slottingManager)
+			return;
+
+		PlayerManager playerManager = GetGame().GetPlayerManager();
+		bool isAdmin = SCR_Global.IsAdmin(SCR_PlayerController.GetLocalPlayerId());
+
+		array<ResourceName> icons = {};
+		array<string> names = {};
+		array<string> groupNames = {};
+		string signature = m_fSelectedFaction.GetFactionKey();
+
+		foreach (SCR_AIGroup group : GetPlayableGroupsForSelectedFaction())
+		{
+			if (!group || (group.IsPrivate() && !isAdmin))
+				continue;
+
+			RplId groupId;
+			if (!COA_ReplicationHelper.GetRplId(group, groupId))
+				continue;
+
+			// Shown at the right end of each leader's row
+			string groupName = group.GetCustomName();
+			if (groupName.IsEmpty())
+				groupName = group.GetCustomNameWithOriginal();
+
+			foreach (int slotId : slottingManager.GetAllSlotIDsForGroup(groupId))
+			{
+				COA_SlotData slotData = slottingManager.GetSlotData(slotId);
+				if (!slotData)
+					continue;
+
+				if (GetGame().GetFactionManager().GetFactionByKey(slotData.GetSlotFactionKey()) != m_fSelectedFaction)
+					continue;
+
+				// Squad leaders only, and only once someone has taken the slot
+				if (slotData.GetSlotType() != COA_ESlotType.SQUAD_LEADER)
+					continue;
+
+				int playerId = slotData.GetSlotCurrentPlayerId();
+				if (playerId <= 0)
+					continue;
+
+				string playerName = playerManager.GetPlayerName(playerId);
+				icons.Insert(slotData.GetSlotIconResource());
+				names.Insert(playerName);
+				groupNames.Insert(groupName);
+				signature += "|" + slotId.ToString() + ":" + playerName + ":" + groupName;
+			}
+		}
+
+		if (signature == m_sCommandListSignature)
+			return;
+
+		m_sCommandListSignature = signature;
+
+		while (rows.GetChildren())
+		{
+			rows.GetChildren().RemoveFromHierarchy();
+		}
+
+		WorkspaceWidget workspace = GetGame().GetWorkspace();
+		foreach (int i, string playerName : names)
+		{
+			Widget row = workspace.CreateWidgets(COMMAND_ROW_LAYOUT, rows);
+			if (!row)
+				continue;
+
+			TextWidget nameText = TextWidget.Cast(row.FindAnyWidget("NameText"));
+			if (nameText)
+				nameText.SetText(playerName);
+
+			TextWidget groupText = TextWidget.Cast(row.FindAnyWidget("GroupText"));
+			if (groupText)
+				groupText.SetText(groupNames[i]);
+
+			ImageWidget rankIcon = ImageWidget.Cast(row.FindAnyWidget("RankIcon"));
+			if (!rankIcon)
+				continue;
+
+			// Same as the slot list's role image (COA_ListboxElementComponent.SetRoleImage)
+			ResourceName icon = icons[i];
+			if (icon.IsEmpty())
+				rankIcon.SetVisible(false);
+			else if (icon.EndsWith("imageset"))
+				rankIcon.LoadImageFromSet(0, icon, "roleimage");
+			else
+				rankIcon.LoadImageTexture(0, icon);
+		}
+	}
+
+	/**
+	 * "Your slot" chip in the phase status row: the local player's group and role, hidden while
+	 * they have no slot
+	 */
+	protected void UpdateYourSlot()
+	{
+		Widget chip = GetCachedWidget("YourSlotFrame");
+		if (!chip)
+			return;
+
+		string slotText;
+		int localPlayerId = SCR_PlayerController.GetLocalPlayerId();
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		COA_SlotData slotData;
+		if (slottingManager)
+			slotData = slottingManager.GetPlayerSlotData(localPlayerId);
+
+		if (slotData)
+		{
+			slotText = slotData.GetSlotName();
+			SCR_AIGroup group = slottingManager.GetPlayerSlotGroup(localPlayerId);
+			if (group)
+				slotText = group.GetCustomNameWithOriginal() + "  ·  " + slotText;
+		}
+
+		if (slotText == m_sYourSlotText)
+			return;
+
+		m_sYourSlotText = slotText;
+		chip.SetVisible(!slotText.IsEmpty());
+
+		TextWidget chipText = TextWidget.Cast(GetCachedWidget("YourSlotText"));
+		if (chipText)
+			chipText.SetText(slotText);
+
+		Widget dot = GetCachedWidget("YourSlotDot");
+		Faction slotFaction;
+		if (slottingManager)
+			slotFaction = slottingManager.GetPlayerSlotFaction(localPlayerId, true);
+
+		if (dot && slotFaction)
+			dot.SetColor(slotFaction.GetFactionColor());
 	}
 	
 	/**
@@ -1937,13 +2380,18 @@ class COA_SlottingMenu: ChimeraMenuBase
 		// Update phase text based on current slotting state
 		string phaseText;
 		if(m_Gamemode.m_SlottingState == 0)
-			phaseText = "Leaders and Medics";
+			phaseText = "PHASE 1 OF 3  ·  LEADERS & MEDICS ONLY";
 		else if(m_Gamemode.m_SlottingState == 1)
-			phaseText = "Specialties";
+			phaseText = "PHASE 2 OF 3  ·  SPECIALTIES";
 		else
-			phaseText = "Everyone";
-			
-		TextWidget.Cast(m_wRoot.FindAnyWidget("CurrentSlotPhase")).SetText(phaseText);
+			phaseText = "PHASE 3 OF 3  ·  OPEN TO EVERYONE";
+
+		TextWidget.Cast(GetCachedWidget("CurrentSlotPhase")).SetText(phaseText);
+
+		// "Other roles unlock..." only means something before the last phase
+		Widget hint = GetCachedWidget("SlotPhaseHint");
+		if (hint)
+			hint.SetVisible(m_Gamemode.m_SlottingState < 2);
 	}
 	
 	/**
@@ -1955,19 +2403,20 @@ class COA_SlottingMenu: ChimeraMenuBase
 		// Only show admin controls for admins
 		if(SCR_Global.IsAdmin(SCR_PlayerController.GetLocalPlayerId()))
 		{
-			ButtonWidget previewButton = ButtonWidget.Cast(m_wRoot.FindAnyWidget("PreviewButton"));
-			ButtonWidget gameButton = ButtonWidget.Cast(m_wRoot.FindAnyWidget("GameButton"));
-			ButtonWidget aarButton = ButtonWidget.Cast(m_wRoot.FindAnyWidget("AARButton"));
-			ButtonWidget advanceButton = ButtonWidget.Cast(m_wRoot.FindAnyWidget("Advance"));
+			ButtonWidget previewButton = ButtonWidget.Cast(GetCachedWidget("PreviewButton"));
+			ButtonWidget gameButton = ButtonWidget.Cast(GetCachedWidget("GameButton"));
+			ButtonWidget aarButton = ButtonWidget.Cast(GetCachedWidget("AARButton"));
+			ButtonWidget advanceButton = ButtonWidget.Cast(GetCachedWidget("Advance"));
 			
 			// Enable admin buttons
 			gameButton.SetEnabled(true);
 			advanceButton.SetEnabled(true);
 			
 			// Show admin-only UI sections
-			m_wRoot.FindAnyWidget("SlottingPhases").SetOpacity(1);
-			FrameWidget.Cast(m_wRoot.FindAnyWidget("AdvanceFrame")).SetOpacity(1);
-			m_wRoot.FindAnyWidget("TabButtonUnslotted").SetVisible(true);
+			GetCachedWidget("SlottingPhases").SetOpacity(1);
+			FrameWidget.Cast(GetCachedWidget("AdvanceFrame")).SetOpacity(1);
+			GetCachedWidget("TabButtonUnslotted").SetVisible(true);
+			SetAdminStripVisible(true);
 		}
 	}
 	
@@ -2013,34 +2462,9 @@ class COA_SlottingMenu: ChimeraMenuBase
 		bool isAdmin = SCR_Global.IsAdmin(GetGame().GetPlayerController().GetPlayerId());
 		int localPlayerId = SCR_PlayerController.GetLocalPlayerId();
 		
-		// Check slotting phase restrictions
-		bool leaderAndMedicPhase = m_Gamemode.m_SlottingState == 0;
-		COA_ESlotType slotType = slottingManager.GetSlotData(slotId).GetSlotType();
-		
-		bool slotNotLeaderOrMedic = 
-				( slotType != COA_ESlotType.TEAM_LEADER 
-				&& slotType != COA_ESlotType.SQUAD_LEADER 
-				&& slotType != COA_ESlotType.MEDIC);
-		
-		bool specialtyPhase = m_Gamemode.m_SlottingState == 1;
-		
-		bool slotNotSpecialtyOrLM = 
-				(slotType != COA_ESlotType.TEAM_LEADER 
-				&& slotType != COA_ESlotType.SQUAD_LEADER  
-				&& slotType != COA_ESlotType.MEDIC 
-				&& slotType != COA_ESlotType.SPECIALTY 
-				&& slotType != COA_ESlotType.SPECIALTY_ASSISTANT);
-		
 		// Check phase restrictions (if not admin)
-		if (!isAdmin) {
-			// In leader/medic phase, only allow those slots
-			if (leaderAndMedicPhase && slotNotLeaderOrMedic) 
-				return;
-				
-			// In specialty phase, only allow specialty or leader/medic slots
-			if (specialtyPhase && slotNotSpecialtyOrLM)
-				return;
-		}
+		if (!isAdmin && !IsSlotTypeOpenInPhase(slottingManager.GetSlotData(slotId).GetSlotType()))
+			return;
 		
 		// Handle admin selecting a player for a slot
 		if (m_iSelectedplayerId > 0 && isAdmin)
@@ -2053,6 +2477,123 @@ class COA_SlottingMenu: ChimeraMenuBase
 		HandlePlayerSlotSelection(slotId, slottingManager, localPlayerId);
 	}
 	
+	/**
+	 * Whether non-admins may take a slot of this type in the current slotting phase
+	 * (phase 1: leaders and medics, phase 2: + specialties, phase 3: everything)
+	 */
+	protected bool IsSlotTypeOpenInPhase(COA_ESlotType slotType)
+	{
+		bool leaderOrMedic = slotType == COA_ESlotType.TEAM_LEADER
+			|| slotType == COA_ESlotType.SQUAD_LEADER
+			|| slotType == COA_ESlotType.MEDIC;
+
+		bool specialty = slotType == COA_ESlotType.SPECIALTY
+			|| slotType == COA_ESlotType.SPECIALTY_ASSISTANT;
+
+		if (m_Gamemode.m_SlottingState == 0)
+			return leaderOrMedic;
+
+		if (m_Gamemode.m_SlottingState == 1)
+			return leaderOrMedic || specialty;
+
+		return true;
+	}
+
+	/**
+	 * Finds the open slot on the viewed faction matching the most recent role this player played
+	 * that is takeable right now. Lowest slot ID wins so the pick is stable between refreshes.
+	 * @return slot ID, or -1 if none (or the player is already slotted)
+	 */
+	protected int FindQuickSlot()
+	{
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		if (!slottingManager || !m_fSelectedFaction || !m_Gamemode)
+			return -1;
+
+		int localPlayerId = SCR_PlayerController.GetLocalPlayerId();
+		if (slottingManager.IsPlayerInASlot(localPlayerId))
+			return -1;
+
+		bool isAdmin = SCR_Global.IsAdmin(localPlayerId);
+		FactionManager factionManager = GetGame().GetFactionManager();
+
+		foreach (int recentRole : COA_PlayerProfile.GetRecentRoles())
+		{
+			int bestSlotId = -1;
+			foreach (int slotId, COA_SlotData slotData : slottingManager.GetSlotMap())
+			{
+				// SelectSlot treats ID 0 as "nothing selected"
+				if (slotId <= 0 || !slotData || slotData.GetSlotRole() != recentRole)
+					continue;
+
+				if (slotData.GetSlotCurrentPlayerId() != 0 || slotData.GetIsLockedSlot() || slotData.GetIsDeadSlot())
+					continue;
+
+				if (factionManager.GetFactionByKey(slotData.GetSlotFactionKey()) != m_fSelectedFaction)
+					continue;
+
+				if (!isAdmin && !IsSlotTypeOpenInPhase(slotData.GetSlotType()))
+					continue;
+
+				SCR_AIGroup group = COA_EntityHelper.GetGroupFromRplId(slotData.GetSlotCurrentGroup());
+				if (!group || group.IsPrivate())
+					continue;
+
+				if (bestSlotId < 0 || slotId < bestSlotId)
+					bestSlotId = slotId;
+			}
+
+			if (bestSlotId >= 0)
+				return bestSlotId;
+		}
+
+		return -1;
+	}
+
+	/**
+	 * Shows the quick slot button when the player is unslotted and one of their recent roles is open
+	 */
+	protected void UpdateQuickSlot()
+	{
+		Widget frame = GetCachedWidget("QuickSlotFrame");
+		if (!frame)
+			return;
+
+		m_iQuickSlotId = FindQuickSlot();
+		if (m_iQuickSlotId < 0)
+		{
+			frame.SetVisible(false);
+			return;
+		}
+
+		COA_SlotData slotData = COA_SlottingManager.GetInstance().GetSlotData(m_iQuickSlotId);
+		string text = slotData.GetSlotName();
+		SCR_AIGroup group = COA_EntityHelper.GetGroupFromRplId(slotData.GetSlotCurrentGroup());
+		if (group)
+			text = group.GetCustomNameWithOriginal() + "  ·  " + text;
+
+		TextWidget buttonText = TextWidget.Cast(frame.FindAnyWidget("ButtonText"));
+		if (buttonText)
+			buttonText.SetText(text);
+
+		frame.SetVisible(true);
+	}
+
+	/**
+	 * Quick slot button: takes the slot found by FindQuickSlot (re-checked, it may have been taken)
+	 */
+	protected void TakeQuickSlot()
+	{
+		int slotId = FindQuickSlot();
+		if (slotId < 0)
+		{
+			UpdateQuickSlot();
+			return;
+		}
+
+		HandlePlayerSlotSelection(slotId, COA_SlottingManager.GetInstance(), SCR_PlayerController.GetLocalPlayerId());
+	}
+
 	/**
 	 * Handles an admin selecting a player for a slot
 	 * @param slotId - ID of the selected slot

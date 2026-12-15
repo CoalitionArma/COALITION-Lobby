@@ -1,0 +1,17 @@
+MetaFileClass {
+ Name "{4501E93D1094D5A6}Prefabs/!Systems/!Characters/GS_Characters_Zeus/OPFOR/Squad Level/COA_OPFOR_AT.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+  EntityTemplateResourceClass XBOX_ONE : PC {
+  }
+  EntityTemplateResourceClass XBOX_SERIES : PC {
+  }
+  EntityTemplateResourceClass PS4 : PC {
+  }
+  EntityTemplateResourceClass PS5 : PC {
+  }
+  EntityTemplateResourceClass HEADLESS : PC {
+  }
+ }
+}

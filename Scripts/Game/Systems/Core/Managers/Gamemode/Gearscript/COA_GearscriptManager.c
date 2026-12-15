@@ -13,6 +13,9 @@ class COA_GearscriptManager : ScriptComponent
 
 	protected COA_Gamemode m_Gamemode;
 
+	//! Admin gear overrides and the gearscript check (server). Owned here so it ends with the mission.
+	protected ref COA_GearFixManager m_GearFixManager;
+
 	// Parsed gearscript/identity config instances are static prefab-config data that never changes
 	// mid-mission, so cache them here rather than re-parsing the container from disk on every call
 	// (previously happened on every player spawn, every vehicle refit, and every inventory move).
@@ -36,6 +39,9 @@ class COA_GearscriptManager : ScriptComponent
 		m_ResourceCache = new COA_ResourceCache;
 		m_Gamemode = COA_Gamemode.GetInstance();
 		
+		m_GearFixManager = new COA_GearFixManager();
+		m_GearFixManager.Start();
+
 		// 10APR26 - Pat, this has started causing crashing as of today. No idea why. Commenting out for now.
 		// 3AUG26 - Believe this was simply a bad gearscript on your end. Did some efficency and NPE passes rq just in case.
 		#ifdef WORKBENCH
@@ -114,6 +120,10 @@ class COA_GearscriptManager : ScriptComponent
 		int weight = inventoryManager.GetTotalWeightOfAllStorages();
 		if (weight > 60) // We dont enjoy people being over 60kg
 			COA_LoggingHelper.LogWeightError(entity, weight);
+
+		// Session-wide admin overrides go on top of the gearscript
+		if (m_GearFixManager)
+			m_GearFixManager.OnGearApplied(entity, factionKey, role);
 		
 		// Initialize radios for player.
 		// Resolves the player from the entity, so this only does anything when the character is
@@ -136,7 +146,7 @@ class COA_GearscriptManager : ScriptComponent
 			return;
 
 		COA_PlayerController pc = COA_PlayerController.Cast(GetGame().GetPlayerManager().GetPlayerController(playerId));
-		COA_PlayerRplToOwnerManager rplToOwnerManager = COA_PlayerRplToOwnerManager.GetInstance();
+		COA_PlayerRplToOwnerManager rplToOwnerManager = COA_PlayerRplToOwnerManager.GetForPlayer(playerId);
 		// Cache groups manager reference - PERFORMANCE OPTIMIZATION
 		SCR_GroupsManagerComponent groupsMan = SCR_GroupsManagerComponent.GetInstance();
 
@@ -601,7 +611,7 @@ class COA_GearscriptManager : ScriptComponent
 		for (int i = 1; i <= itemAmount; i++)
 		{
 			bool inserted = false;
-			BaseInventoryStorageComponent charStorageComp = inventoryManager.FindStorageForResourceInsert(item, inventory);
+			BaseInventoryStorageComponent charStorageComp = inventoryManager.FindStorageForResource(item, EStoragePurpose.PURPOSE_EQUIPMENT_ATTACHMENT);
 			
 			if (charStorageComp && SCR_EquipmentStorageComponent.Cast(charStorageComp)) // needed for flashlights, wristwatches, binoculars, etc to automatically assign themselves to their correct slot.
 				inserted = inventoryManager.TrySpawnPrefabToStorage(item, charStorageComp, cb: new SCR_PrefabSpawnCallback(inventory));
@@ -698,11 +708,12 @@ class COA_GearscriptManager : ScriptComponent
 //=============================================================================================================================================================================================================================================================================================================================================================
 	
 	//------------------------------------------------------------------------------------------------	
-	//! Set identity for an entity
+	//! Set identity for an entity. Server only: the identity is replicated to clients (SetIdentity), who
+	//! must not pick or rebuild it themselves (see COA_GearscriptCharacter.EOnInit).
 	//! \param[in] entity The entity to equip
 	void SetEntityIdentity(IEntity entity)
 	{
-		if (!entity)
+		if (!entity || RplSession.Mode() == RplMode.Client)
 			return;
 
 		// Determine faction from resource name
@@ -738,8 +749,10 @@ class COA_GearscriptManager : ScriptComponent
 			COA_Character_Sound_Identity gsSndIdentity;
 			
 			if (!gsCharIdentity.m_VisualIdentityArray.IsEmpty())
-				gsVisIdentity = gsCharIdentity.m_VisualIdentityArray.GetRandomElement();			if (!gsCharIdentity.m_SoundIdentityArray.IsEmpty())
-					gsSndIdentity = gsCharIdentity.m_SoundIdentityArray.GetRandomElement();
+				gsVisIdentity = gsCharIdentity.m_VisualIdentityArray.GetRandomElement();
+
+			if (!gsCharIdentity.m_SoundIdentityArray.IsEmpty())
+				gsSndIdentity = gsCharIdentity.m_SoundIdentityArray.GetRandomElement();
 			
 			if (gsVisIdentity)
 			{
@@ -753,8 +766,10 @@ class COA_GearscriptManager : ScriptComponent
 				sndIdentity.SetPitch(gsSndIdentity.m_VoicePitch);
 			};
 			
-			// Commit all changes to the identity comp
+			// Apply it here, then send it to every client: SetIdentity replicates, CommitChanges alone
+			// only rebuilds the character on this machine
 	        identityComp.CommitChanges();
+			identityComp.SetIdentity(identityComp.GetIdentity());
 		};
     }
 	
@@ -762,6 +777,12 @@ class COA_GearscriptManager : ScriptComponent
 //	 ROLE CONFIG ACCESSORS/LOADERS
 //=============================================================================================================================================================================================================================================================================================================================================================
 	
+	//------------------------------------------------------------------------------------------------
+	COA_GearFixManager GetGearFixManager()
+	{
+		return m_GearFixManager;
+	}
+
 	//------------------------------------------------------------------------------------------------
 	static COA_RolesConfig GetRolesConfig()
 	{

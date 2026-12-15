@@ -50,6 +50,21 @@ class COA_Gamemode : SCR_BaseGameMode
 
 	[Attribute("0", UIWidgets.Hidden, desc: "0 = Team-Based (faction ticket pool), 1 = Slot-Based (per-role/group respawn counts configured on each COA_SlottingGroup)", category: "Gamemode Settings - Respawn")]
 	COA_ERespawnMode m_eRespawnMode;
+
+	[Attribute("true", UIWidgets.CheckBox, desc: "Give platoon leaders and commanders the Tactical Camera: a distance-limited overhead camera that shows friendly units and lets them give squads orders. Untick to turn it off for this mission.", category: "Gamemode Settings - Tactical Camera")]
+	bool m_bTacticalCameraEnabled;
+
+	[Attribute("400", UIWidgets.Slider, desc: "How far (metres) the tactical camera can move from the leader's own body", params: "50 2000 10", category: "Gamemode Settings - Tactical Camera")]
+	float m_fTacticalCameraRange;
+
+	[Attribute("120", UIWidgets.Slider, desc: "How high (metres above ground) the tactical camera can climb", params: "20 500 5", category: "Gamemode Settings - Tactical Camera")]
+	float m_fTacticalCameraMaxHeight;
+
+	[Attribute("", UIWidgets.SearchComboBox, desc: "Slot roles that get the tactical camera. Leave empty for Company Commander and Platoon Leader.", enums: ParamEnumArray.FromEnum(COA_EGearRole), category: "Gamemode Settings - Tactical Camera")]
+	ref array<COA_EGearRole> m_aTacticalCameraRoles;
+
+	[Attribute("0", UIWidgets.Auto, desc: "Minutes a disconnected player's body is kept for them to reconnect into. When it runs out the body is removed and the slot is marked dead, so a late return goes to spectator. 0 = keep the body until the player returns or the slot is cleared.", category: "Gamemode Settings - Respawn")]
+	int m_iDisconnectedBodyTimeoutMinutes;
 	
 	[Attribute("45", UIWidgets.Hidden)]
 	int m_iTimeLimitMinutes;
@@ -233,6 +248,10 @@ class COA_Gamemode : SCR_BaseGameMode
 
 	// Caches each connected player's identity GUID, captured once at OnPlayerAuditSuccess
 	protected ref map<int, string> m_mPlayerGuidById = new map<int, string>();
+
+	// Players whose slot was just restored from m_mReconnectSlotByGuid, until InitilizePlayer has
+	// handed their body back (see ConsumeReconnect)
+	protected ref array<int> m_aReconnectingPlayers = {};
 	
 	//Store a list of all custom lobby characters active in the world to be used by game systems (spectator, zeus, etc)
 	//------------------------------------------------------------------------------------
@@ -265,6 +284,16 @@ class COA_Gamemode : SCR_BaseGameMode
 		if (RplSession.Mode() == RplMode.Dedicated)
 			COA_ModeratorConfig.LoadConfig();
 
+		// No vanilla save games: a round can't be resumed from one (slots, gear and the round state
+		// aren't in it), and leaving it on means a world save every 10 minutes plus per-player saves.
+		// Vanilla turns saving off the same way when a mission ends - see HandleOnGameModeEndSaveData.
+		if (IsMaster())
+		{
+			SaveGameManager saveGameManager = GetGame().GetSaveGameManager();
+			if (saveGameManager)
+				saveGameManager.SetSavingAllowed(false);
+		}
+
 		// Initialize all manager references
 		m_RespawnManager = COA_RespawnManager.GetInstance();
 		m_GamemodeManager = COA_GamemodeManager.GetInstance();
@@ -274,6 +303,11 @@ class COA_Gamemode : SCR_BaseGameMode
 		m_RplBroadcastManager = COA_RplBroadcastManager.GetInstance();
 		m_GarbageManager = COA_GarbageManager.GetInstance();
 
+		// Client: the game world is silent until the game starts. From here, not the player controller:
+		// this entity loads with the world, the controller only a few seconds after the world's sound
+		// has started (COA_PlayerSettingsManager.StartHoldingAudioLock skips dedicated servers and GAME).
+		COA_PlayerSettingsManager.StartHoldingAudioLock();
+
 		// Frame events enabled on-demand when batch processing starts
 	}
 
@@ -281,6 +315,17 @@ class COA_Gamemode : SCR_BaseGameMode
 	override void OnGameEnd()
 	{
 		super.OnGameEnd();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Vanilla treats POSTGAME as the end of the session: on a dedicated server it turns saving off and
+	//! purges the session save (persistence storage and the active save game) right there, inside the
+	//! AAR transition - which runs in the admin's /aar or End mission RPC. Here the AAR is just the end
+	//! of a round (the Lobby goes back to slotting in the same load), saving is already off from
+	//! EOnInit, and that native purge mid-RPC is the prime suspect for the 1.9 server crash on /aar
+	//! (6 Nov: crashed ~1 ms after "OnGameStateChanged = POSTGAME", before the outro went out).
+	override protected void HandleOnGameModeEndSaveData()
+	{
 	}
 
 //=============================================================================================================================================================================================================================================================================================================================================================
@@ -381,6 +426,10 @@ class COA_Gamemode : SCR_BaseGameMode
 			}	
 		}
 		
+		// Client: out of GAME (the AAR, the next round's briefing and slotting), the game world goes quiet again
+		if (m_GamemodeState != COA_EGamemodeState.GAME)
+			COA_PlayerSettingsManager.StartHoldingAudioLock();
+
 		COA_PlayerMenuManager playerMenuManager = COA_PlayerMenuManager.GetInstance();
 		if (playerMenuManager)
 			playerMenuManager.OpenCurrentStateMenu();
@@ -432,6 +481,8 @@ class COA_Gamemode : SCR_BaseGameMode
 			{
 				m_mReconnectSlotByGuid.Remove(reconnectGuid);
 				m_SlottingManager.ForceUpdateSlotPlayerID(savedSlotId, iPlayerID);
+				if (!m_aReconnectingPlayers.Contains(iPlayerID))
+					m_aReconnectingPlayers.Insert(iPlayerID);
 			}
 		}
 		
@@ -467,7 +518,12 @@ class COA_Gamemode : SCR_BaseGameMode
 				RplComponent disconnectingRpl = RplComponent.Cast(disconnectingEntity.FindComponent(RplComponent));
 				if (disconnectingRpl)
 					disconnectingRpl.GiveExt(RplIdentity.Local(), false);
+
+				// A driver/pilot who drops leaves a vehicle under power with passengers in it
+				StopDisconnectedVehicle(disconnectingEntity);
 			}
+
+			m_aReconnectingPlayers.RemoveItem(playerId);
 		}
 
 		m_OnPlayerDisconnected.Invoke(playerId, cause, timeout);
@@ -484,7 +540,13 @@ class COA_Gamemode : SCR_BaseGameMode
 			{
 				int disconnectSlotId = m_SlottingManager.GetPlayerSlotID(playerId);
 				if (disconnectSlotId >= 0)
+				{
 					m_mReconnectSlotByGuid.Set(disconnectGuid, disconnectSlotId);
+
+					// Optionally stop holding the body forever - see m_iDisconnectedBodyTimeoutMinutes
+					if (m_iDisconnectedBodyTimeoutMinutes > 0)
+						GetGame().GetCallqueue().CallLater(ExpireDisconnectedBody, m_iDisconnectedBodyTimeoutMinutes * 60000, false, disconnectGuid, disconnectSlotId);
+				}
 			}
 			m_mPlayerGuidById.Remove(playerId);
 		}
@@ -509,7 +571,82 @@ class COA_Gamemode : SCR_BaseGameMode
 		
 		StopMovement(player);
 	}
-	
+
+	//------------------------------------------------------------------------------------------------
+	//! True once per reconnect: the player's slot was restored from the GUID map on this join.
+	//! Consumed by COA_GamemodeManager.InitilizePlayer when it hands the old body back.
+	bool ConsumeReconnect(int playerId)
+	{
+		if (!m_aReconnectingPlayers.Contains(playerId))
+			return false;
+
+		m_aReconnectingPlayers.RemoveItem(playerId);
+		return true;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! If the disconnecting player is driving or flying, bring the vehicle to a stop as gracefully
+	//! as possible (same handling as SCR_BaseGameMode.OnPlayerDisconnected, which this class does
+	//! not call because it keeps the body for reconnection)
+	protected void StopDisconnectedVehicle(IEntity character)
+	{
+		CompartmentAccessComponent compartmentAccess = CompartmentAccessComponent.Cast(character.FindComponent(CompartmentAccessComponent));
+		if (!compartmentAccess)
+			return;
+
+		PilotCompartmentSlot pilotCompartment = PilotCompartmentSlot.Cast(compartmentAccess.GetCompartment());
+		if (!pilotCompartment)
+			return;
+
+		IEntity vehicle = pilotCompartment.GetVehicle();
+		if (!vehicle)
+			return;
+
+		CarControllerComponent carController = CarControllerComponent.Cast(vehicle.FindComponent(CarControllerComponent));
+		if (carController)
+		{
+			carController.Shutdown();
+			carController.StopEngine(false);
+			carController.SetPersistentHandBrake(true);
+			return;
+		}
+
+		HelicopterControllerComponent heliController = HelicopterControllerComponent.Cast(vehicle.FindComponent(HelicopterControllerComponent));
+		if (heliController)
+		{
+			heliController.LockPilotControls(false);
+			heliController.SetPersistentWheelBrake(true);
+			heliController.SetAutohoverEnabled(true);
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! m_iDisconnectedBodyTimeoutMinutes ran out for a disconnected player who has not returned:
+	//! remove their body and mark the slot dead, so a later return goes to spectator like any
+	//! other death in a one-life mission.
+	protected void ExpireDisconnectedBody(string guid, int slotId)
+	{
+		if (!IsMaster() || !m_SlottingManager)
+			return;
+
+		// Returned (entry consumed) or the slot was given to someone else meanwhile
+		int pendingSlotId;
+		if (!m_mReconnectSlotByGuid.Find(guid, pendingSlotId) || pendingSlotId != slotId)
+			return;
+
+		COA_SlotData slotData = m_SlottingManager.GetSlotData(slotId);
+		if (!slotData)
+			return;
+
+		string slotName = slotData.GetSlotName();
+		m_SlottingManager.CleanupCharacterFromSlot(slotData);
+		m_SlottingManager.UpdateSlotDeathState(slotId, true);
+		m_mReconnectSlotByGuid.Remove(guid);
+
+		if (m_RplBroadcastManager)
+			m_RplBroadcastManager.LogAdminAction(string.Format("Disconnected %1 removed after %2 min without reconnecting", slotName, m_iDisconnectedBodyTimeoutMinutes), -1, false, COA_EAdminLogLevel.Low);
+	}
+
 	//------------------------------------------------------------------------------------------------
 	//! Sets player movement to 0 on disconnect
 	void StopMovement(IEntity player)
@@ -592,6 +729,24 @@ class COA_Gamemode : SCR_BaseGameMode
 		
 		if (COA_GearscriptCharacter.Cast(entity))
 			m_GarbageManager.m_aDeadBodies.Insert(entity);
+
+		// A slotted body killed while its player is disconnected never reaches OnPlayerKilled (no
+		// player controls it), so record the death here. Without this the slot stays "alive" and
+		// the returning player would be handed a fresh body - a free life in a one-life mission.
+		if (m_SlottingManager && GetGame().GetPlayerManager().GetPlayerIdFromControlledEntity(entity) <= 0)
+		{
+			int slotID = m_SlottingManager.GetCharacterSlotID(entity);
+			if (slotID != -1 && !m_SlottingManager.GetSlotData(slotID).GetIsDeadSlot())
+			{
+				m_SlottingManager.UpdateSlotDeathState(slotID, true);
+
+				string killerName;
+				int killerPlayerId = instigator.GetInstigatorPlayerID();
+				if (killerPlayerId > 0)
+					killerName = GetGame().GetPlayerManager().GetPlayerName(killerPlayerId);
+				m_SlottingManager.UpdateSlotKillerName(slotID, killerName);
+			}
+		}
 	}
 	
 //=============================================================================================================================================================================================================================================================================================================================================================
@@ -855,8 +1010,17 @@ class COA_Gamemode : SCR_BaseGameMode
 //=============================================================================================================================================================================================================================================================================================================================================================
 	
 	//------------------------------------------------------------------------------------
+	//! The list keeps plain (non-owning) references, so a character that was deleted without
+	//! RemoveActiveCharacter being called is left behind as null. Drop those before handing the
+	//! list out so callers can iterate it without null checks.
 	array<COA_PlayerCharacter> GetActiveCharacters()
 	{
+		for (int i = m_aActiveCharacters.Count() - 1; i >= 0; i--)
+		{
+			if (!m_aActiveCharacters[i] || m_aActiveCharacters[i].IsDeleted())
+				m_aActiveCharacters.Remove(i);
+		}
+
 		return m_aActiveCharacters;
 	}
 	

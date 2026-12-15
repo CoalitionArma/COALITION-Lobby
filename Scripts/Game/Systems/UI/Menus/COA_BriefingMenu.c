@@ -1,5 +1,8 @@
 class COA_PreviewMenu: ChimeraMenuBase
 {
+	// Hover/press feedback and entrance animation - see COA_UIPolish
+	protected ref COA_MenuPolish m_UIPolish;
+
 	//--- UI Widgets ---
 	protected Widget m_wRoot;                                  // Root widget of the menu
 	protected ImageWidget m_wPreview;                         // Preview phase indicator
@@ -20,7 +23,15 @@ class COA_PreviewMenu: ChimeraMenuBase
 	//--- Data Storage ---
 	protected bool m_bMapOpened = false;                      // Tracks whether OpenMap has been queued to prevent duplicate calls
 	protected bool m_bFocusOnDescription = false;             // Tracks which panel controller focus should jump to next
-	
+	protected string m_sPlayerListSignature;                  // Last player list state, so the list is only rebuilt when it changes
+
+	// Players drawer (UI/Phases/Briefing.layout "Players"): PositionX with only the 44px tab on
+	// screen, and fully out
+	protected static const float PLAYERS_DRAWER_CLOSED_X = -44;
+	protected static const float PLAYERS_DRAWER_OPEN_X = -444;
+	protected ref COA_HoverDrawer m_PlayersDrawer;
+	protected int m_iPlayersDrawerCount;
+
 	//--- MENU LIFECYCLE METHODS ---
 	
 	/**
@@ -66,6 +77,10 @@ class COA_PreviewMenu: ChimeraMenuBase
 		
 		// Initialize phase indicators
 		SetupPhaseIndicators();
+
+		// Players drawer on the right edge
+		m_iPlayersDrawerCount = -1;
+		SetupPlayersDrawer();
 		
 		// Setup player and description lists
 		SetupListComponents();
@@ -83,6 +98,9 @@ class COA_PreviewMenu: ChimeraMenuBase
 		// Give a widget default focus so controller D-pad/stick navigation has somewhere to start
 		m_bFocusOnDescription = false;
 		SetupDefaultFocus();
+
+		// Hover feedback on buttons without their own, and a quick staggered fade-in (COA_UIPolish)
+		m_UIPolish = new COA_MenuPolish(GetRootWidget(), true);
 	}
 	
 	/**
@@ -166,7 +184,7 @@ class COA_PreviewMenu: ChimeraMenuBase
 	protected void UpdateWeatherText()
 	{
 		string currentStateName = ChimeraWorld.CastFrom(GetGame().GetWorld()).GetTimeAndWeatherManager().GetCurrentWeatherState().GetStateName();
-		TextWidget.Cast(m_wRoot.FindAnyWidget("WeatherText")).SetText("Weather: " + currentStateName);
+		TextWidget.Cast(m_wRoot.FindAnyWidget("WeatherText")).SetText(currentStateName);
 	}
 	
 	/**
@@ -188,11 +206,62 @@ class COA_PreviewMenu: ChimeraMenuBase
 		int gameState = m_Gamemode.m_GamemodeState;
 		switch(gameState)
 		{
-			case 0: {m_wPreview.SetColor(Color.FromRGBA(122, 0, 0, 255)); break;}
-			case 1: {m_wSlotting.SetColor(Color.FromRGBA(122, 0, 0, 255)); break;}
-			case 2: {m_wGame.SetColor(Color.FromRGBA(122, 0, 0, 255)); break;}
-			case 3: {m_wAAR.SetColor(Color.FromRGBA(122, 0, 0, 255)); break;}
+			case 0: {m_wPreview.SetColor(COA_PhaseUI.ACCENT); break;}
+			case 1: {m_wSlotting.SetColor(COA_PhaseUI.ACCENT); break;}
+			case 2: {m_wGame.SetColor(COA_PhaseUI.ACCENT); break;}
+			case 3: {m_wAAR.SetColor(COA_PhaseUI.ACCENT); break;}
 		}
+
+		COA_PhaseUI.StyleStepper(m_wRoot, gameState);
+	}
+
+	/**
+	 * Players drawer on the right edge: tucked away with only its tab showing, slides out on hover
+	 */
+	protected void SetupPlayersDrawer()
+	{
+		Widget drawer = m_wRoot.FindAnyWidget("Players");
+		if (!drawer)
+			return;
+
+		m_PlayersDrawer = new COA_HoverDrawer(drawer, PLAYERS_DRAWER_CLOSED_X, PLAYERS_DRAWER_OPEN_X);
+		m_PlayersDrawer.m_OnOpenChanged.Insert(OnPlayersDrawerChanged);
+		OnPlayersDrawerChanged(false);
+	}
+
+	/**
+	 * Flips the drawer tab's arrow
+	 */
+	protected void OnPlayersDrawerChanged(bool open)
+	{
+		TextWidget arrow = TextWidget.Cast(m_wRoot.FindAnyWidget("PlayersTabArrow"));
+		if (!arrow)
+			return;
+
+		if (open)
+			arrow.SetText("›");
+		else
+			arrow.SetText("‹");
+	}
+
+	/**
+	 * Player count on the drawer tab and in its header
+	 */
+	protected void UpdatePlayersDrawerCount()
+	{
+		int playerCount = GetGame().GetPlayerManager().GetPlayerCount();
+		if (playerCount == m_iPlayersDrawerCount)
+			return;
+
+		m_iPlayersDrawerCount = playerCount;
+
+		TextWidget tabLabel = TextWidget.Cast(m_wRoot.FindAnyWidget("PlayersTabLabel"));
+		if (tabLabel)
+			tabLabel.SetText(playerCount.ToString());
+
+		TextWidget headerCount = TextWidget.Cast(m_wRoot.FindAnyWidget("PlayersCount"));
+		if (headerCount)
+			headerCount.SetText(playerCount.ToString());
 	}
 	
 	/**
@@ -305,6 +374,9 @@ class COA_PreviewMenu: ChimeraMenuBase
 	 */
 	override void OnMenuUpdate(float tDelta)
 	{
+		if (m_UIPolish)
+			m_UIPolish.Update(tDelta);
+
 		super.OnMenuUpdate(tDelta);
 
 		// Retry opening the map if the entity was not yet available when the menu opened (race condition on connect)
@@ -327,12 +399,18 @@ class COA_PreviewMenu: ChimeraMenuBase
 		// Update time display
 		UpdateTimeDisplay();
 		
-		// Update player list
-		UpdatePlayerList();
-		
+		// Update player list (only rebuilt when something it shows has changed)
+		RefreshPlayerListIfChanged();
+
 		// Check for admin privileges
 		CheckAdminPrivileges();
-		
+
+		// Players drawer slide and its count
+		if (m_PlayersDrawer)
+			m_PlayersDrawer.Update(tDelta);
+
+		UpdatePlayersDrawerCount();
+
 		// Update chat panel
 		if (m_ChatPanel)
 			m_ChatPanel.OnUpdateChat(tDelta);
@@ -362,7 +440,7 @@ class COA_PreviewMenu: ChimeraMenuBase
 		else
 			hourString = hours.ToString();
 		
-		TextWidget.Cast(m_wRoot.FindAnyWidget("TimeText")).SetText("Time: " + hourString + ":" + minuteString);
+		TextWidget.Cast(m_wRoot.FindAnyWidget("TimeText")).SetText(hourString + ":" + minuteString);
 	}
 	
 	/**
@@ -410,6 +488,67 @@ class COA_PreviewMenu: ChimeraMenuBase
 		}
 	}
 	
+	/**
+	 * Called every frame from OnMenuUpdate. UpdatePlayerList() re-creates every row's layout, so it
+	 * is only called when something the rows show has changed - the same approach as
+	 * COA_SlottingMenu.UpdatePlayerLists(). Event-driven refreshes (OnPlayerInfoUpdated,
+	 * OnPlayerRosterChanged) still call UpdatePlayerList() directly.
+	 */
+	protected void RefreshPlayerListIfChanged()
+	{
+		string signature = BuildPlayerListSignature();
+		if (signature == m_sPlayerListSignature)
+			return;
+
+		m_sPlayerListSignature = signature;
+		UpdatePlayerList();
+	}
+
+	/**
+	 * Captures everything a player list row displays (order, name, status color, talking)
+	 * @return Signature string of the current player list state
+	 */
+	protected string BuildPlayerListSignature()
+	{
+		PlayerManager playerManager = GetGame().GetPlayerManager();
+		COA_PermissionManager permissionManager = COA_PermissionManager.GetInstance();
+
+		array<int> playerIds = {};
+		playerManager.GetAllPlayers(playerIds);
+
+		string signature;
+		foreach (int playerId : playerIds)
+		{
+			if (!playerManager.IsPlayerConnected(playerId))
+				continue;
+
+			bool isModerator = false;
+			bool isDonator = false;
+			if (permissionManager)
+			{
+				isModerator = permissionManager.IsModerator(playerId);
+				isDonator = permissionManager.IsDonator(playerId);
+			}
+
+			signature += string.Format("|%1:%2:%3:%4:%5:%6", playerId, playerManager.GetPlayerName(playerId),
+				SCR_Global.IsAdmin(playerId), isModerator, isDonator, IsPlayerShownTalking(playerId));
+		}
+
+		return signature;
+	}
+
+	/**
+	 * @param playerId - ID of the player
+	 * @return True if the player list shows this player as talking (mirrors UpdatePlayerList)
+	 */
+	protected bool IsPlayerShownTalking(int playerId)
+	{
+		if (!CVON_VONGameModeComponent.GetInstance())
+			return m_MenuManager && m_MenuManager.m_aPlayersTalking.Contains(playerId);
+
+		return playerId == SCR_PlayerController.GetLocalPlayerId() && m_VONController && m_VONController.m_bIsBroadcasting;
+	}
+
 	void SetTalking() {
 		ImageWidget wid = ImageWidget.Cast(m_wRoot.FindAnyWidget("VONSpeaker"));
 		
@@ -480,6 +619,12 @@ class COA_PreviewMenu: ChimeraMenuBase
 	 */
 	override void OnMenuClose()
 	{
+		if (m_UIPolish)
+		{
+			m_UIPolish.Cleanup();
+			m_UIPolish = null;
+		}
+
 		super.OnMenuClose();
 
 		// Reset map opened state so the map is re-opened if the menu is reopened

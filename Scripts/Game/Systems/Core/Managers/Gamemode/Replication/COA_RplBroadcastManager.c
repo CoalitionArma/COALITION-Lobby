@@ -42,6 +42,16 @@ class COA_RplBroadcastManager : ScriptComponent
 	
 	// AAR outro — winning faction received from the server (set in RpcDo_BroadcastOutro)
 	string m_sOutroWinningFaction = "";
+
+	// AAR outro — the admin's optional result line ("Survivors extracted"), see COA_MissionResultHelper
+	string m_sOutroResultNote = "";
+
+	// Server: result an admin ended the mission with (admin menu > End with result), sent with the next outro
+	protected string m_sPendingOutroOutcome;
+	protected string m_sPendingOutroNote;
+
+	// Thrown grenades: hooks throws on the server, keeps the live ones on clients for the spectator
+	protected ref COA_GrenadeTracker m_GrenadeTracker;
 	
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 MANAGER INITIALIZATION
@@ -52,6 +62,7 @@ class COA_RplBroadcastManager : ScriptComponent
 	{
 		super.OnPostInit(owner);
 		InitializeManagerReferences();
+		m_GrenadeTracker = new COA_GrenadeTracker();
 	}
 	
 	//------------------------------------------------------------------------------------------------
@@ -321,32 +332,52 @@ class COA_RplBroadcastManager : ScriptComponent
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_String(data);
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Int();
 		LogTelemetry("SendAdminMessage", bytes);
-		
-		#ifdef WORKBENCH
-		RpcDo_SendAdminMessage(data, playerID, ticketExists);
-		#else
-		Rpc(RpcDo_SendAdminMessage, data, playerID, ticketExists);
-		#endif
+
+		// Ticket text goes to staff only, not to every client
+		array<int> recipients = {};
+		CollectAdminRecipients(recipients);
+		foreach (int recipientId : recipients)
+		{
+			COA_PlayerRplToOwnerManager ownerManager = COA_PlayerRplToOwnerManager.GetForPlayer(recipientId);
+			if (ownerManager)
+				ownerManager.ReceiveAdminMessage(data, playerID, ticketExists);
+		}
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! Server: send the open ticket list to the requesting admin only
 	void GetOpenTickets(int playerID)
 	{
-		#ifdef WORKBENCH
-		RpcDo_GetOpenTickets(playerID, COA_AdminMenuManager.GetInstance().GetOpenTickets());
-		#else
-		Rpc(RpcDo_GetOpenTickets, playerID, COA_AdminMenuManager.GetInstance().GetOpenTickets());
-		#endif
+		COA_PlayerRplToOwnerManager ownerManager = COA_PlayerRplToOwnerManager.GetForPlayer(playerID);
+		if (ownerManager)
+			ownerManager.ReceiveOpenTickets(playerID, COA_AdminMenuManager.GetInstance().GetOpenTickets());
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! Server: send a ticket's message history to the requesting admin only
 	void GetTicketMessages(int playerID, int ticketID)
 	{
-		#ifdef WORKBENCH
-		RpcDo_GetTicketMessages(playerID, COA_AdminMenuManager.GetInstance().GetTicketMessages(ticketID));
-		#else
-		Rpc(RpcDo_GetTicketMessages, playerID, COA_AdminMenuManager.GetInstance().GetTicketMessages(ticketID));
-		#endif
+		COA_PlayerRplToOwnerManager ownerManager = COA_PlayerRplToOwnerManager.GetForPlayer(playerID);
+		if (ownerManager)
+			ownerManager.ReceiveTicketMessages(playerID, COA_AdminMenuManager.GetInstance().GetTicketMessages(ticketID));
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: collect the connected players allowed to receive admin traffic - admins and
+	//! moderators, plus optionally one extra player (e.g. the player a ticket reply is for).
+	protected void CollectAdminRecipients(notnull array<int> recipients, int extraPlayerId = -1)
+	{
+		array<int> players = {};
+		GetGame().GetPlayerManager().GetPlayers(players);
+
+		COA_PermissionManager permissionManager = COA_PermissionManager.GetInstance();
+		foreach (int playerId : players)
+		{
+			if (playerId == extraPlayerId
+				|| SCR_Global.IsAdmin(playerId)
+				|| (permissionManager && permissionManager.IsModerator(playerId)))
+				recipients.Insert(playerId);
+		}
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -361,11 +392,33 @@ class COA_RplBroadcastManager : ScriptComponent
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Bool();
 		LogTelemetry("LogAdminAction", bytes);
 
-		#ifdef WORKBENCH
-		RpcDo_LogAdminAction(data, playerId, sendToPlayer, level);
-		#else
-		Rpc(RpcDo_LogAdminAction, data, playerId, sendToPlayer, level);
-		#endif
+		if (!Replication.IsServer())
+		{
+			// Unchanged legacy path for the few callers that run client-side
+			#ifdef WORKBENCH
+			RpcDo_LogAdminAction(data, playerId, sendToPlayer, level);
+			#else
+			Rpc(RpcDo_LogAdminAction, data, playerId, sendToPlayer, level);
+			#endif
+			return;
+		}
+
+		// Server log for the website's session report
+		COA_SessionLog.AdminAction(data, level);
+
+		// Admin logs go to staff only (plus the affected player when sendToPlayer is set)
+		int extraPlayerId = -1;
+		if (sendToPlayer)
+			extraPlayerId = playerId;
+
+		array<int> recipients = {};
+		CollectAdminRecipients(recipients, extraPlayerId);
+		foreach (int recipientId : recipients)
+		{
+			COA_PlayerRplToOwnerManager ownerManager = COA_PlayerRplToOwnerManager.GetForPlayer(recipientId);
+			if (ownerManager)
+				ownerManager.ReceiveAdminLog(data, playerId, sendToPlayer, level);
+		}
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -376,12 +429,20 @@ class COA_RplBroadcastManager : ScriptComponent
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Int() * 2;
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Bool();
 		LogTelemetry("ReplyAdminMessage", bytes);
-		
-		#ifdef WORKBENCH
-		RpcDo_ReplyAdminMessage(data, playerId, adminID, logAction);
-		#else
-		Rpc(RpcDo_ReplyAdminMessage, data, playerId, adminID, logAction);
-		#endif
+
+		// Log once here on the server rather than having every recipient re-log it
+		if (logAction)
+			LogAdminAction(string.Format("Reply to %1: %2", GetGame().GetPlayerManager().GetPlayerName(playerId), data), playerId, false, COA_EAdminLogLevel.Low);
+
+		// The reply goes to staff and the player it is for, not to every client
+		array<int> recipients = {};
+		CollectAdminRecipients(recipients, playerId);
+		foreach (int recipientId : recipients)
+		{
+			COA_PlayerRplToOwnerManager ownerManager = COA_PlayerRplToOwnerManager.GetForPlayer(recipientId);
+			if (ownerManager)
+				ownerManager.ReceiveAdminReply(data, playerId, adminID);
+		}
 	}
 
 	
@@ -856,9 +917,9 @@ class COA_RplBroadcastManager : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
-	void BroadcastSpectatorDamageReport(int victimPlayerId, string victimName, int attackerPlayerId, string attackerName, float damageValue, float rangeMeters, string damageType, string hitZone, string bodyRegion, bool fatal, int worldTime)
+	void BroadcastSpectatorDamageReport(int victimPlayerId, string victimName, int attackerPlayerId, string attackerName, float damageValue, float rangeMeters, string damageType, string hitZone, string bodyRegion, bool fatal, int worldTime, string weaponName = "")
 	{
-		string packedData = PackSpectatorDamageReportStrings(victimName, attackerName, damageType, hitZone, bodyRegion);
+		string packedData = PackSpectatorDamageReportStrings(victimName, attackerName, damageType, hitZone, bodyRegion, weaponName);
 
 		#ifdef WORKBENCH
 		RpcDo_BroadcastSpectatorDamageReport(victimPlayerId, attackerPlayerId, damageValue, rangeMeters, fatal, worldTime, packedData);
@@ -879,15 +940,16 @@ class COA_RplBroadcastManager : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
-	protected string PackSpectatorDamageReportStrings(string victimName, string attackerName, string damageType, string hitZone, string bodyRegion)
+	protected string PackSpectatorDamageReportStrings(string victimName, string attackerName, string damageType, string hitZone, string bodyRegion, string weaponName)
 	{
 		victimName.Replace("|", "/");
 		attackerName.Replace("|", "/");
 		damageType.Replace("|", "/");
 		hitZone.Replace("|", "/");
 		bodyRegion.Replace("|", "/");
+		weaponName.Replace("|", "/");
 
-		return string.Format("%1|%2|%3|%4|%5", victimName, attackerName, damageType, hitZone, bodyRegion);
+		return string.Format("%1|%2|%3|%4|%5|%6", victimName, attackerName, damageType, hitZone, bodyRegion, weaponName);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -1024,10 +1086,42 @@ class COA_RplBroadcastManager : ScriptComponent
 	//------------------------------------------------------------------------------------------------
 	void BroadcastOutro(string winningFaction = "")
 	{
+		// An admin's End with result: its line always goes along, and its outcome is used when the
+		// caller has none (Lobby-only, or CRF without a logged winner)
+		string resultNote = m_sPendingOutroNote;
+		if (winningFaction.IsEmpty())
+			winningFaction = m_sPendingOutroOutcome;
+
+		m_sPendingOutroOutcome = string.Empty;
+		m_sPendingOutroNote = string.Empty;
+
 		#ifdef WORKBENCH
-		RpcDo_BroadcastOutro(winningFaction);
+		RpcDo_BroadcastOutro(winningFaction, resultNote);
 		#else
-		Rpc(RpcDo_BroadcastOutro, winningFaction);
+		Rpc(RpcDo_BroadcastOutro, winningFaction, resultNote);
+		#endif
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: remember the result an admin ended the mission with, for the outro that follows
+	//! \param[in] outcome Faction key or COA_MissionResultHelper.DRAW
+	//! \param[in] resultNote Optional result line, already sanitized
+	void SetPendingOutroResult(string outcome, string resultNote)
+	{
+		m_sPendingOutroOutcome = outcome;
+		m_sPendingOutroNote = resultNote;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Safe start countdown sound for everyone: a tick with secondsLeft > 0, the end tone at 0 (game live)
+	void SafestartCountdownCue(int secondsLeft)
+	{
+		LogTelemetry("SafestartCountdownCue", COA_BandwidthTelemetryManager.EstimateSize_Int());
+
+		#ifdef WORKBENCH
+		RpcDo_SafestartCountdownCue(secondsLeft);
+		#else
+		Rpc(RpcDo_SafestartCountdownCue, secondsLeft);
 		#endif
 	}
 	
@@ -1721,14 +1815,38 @@ class COA_RplBroadcastManager : ScriptComponent
 		string damageType = GetSpectatorDamageReportPart(parts, 2, "Unknown");
 		string hitZone = GetSpectatorDamageReportPart(parts, 3, "Unknown");
 		string bodyRegion = GetSpectatorDamageReportPart(parts, 4, "Unknown");
+		string weaponName = GetSpectatorDamageReportPart(parts, 5, "");
 
-		COA_SpectatorDamageReportStore.InsertEvent(victimPlayerId, victimName, attackerPlayerId, attackerName, damageValue, rangeMeters, damageType, hitZone, bodyRegion, fatal, worldTime);
+		COA_SpectatorDamageReportStore.InsertEvent(victimPlayerId, victimName, attackerPlayerId, attackerName, damageValue, rangeMeters, damageType, hitZone, bodyRegion, fatal, worldTime, weaponName);
 
 		COA_SpectatorMenu spectatorMenu = COA_SpectatorMenu.Cast(GetGame().GetMenuManager().GetTopMenu());
 		if (spectatorMenu)
 			spectatorMenu.RefreshDamageReport();
+
+		if (fatal)
+			COA_KilledByCard.OnFatalEvent(victimPlayerId);
 	}
 
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: a grenade was thrown - clients follow it for the spectator (COA_GrenadeTracker)
+	void BroadcastGrenadeThrown(RplId grenadeId, int grenadeType, string factionKey)
+	{
+		#ifdef WORKBENCH
+		RpcDo_BroadcastGrenadeThrown(grenadeId, grenadeType, factionKey);
+		#else
+		Rpc(RpcDo_BroadcastGrenadeThrown, grenadeId, grenadeType, factionKey);
+		#endif
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Broadcast)]
+	void RpcDo_BroadcastGrenadeThrown(RplId grenadeId, int grenadeType, string factionKey)
+	{
+		COA_GrenadeTracker tracker = COA_GrenadeTracker.GetInstance();
+		if (tracker)
+			tracker.ReceiveThrown(grenadeId, grenadeType, factionKey);
+	}
 
 	//------------------------------------------------------------------------------------------------
 	[RplRpc(RplChannel.Reliable, RplRcver.Broadcast)]
@@ -1739,6 +1857,8 @@ class COA_RplBroadcastManager : ScriptComponent
 		COA_SpectatorMenu spectatorMenu = COA_SpectatorMenu.Cast(GetGame().GetMenuManager().GetTopMenu());
 		if (spectatorMenu)
 			spectatorMenu.RefreshDamageReport();
+
+		COA_KilledByCard.OnFatalEvent(victimPlayerId);
 	}
 	
 	//------------------------------------------------------------------------------------------------
@@ -1804,6 +1924,13 @@ class COA_RplBroadcastManager : ScriptComponent
 				return;
 		}
 
+		ShowLocalHint(data, 8000);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Shows a hint on this machine only, replacing the one up now. "[Title] text" sets the card's title.
+	void ShowLocalHint(string data, float durationMs)
+	{
 		// Create hint widget
 		Widget widget = GetGame().GetWorkspace().CreateWidgets("{43FC66BA3D85E9C7}UI/layouts/Hint/hint.layout");
 		if (!widget)
@@ -1837,7 +1964,7 @@ class COA_RplBroadcastManager : ScriptComponent
 			return;
 		}
 
-		hint.ShowHint(data, 8000);
+		hint.ShowHint(data, durationMs);
 	}	
 
 	
@@ -1939,11 +2066,31 @@ class COA_RplBroadcastManager : ScriptComponent
 	
 	//------------------------------------------------------------------------------------------------
 	[RplRpc(RplChannel.Reliable, RplRcver.Broadcast)]
-	void RpcDo_BroadcastOutro(string winningFaction)
+	void RpcDo_BroadcastOutro(string winningFaction, string resultNote)
 	{
 		m_sOutroWinningFaction = winningFaction;
+		m_sOutroResultNote = resultNote;
 		AudioSystem.PlaySound("{3D7F63CCD32B2F17}Sounds/Intro/outroCrescendo.wav");
 		GetGame().GetCallqueue().CallLater(OpenOutro, 2831, false);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! The vanilla respawn countdown sounds - players already know them as "deploying in..."
+	//! The tick's volume comes from UI_Respawn.sig: it fades in from silent at maxCountdownValue to full at 0,
+	//! with both inputs clamped to 10. Fed the seconds left, every tick from 10 seconds up was silent and
+	//! the rest barely audible - so every tick is sent as 0 of 10, full volume.
+	[RplRpc(RplChannel.Reliable, RplRcver.Broadcast)]
+	void RpcDo_SafestartCountdownCue(int secondsLeft)
+	{
+		if (secondsLeft <= 0)
+		{
+			SCR_UISoundEntity.SoundEvent(SCR_SoundEvent.SOUND_RESPAWN_COUNTDOWN_END);
+			return;
+		}
+
+		SCR_UISoundEntity.SetSignalValueStr("countdownValue", 0);
+		SCR_UISoundEntity.SetSignalValueStr("maxCountdownValue", 10);
+		SCR_UISoundEntity.SoundEvent(SCR_SoundEvent.SOUND_RESPAWN_COUNTDOWN);
 	}
 	
 	//------------------------------------------------------------------------------------------------

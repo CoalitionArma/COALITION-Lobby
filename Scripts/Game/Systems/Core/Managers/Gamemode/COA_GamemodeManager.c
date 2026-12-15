@@ -127,6 +127,10 @@ class COA_GamemodeManager : SCR_BaseGameModeComponent
 				// and the player controls the character - both of which are true again now that gear
 				// is back to running after handover.
 				AssignPlayerToGroup(playerId);
+
+				// Back in the body they had before dropping: tell them and the admin log
+				if (alreadyCreated && m_Gamemode.ConsumeReconnect(playerId))
+					NotifyReconnect(playerId);
 			}
 			else
 				//Sends the player the respawn screen if they reconnect while dead
@@ -152,6 +156,25 @@ class COA_GamemodeManager : SCR_BaseGameModeComponent
 	//! InitilizePlayer wholesale.
 	protected void OnPlayerInitialized(int playerId, IEntity playerCharacter, RplComponent playerRplComp, bool isSpectator)
 	{
+		// Slot (and so role) may have changed since the editor modes were last built
+		COA_TacticalCamera.RefreshAccess(playerId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! A reconnecting player was handed their previous body (see COA_Gamemode.ConsumeReconnect)
+	protected void NotifyReconnect(int playerId)
+	{
+		string slotName;
+		COA_SlotData slotData = m_SlottingManager.GetPlayerSlotData(playerId);
+		if (slotData)
+			slotName = slotData.GetSlotName();
+
+		SCR_AIGroup group = m_SlottingManager.GetPlayerSlotGroup(playerId);
+		if (group)
+			slotName = group.GetCustomNameWithOriginal() + " " + slotName;
+
+		m_RplBroadcastManager.SendHint("Reconnected - you are back in your slot as " + slotName + ".", playerId);
+		m_RplBroadcastManager.LogAdminAction(string.Format("%1 reconnected into %2", GetGame().GetPlayerManager().GetPlayerName(playerId), slotName), playerId, false, COA_EAdminLogLevel.Low);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -299,11 +322,23 @@ class COA_GamemodeManager : SCR_BaseGameModeComponent
 		if (groupId == -1)
 			return;
 
-		m_GroupsManagerComponent.AddPlayerToGroup(groupId, playerId);
-
+		// The controller's join leaves the previous group and updates its group ID; it refuses a group the player is already in
 		SCR_PlayerControllerGroupComponent groupComponent = SCR_PlayerControllerGroupComponent.GetPlayerControllerComponent(playerId);
 		if (groupComponent)
 			groupComponent.RPC_AskJoinGroup(groupId);
+
+		if (group.IsPlayerInGroup(playerId))
+			return;
+
+		// Join refused (e.g. respawning into the controller's own group): place the player directly
+		int previousGroupId = -1;
+		if (groupComponent)
+			previousGroupId = groupComponent.GetGroupID();
+
+		if (previousGroupId != -1 && previousGroupId != groupId)
+			m_GroupsManagerComponent.MovePlayerToGroup(playerId, previousGroupId, groupId);
+		else
+			m_GroupsManagerComponent.AddPlayerToGroup(groupId, playerId);
 	}
 	
 //=============================================================================================================================================================================================================================================================================================================================================================

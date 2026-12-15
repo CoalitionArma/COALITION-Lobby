@@ -1,0 +1,19 @@
+COA_GearscriptCharacter : "{B6AEA6F0469C66DD}Prefabs/!Systems/!Characters/GS_Characters/Specialties/COA_HMG.et" {
+ ID "520EC961A090B1EE"
+ components {
+  SCR_CharacterFactionAffiliationComponent "{520EC961FB0A2E90}" {
+   "faction affiliation" "BLUFOR"
+  }
+  SCR_EditableCharacterComponent "{520EA1D2F659C85C}" {
+   m_UIInfo SCR_EditableEntityUIInfo "{5298E609432D192D}" {
+    m_Image "{E5DECCCA6F4B7416}UI/Images/GS_Factions/BLUFOR_NATO.edds"
+    m_sFaction "BLUFOR"
+    m_aAuthoredLabels {
+     ENTITYTYPE_CHARACTER FACTION_COA_BLUFOR
+    }
+   }
+   m_PrefabGroup "{4E5F4A8DE5FAA2E1}Prefabs/Groups/BLUFOR/COA_BLUFOR_SingleUnit.et"
+  }
+ }
+ coords 0 0 0
+}

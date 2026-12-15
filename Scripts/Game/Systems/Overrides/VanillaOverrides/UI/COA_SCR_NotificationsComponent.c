@@ -1,28 +1,84 @@
-modded class SCR_NotificationsComponent
+//----------------------------------------------------------------
+// Kill feed suppression for admins: an admin who is alive and playing
+// (not in Game Master, not spectating) doesn't get the kill feed, so it
+// can't give them information players don't have. Spectating and
+// Game Master admins see it like everyone else in those modes.
+// Used by SCR_NotificationsComponent and SCR_NotificationSenderComponent.
+//----------------------------------------------------------------
+class COA_AdminKillfeed
 {
-	//----------------------------------------------------------------
-	// Returns true only when killfeed should be suppressed for this admin:
-	// - Must be an unlimited editor user (admin)
-	// - Must NOT have zeus open (zeus-open admins see killfeed)
-	// - Must have a controlled entity (spectating admins see killfeed)
-	//----------------------------------------------------------------
-	private static bool IsLocalPlayerUnlimitedEditor()
+	static bool ShouldSuppressForLocalPlayer()
 	{
 		SCR_EditorManagerEntity editorManager = SCR_EditorManagerEntity.GetInstance();
 		if (!editorManager || editorManager.IsLimited())
 			return false;
-		
-		// Zeus is open - admin should see killfeed
+
+		// Game Master open - show
 		if (editorManager.IsOpened())
 			return false;
-		
-		// Admin is spectating (no controlled entity) - should see killfeed
+
+		// Spectating - show. Spectators control a COA_SpectatorCharacter, so "has a controlled
+		// entity" alone is not "alive" (that check is what hid it from spectating admins).
+		if (COA_EntityHelper.IsSpectator())
+			return false;
+
+		// No body at all (between states) - nothing to protect
 		PlayerController pc = GetGame().GetPlayerController();
 		if (!pc || !pc.GetControlledEntity())
 			return false;
-		
-		// Admin is alive and playing without zeus open - suppress killfeed
+
+		// Alive and playing - suppress
 		return true;
+	}
+
+	//----------------------------------------------------------------
+	//! The vanilla notification log shows kills only to a Game Master with the editor open. Never to
+	//! spectators (they have the COALITION kill feed) or to an admin between dying and spectating -
+	//! vanilla sends unlimited-editor accounts the full feed even then.
+	static bool ShowKillsInVanillaLog()
+	{
+		if (COA_EntityHelper.IsSpectator())
+			return false;
+
+		SCR_EditorManagerEntity editorManager = SCR_EditorManagerEntity.GetInstance();
+		return editorManager && !editorManager.IsLimited() && editorManager.IsOpened();
+	}
+
+	//----------------------------------------------------------------
+	//! Notifications that make up the vanilla kill feed - every death and kill notification
+	static bool IsKillfeedNotification(ENotification notificationID)
+	{
+		switch (notificationID)
+		{
+			case ENotification.PLAYER_DIED:
+			case ENotification.PLAYER_KILLED_PLAYER:
+			case ENotification.AI_KILLED_PLAYER:
+			case ENotification.POSSESSED_AI_DIED:
+			case ENotification.POSSESSED_AI_KILLED_PLAYER:
+			case ENotification.PLAYER_KILLED_POSSESSED_AI:
+			case ENotification.AI_KILLED_POSSESSED_AI:
+			case ENotification.POSSESSED_AI_KILLED_POSSESSED_AI:
+			case ENotification.PLAYER_KILLED_BY_EDITOR:
+			case ENotification.PLAYER_KILLED_BY_EDITOR_PLAYER:
+			case ENotification.POSSESSED_AI_KILLED_BY_EDITOR:
+			case ENotification.POSSESSED_AI_KILLED_BY_EDITOR_PLAYER:
+			case ENotification.AI_IN_GROUP_DIED:
+			case ENotification.PLAYER_KILLED_AI_IN_GROUP:
+			case ENotification.AI_KILLED_AI_IN_GROUP:
+			case ENotification.POSSESSED_AI_KILLED_AI_IN_GROUP:
+				return true;
+		}
+
+		return false;
+	}
+}
+
+modded class SCR_NotificationsComponent
+{
+	//----------------------------------------------------------------
+	private static bool IsLocalPlayerUnlimitedEditor()
+	{
+		return COA_AdminKillfeed.ShouldSuppressForLocalPlayer();
 	}
 	
 	//----------------------------------------------------------------
@@ -54,16 +110,6 @@ modded class SCR_NotificationsComponent
 	//----------------------------------------------------------------
 	private static bool IsKillfeedNotification(ENotification notificationID)
 	{
-		// Check for all killfeed-related notification types
-		if (notificationID == ENotification.PLAYER_DIED ||
-			notificationID == ENotification.PLAYER_KILLED_PLAYER ||
-			notificationID == ENotification.AI_KILLED_PLAYER ||
-			notificationID == ENotification.POSSESSED_AI_DIED ||
-			notificationID == ENotification.POSSESSED_AI_KILLED_PLAYER ||
-			notificationID == ENotification.POSSESSED_AI_KILLED_POSSESSED_AI ||
-			notificationID == ENotification.AI_KILLED_POSSESSED_AI)
-			return true;
-		else
-			return false;
+		return COA_AdminKillfeed.IsKillfeedNotification(notificationID);
 	}
 }

@@ -9,10 +9,23 @@ class COA_SafestartManager : ScriptComponent
 
 	[RplProp(onRplName: "OnSafeStartChange")]
 	protected bool m_bSafeStartEnabled = false;
+	//! Fires with the new safestart status (bool) on the server and on clients
 	ref ScriptInvoker m_OnSafeStartChange = new ScriptInvoker();
+
+	//! True once the mission's safestart has ended (or, for a mission without safestart, once the mission has
+	//! started). Stays true for the rest of the mission, even if an admin turns safestart back on.
+	[RplProp(onRplName: "OnRoundLive")]
+	protected bool m_bRoundLive = false;
+	//! Fires once, on the server and on clients, when IsRoundLive() becomes true. Gamemodes start their round on it.
+	ref ScriptInvoker m_OnRoundLive = new ScriptInvoker();
 
 	[RplProp()]
 	protected ref array<string> m_aFactionsStatusArray;
+
+	//! Who readied each side, same order as m_aFactionsStatusArray (BLUFOR, OPFOR, INDFOR, CIV); "" while not ready
+	[RplProp()]
+	protected ref array<string> m_aReadyBy = {"", "", "", ""};
+	protected static const ref array<string> READY_FACTION_KEYS = {"BLUFOR", "OPFOR", "INDFOR", "CIV"};
 	protected ref array<SCR_Faction> m_aPlayedFactionsArray = {};
 
 	[RplProp()]
@@ -23,6 +36,15 @@ class COA_SafestartManager : ScriptComponent
 	
 	[RplProp()]
 	protected bool m_bCountdownMode = false; // True if using time limit countdown instead of ready-up countdown
+	
+	[RplProp()]
+	protected bool m_bGoingLive = false; // Every side is ready and the final go-live countdown is running
+	
+	//! Length of the go-live countdown once every side is ready (both modes)
+	static const int GO_LIVE_SECONDS = 30;
+
+	//! Everyone hears the countdown over its last this many seconds (PlayCountdownCue)
+	static const int COUNTDOWN_CUE_SECONDS = 30;
 	
 	protected int m_iStoredTimeBeforeReadyUp = 0; // Stores the time remaining before all sides readied up
 
@@ -49,7 +71,6 @@ class COA_SafestartManager : ScriptComponent
 	protected bool m_bUpdatePlayedFactions = false;
 	protected bool m_bActivateSafeStartEHs = false;
 	protected bool m_bUpdateMissionEndTimer = false;
-	protected bool m_bCheckStartCountdown = false;
 
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 MANAGER INITIALIZATION
@@ -85,9 +106,31 @@ class COA_SafestartManager : ScriptComponent
 	};
 	
 	//------------------------------------------------------------------------------------------------
+	//! True once the round is live: safestart has ended, or the mission has none. Use this rather than
+	//! !GetSafestartStatus() to decide whether gameplay has started: safestart is briefly off when the mission
+	//! enters the game state, before it turns on.
+	bool IsRoundLive()
+	{
+		return m_bRoundLive;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void OnRoundLive()
+	{
+		m_OnRoundLive.Invoke();
+	}
+
+	//------------------------------------------------------------------------------------------------
 	bool GetCountdownMode()
 	{
 		return m_bCountdownMode;
+	}
+	
+	//------------------------------------------------------------------------------------------------
+	//! True while every side is ready and the go-live countdown runs (GetSafeStartTimeRemaining counts it down)
+	bool GetGoingLive()
+	{
+		return m_bGoingLive;
 	}
 	
 	//------------------------------------------------------------------------------------------------
@@ -120,6 +163,28 @@ class COA_SafestartManager : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! Who readied each side (same order as GetWhosReady); "" while that side is not ready
+	TStringArray GetReadyBy()
+	{
+		return m_aReadyBy;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void SetReadyBy(FactionKey factionKey, string playerName)
+	{
+		int index = READY_FACTION_KEYS.Find(factionKey);
+		if (index != -1 && m_aReadyBy.IsIndexValid(index))
+			m_aReadyBy[index] = playerName;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void ClearReadyBy(string playerName = "")
+	{
+		for (int i = 0; i < m_aReadyBy.Count(); i++)
+			m_aReadyBy[i] = playerName;
+	}
+
+	//------------------------------------------------------------------------------------------------
 	void AddSafestartZone(IEntity entity)
 	{
 		m_aSafestartZones.Insert(entity);
@@ -142,7 +207,6 @@ class COA_SafestartManager : ScriptComponent
 //=============================================================================================================================================================================================================================================================================================================================================================
 	
 	float m_fUpdateBuffer = 0;
-	float m_fMediumUpdateBuffer = 0;
 	float m_fLongUpdateBuffer = 0;
 	//------------------------------------------------------------------------------------------------
 	override void EOnFixedFrame(IEntity owner, float timeSlice)
@@ -167,23 +231,18 @@ class COA_SafestartManager : ScriptComponent
 			if (m_bUpdateMissionEndTimer)
 				m_GameTimerManager.UpdateMissionEndTimer();
 			
-			// Handle countdown mode (time limit based) - Update every second
-			if (m_bCountdownMode && m_bSafeStartEnabled)
-				CheckCountdownMode();
+			// Time limit countdown, or the go-live countdown once every side is ready - both every second
+			if (m_bSafeStartEnabled)
+			{
+				if (m_bCountdownMode)
+					CheckCountdownMode();
+				else
+					TickReadyCountdown();
+			}
 			
 			m_fUpdateBuffer = 0;
 		}
 		m_fUpdateBuffer += timeSlice;
-		
-		if (m_fMediumUpdateBuffer >= 5)
-		{
-			// Handle traditional ready-up countdown - Keep at 5 second intervals
-			if (!m_bCountdownMode && m_bCheckStartCountdown)
-				if(FactionsReadyCount() != 0 && m_iPlayedFactionsCount != 0 && FactionsReadyCount() == m_iPlayedFactionsCount)
-					CheckStartCountDown();
-			m_fMediumUpdateBuffer = 0;
-		}
-		m_fMediumUpdateBuffer += timeSlice;
 		
 		if (m_fLongUpdateBuffer >= 10)
 		{
@@ -297,55 +356,59 @@ class COA_SafestartManager : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
-	protected void CheckStartCountDown()
+	//! Ready-up mode, called every second: once every playing side is ready a GO_LIVE_SECONDS countdown
+	//! starts; if any side un-readies it is cancelled and resets (previously it only paused, since the
+	//! check only ran while everyone was ready, and it moved in 5 second steps clients never saw)
+	protected void TickReadyCountdown()
 	{
-		string message;
 		string submessage = "Any leader can toggle ready to cancel the countdown";
-		float popupLife = 3.25;
 		
-		// Count how many factions are ready
+		if (!AllSidesReady())
+		{
+			if (!m_bGoingLive)
+				return;
+			
+			m_bGoingLive = false;
+			m_iSafeStartTimeRemaining = GO_LIVE_SECONDS;
+			Replication.BumpMe();
+			m_RplBroadcastManager.PopUpNotification(4, "[LOBBY] : Game Live Countdown Canceled!", "A side is no longer ready");
+			return;
+		}
+		
+		if (!m_bGoingLive)
+		{
+			m_bGoingLive = true;
+			m_iSafeStartTimeRemaining = GO_LIVE_SECONDS;
+			Replication.BumpMe();
+			m_RplBroadcastManager.PopUpNotification(4, string.Format("[LOBBY] : All Sides Ready! Game Live In: %1 Seconds!", GO_LIVE_SECONDS), submessage);
+			PlayCountdownCue();
+			return;
+		}
+
+		if (m_iSafeStartTimeRemaining > 0)
+			m_iSafeStartTimeRemaining--;
+		Replication.BumpMe();
+
+		if (m_iSafeStartTimeRemaining == 0)
+		{
+			m_bGoingLive = false;
+			ToggleSafeStartServer(false);
+			m_RplBroadcastManager.PopUpNotification(8, "[LOBBY] : GAME LIVE!", "Safestart has ended, weapons are now live!");
+			m_RplBroadcastManager.SafestartCountdownCue(0);
+			return;
+		}
+
+		PlayCountdownCue();
+
+		// No per-second popups: the safe start HUD (COA_SafeStartDisplay) shows the countdown and its progress bar
+	}
+	
+	//------------------------------------------------------------------------------------------------
+	protected bool AllSidesReady()
+	{
 		int readyFactionsCount = FactionsReadyCount();
-
-		// Exit if no factions playing or not all factions ready at initial countdown time
-		if ((readyFactionsCount == 0 && m_iPlayedFactionsCount == 0) ||
-			(readyFactionsCount != m_iPlayedFactionsCount && m_iSafeStartTimeRemaining == 35))
-			return;
-
-		// Cancel countdown if a faction unreadied after countdown began
-		if (readyFactionsCount != m_iPlayedFactionsCount && m_iSafeStartTimeRemaining != 35)
-		{
-			message = "[LOBBY] : Game Live Countdown Canceled!";
-			m_iSafeStartTimeRemaining = 35;
-			m_bCheckStartCountdown = false;
-			m_RplBroadcastManager.PopUpNotification(popupLife, message, submessage);
-			return;
-		}
-
-		// Process countdown if all factions are ready
-		if (readyFactionsCount == m_iPlayedFactionsCount)
-		{
-			// Prevent going below zero
-			if (m_iSafeStartTimeRemaining > 0)
-				m_iSafeStartTimeRemaining -= 5;
-			
-			// Clamp to zero just in case
-			if (m_iSafeStartTimeRemaining < 0)
-				m_iSafeStartTimeRemaining = 0;
-			
-			message = string.Format("[LOBBY] : Game Live In: %1 Seconds!", m_iSafeStartTimeRemaining);
-
-			// End safe start when countdown reaches zero
-			if (m_iSafeStartTimeRemaining == 0) {
-				ToggleSafeStartServer(false);
-				m_bCheckStartCountdown = false;
-				message = "[LOBBY] : GAME LIVE!";
-				submessage = "Safestart has ended, weapons are now live!";
-				popupLife = 8;
-			}
-
-			m_RplBroadcastManager.PopUpNotification(popupLife, message, submessage);
-		}
-	};
+		return readyFactionsCount != 0 && m_iPlayedFactionsCount != 0 && readyFactionsCount == m_iPlayedFactionsCount;
+	}
 	
 	//------------------------------------------------------------------------------------------------
 	protected void CheckCountdownMode()
@@ -365,8 +428,9 @@ class COA_SafestartManager : ScriptComponent
 				// Store the current time before jumping to 30 seconds
 				m_iStoredTimeBeforeReadyUp = m_iSafeStartTimeRemaining;
 				
-				m_iSafeStartTimeRemaining = 30;
-				message = "[LOBBY] : All Factions Ready! Game Live In: 30 Seconds!";
+				m_iSafeStartTimeRemaining = GO_LIVE_SECONDS;
+				m_bGoingLive = true;
+				message = string.Format("[LOBBY] : All Factions Ready! Game Live In: %1 Seconds!", GO_LIVE_SECONDS);
 				submessage = "Any leader can toggle ready to cancel the countdown";
 				popupLife = 5;
 				showMessage = true;
@@ -375,6 +439,7 @@ class COA_SafestartManager : ScriptComponent
 				// Send notification and continue countdown
 				if (showMessage)
 					m_RplBroadcastManager.PopUpNotification(popupLife, message, submessage);
+				PlayCountdownCue();
 				return;
 			}
 		}
@@ -389,6 +454,7 @@ class COA_SafestartManager : ScriptComponent
 			// Restore to the time we had before all sides readied up
 			m_iSafeStartTimeRemaining = m_iStoredTimeBeforeReadyUp;
 			m_iStoredTimeBeforeReadyUp = 0; // Reset the stored time
+			m_bGoingLive = false;
 			Replication.BumpMe();
 			
 			if (showMessage)
@@ -404,69 +470,10 @@ class COA_SafestartManager : ScriptComponent
 		if (m_iSafeStartTimeRemaining < 0)
 			m_iSafeStartTimeRemaining = 0;
 		
-		// Replicate the updated time to all clients
+		// Replicate the updated time to all clients. No countdown popups here: the safe start HUD
+		// (COA_SafeStartDisplay) shows the time remaining and its progress bar.
 		Replication.BumpMe();
-		
-		// Only show popup warnings when 5 minutes or less remain
-		if (m_iSafeStartTimeRemaining <= 300)
-		{
-			// Format time remaining as MM:SS
-			int minutesRemaining = m_iSafeStartTimeRemaining / 60;
-			int secondsRemaining = m_iSafeStartTimeRemaining % 60;
-			string timeString;
-			
-			if (minutesRemaining > 0)
-				timeString = string.Format("%1:%2", minutesRemaining, secondsRemaining.ToString(2)); // 2 digits for seconds
-			else
-				timeString = string.Format("%1 Seconds", secondsRemaining);
-			
-			message = string.Format("[LOBBY] : Safestart Ends In: %1", timeString);
-			
-			// Give warnings at specific intervals (5 minutes or less)
-			if (m_iSafeStartTimeRemaining == 300) // 5 minutes
-			{
-				submessage = "5 minutes remaining";
-				popupLife = 5;
-				showMessage = true;
-			}
-			else if (m_iSafeStartTimeRemaining == 240) // 4 minutes
-			{
-				submessage = "4 minutes remaining";
-				popupLife = 4;
-				showMessage = true;
-			}
-			else if (m_iSafeStartTimeRemaining == 180) // 3 minutes
-			{
-				submessage = "3 minutes remaining";
-				popupLife = 4;
-				showMessage = true;
-			}
-			else if (m_iSafeStartTimeRemaining == 120) // 2 minutes
-			{
-				submessage = "2 minutes remaining";
-				popupLife = 5;
-				showMessage = true;
-			}
-			else if (m_iSafeStartTimeRemaining == 60) // 1 minute
-			{
-				submessage = "1 minute remaining";
-				popupLife = 5;
-				showMessage = true;
-			}
-			else if (m_iSafeStartTimeRemaining == 30) // 30 seconds
-			{
-				submessage = "30 seconds remaining";
-				popupLife = 5;
-				showMessage = true;
-			}
-			else if (m_iSafeStartTimeRemaining <= 10 && m_iSafeStartTimeRemaining > 0) // Final 10 seconds
-			{
-				submessage = "Get ready!";
-				popupLife = 1;
-				showMessage = true;
-			}
-		}
-		
+
 		// End safe start when countdown reaches zero
 		if (m_iSafeStartTimeRemaining <= 0)
 		{
@@ -480,21 +487,45 @@ class COA_SafestartManager : ScriptComponent
 			
 			ToggleSafeStartServer(false);
 			m_bCountdownMode = false;
+			m_bGoingLive = false;
 			message = "[LOBBY] : GAME LIVE!";
 			submessage = "Safestart timer expired, mission is now live!";
 			popupLife = 8;
 			showMessage = true;
+			m_RplBroadcastManager.SafestartCountdownCue(0);
 		}
-		
+		else
+		{
+			PlayCountdownCue();
+		}
+
 		// Only send popup notification if we have something to show
 		if (showMessage)
 			m_RplBroadcastManager.PopUpNotification(popupLife, message, submessage);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Called as the countdown moves: over the last COUNTDOWN_CUE_SECONDS everyone hears a tick every
+	//! 10 seconds, then every second for the last 10 (going live has its own tone)
+	protected void PlayCountdownCue()
+	{
+		int secondsLeft = m_iSafeStartTimeRemaining;
+		if (secondsLeft <= 0 || secondsLeft > COUNTDOWN_CUE_SECONDS)
+			return;
+
+		if (secondsLeft >= 10 && secondsLeft % 10 != 0)
+			return;
+
+		m_RplBroadcastManager.SafestartCountdownCue(secondsLeft);
 	}
 	
 	//------------------------------------------------------------------------------------------------
 	protected int FactionsReadyCount()
 	{
 		int readyFactionsCount = 0;
+		if (!m_aFactionsStatusArray)
+			return 0;
+		
 		foreach (string factionStatus : m_aFactionsStatusArray)
 		{
 			if (factionStatus == "Ready")
@@ -526,6 +557,11 @@ class COA_SafestartManager : ScriptComponent
 			m_bIndforReady = newReadyState;
 			m_bCivReady = newReadyState;
 
+			if (newReadyState)
+				ClearReadyBy(string.Format("Admin (%1)", playerName));
+			else
+				ClearReadyBy();
+
 			string actionText;
 			if (newReadyState) {
 				actionText = "Force Readied";
@@ -539,7 +575,6 @@ class COA_SafestartManager : ScriptComponent
 			m_RplBroadcastManager.PopUpNotification(3.25, message);
 			
 			UpdatePlayedFactions();
-			m_bCheckStartCountdown = true;
 			return;
 		}
 
@@ -595,12 +630,16 @@ class COA_SafestartManager : ScriptComponent
 			}
 		}
 
+		if (newStatus)
+			SetReadyBy(setReady, playerName);
+		else
+			SetReadyBy(setReady, "");
+
 		message = string.Format("%1 - %2", messageKey, playerName);
 		
 		m_RplBroadcastManager.PopUpNotification(3.25, message, "Any leader can toggle ready to cancel the countdown");
 		
 		UpdatePlayedFactions();
-		m_bCheckStartCountdown = true;
 	};
 
 	//------------------------------------------------------------------------------------------------
@@ -626,8 +665,10 @@ class COA_SafestartManager : ScriptComponent
 			else
 			{
 				m_bCountdownMode = false;
-				m_iSafeStartTimeRemaining = 35; // Default ready-up countdown
+				m_iSafeStartTimeRemaining = GO_LIVE_SECONDS;
 			}
+			m_bGoingLive = false;
+			m_iStoredTimeBeforeReadyUp = 0;
 
 			m_bUpdateMissionEndTimer = false;
 			m_bUpdatedServerWorldTime = true;
@@ -640,6 +681,7 @@ class COA_SafestartManager : ScriptComponent
 			m_bUpdatePlayedFactions = true;
 
 			Replication.BumpMe();//Broadcast m_bSafeStartEnabled change
+			OnSafeStartChange(); // the RplProp callback only runs on clients
 
 		} else { // Turn off safestart
 			if (!m_bSafeStartEnabled)
@@ -648,6 +690,8 @@ class COA_SafestartManager : ScriptComponent
 			UpdatePlayedFactions();
 
 			m_bKillRedundantUnitsBool = true;
+			m_bGoingLive = false;
+			ClearReadyBy();
 			m_bAdminForcedReady = false;
 			m_bBluforReady = false;
 			m_bOpforReady = false;
@@ -697,7 +741,12 @@ class COA_SafestartManager : ScriptComponent
 	//------------------------------------------------------------------------------------------------
 	protected void DelayChangeSafeStartDisabled() {
 		m_bSafeStartEnabled = false;
+		bool goingLive = !m_bRoundLive;
+		m_bRoundLive = true;
 		Replication.BumpMe();//Broadcast m_bSafeStartEnabled change
+		OnSafeStartChange(); // the RplProp callbacks only run on clients
+		if (goingLive)
+			OnRoundLive();
 	};
 
 //=============================================================================================================================================================================================================================================================================================================================================================

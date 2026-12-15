@@ -23,7 +23,11 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	protected COA_RplBroadcastManager m_RplBroadcastManager;
 	protected COA_BandwidthTelemetryManager m_TelemetryManager;
 	protected SCR_GroupsManagerComponent m_GroupsManagerComponent;
-	
+
+	// How close (squared metres) a player must be to a rally point to destroy it. Generous compared
+	// to the user-action range to allow for movement and latency.
+	protected const float RALLYPOINT_INTERACT_DISTANCE_SQ = 100;
+
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 MANAGER INITIALIZATION
 //=============================================================================================================================================================================================================================================================================================================================================================
@@ -54,6 +58,85 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		m_RplBroadcastManager = COA_RplBroadcastManager.GetInstance();
 		m_TelemetryManager = COA_BandwidthTelemetryManager.GetInstance();
 		m_GroupsManagerComponent = SCR_GroupsManagerComponent.GetInstance();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! The player who sent the RPC being handled. This component sits on each player's own
+	//! controller, so this is server-authoritative, unlike a player ID passed in by the client.
+	protected int GetCallerPlayerId()
+	{
+		PlayerController ownerController = PlayerController.Cast(GetOwner());
+		if (!ownerController)
+			return 0;
+
+		return ownerController.GetPlayerId();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server-side permission check for admin/moderator-only requests. The client-side checks in the
+	//! accessors above are only UI convenience; a modified client can call any RPC directly.
+	protected bool IsCallerStaff()
+	{
+		int callerId = GetCallerPlayerId();
+		if (callerId <= 0)
+			return false;
+
+		if (SCR_Global.IsAdmin(callerId))
+			return true;
+
+		return m_PermissionManager && m_PermissionManager.IsModerator(callerId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Creator of a custom VON channel, parsed from its name ("Name's Channel (PlayerID)|players...").
+	//! \return the creator's player ID, or 0 if the channel is invalid or has no creator
+	protected int GetChannelCreatorId(int channel)
+	{
+		if (!m_MenuManager || channel < 0 || channel >= m_MenuManager.m_aVONChannels.Count())
+			return 0;
+
+		array<string> channelSplit = {};
+		m_MenuManager.m_aVONChannels[channel].Split("|", channelSplit, true);
+		if (channelSplit.IsEmpty())
+			return 0;
+
+		string channelName = channelSplit[0];
+		int openParen = channelName.IndexOf("(");
+		int closeParen = channelName.IndexOf(")");
+		if (openParen == -1 || closeParen == -1 || closeParen <= openParen)
+			return 0;
+
+		return channelName.Substring(openParen + 1, closeParen - openParen - 1).ToInt();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server-side check for admin-only requests (those the client UI gates on SCR_Global.IsAdmin()).
+	protected bool IsCallerAdmin()
+	{
+		int callerId = GetCallerPlayerId();
+		return callerId > 0 && SCR_Global.IsAdmin(callerId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server-side check for requests a player may make for themselves, and staff for anyone.
+	protected bool IsCallerSelfOrStaff(int playerId)
+	{
+		int callerId = GetCallerPlayerId();
+		if (callerId <= 0)
+			return false;
+
+		return playerId == callerId || IsCallerStaff();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Tell the requesting player their forward deploy was rejected. Uses the owner manager on this
+	//! same controller - COA_PlayerRplToOwnerManager.GetInstance() is a different, arbitrary player
+	//! on the server.
+	protected void RejectForwardDeploy()
+	{
+		COA_PlayerRplToOwnerManager ownerManager = COA_PlayerRplToOwnerManager.Cast(GetOwner().FindComponent(COA_PlayerRplToOwnerManager));
+		if (ownerManager)
+			ownerManager.ForwardDeployRequestRejected();
 	}
 	
 //=============================================================================================================================================================================================================================================================================================================================================================
@@ -279,9 +362,16 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
-	void LogAdminAction(string data, int playerId, bool sendToPlayer, COA_EAdminLogLevel level) 
+	void LogAdminAction(string data, int playerId, bool sendToPlayer, COA_EAdminLogLevel level)
 	{
-		Rpc(RpcAsk_LogAdminAction, data, playerId, sendToPlayer, level); 
+		Rpc(RpcAsk_LogAdminAction, data, playerId, sendToPlayer, level);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Staff: bookmark something that happened (/incident) for the AAR timeline and the session report
+	void MarkIncident(string note)
+	{
+		Rpc(RpcAsk_MarkIncident, note);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -333,6 +423,76 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! Admin menu > Game Mode > End with result: record the result, announce it, advance to the AAR
+	//! \param[in] outcome Winning faction key (BLUFOR/OPFOR/INDFOR/CIV) or COA_MissionResultHelper.DRAW
+	//! \param[in] resultNote Optional short result line, e.g. "Survivors extracted"
+	void RequestEndMission(string outcome, string resultNote)
+	{
+		if (SCR_Global.IsAdmin())
+			Rpc(RpcAsk_RequestEndMission, outcome, resultNote);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin menu > Weather & Time: force one of the world's weather states
+	//! \param[in] stateName WeatherState.GetStateName() from the world's weather state machine
+	//! \param[in] transitionHours 0 = instant, else the in-game hours the change blends over
+	void RequestSetWeather(string stateName, float transitionHours)
+	{
+		Rpc(RpcAsk_RequestSetWeather, stateName, transitionHours);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin menu > Weather & Time: set the in-game time of day
+	void RequestSetTimeOfDay(int hours, int minutes)
+	{
+		Rpc(RpcAsk_RequestSetTimeOfDay, hours, minutes);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin menu > Hints > Countdown: put a countdown on players' screens
+	//! \param[in] factionKey Empty for everyone, else only that faction
+	void StartAdminCountdown(string label, int seconds, string factionKey)
+	{
+		Rpc(RpcAsk_StartAdminCountdown, label, seconds, factionKey);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void CancelAdminCountdown()
+	{
+		Rpc(RpcAsk_CancelAdminCountdown);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin menu > Gear Fix: current overrides and gear check results, sent back once
+	void RequestGearFixData()
+	{
+		Rpc(RpcAsk_RequestGearFixData);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin menu > Gear Fix: run the gearscript check again
+	void RequestGearCheckRun()
+	{
+		Rpc(RpcAsk_RequestGearCheckRun);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin menu > Gear Fix: set a session-wide override - see COA_GearFixManager.HandleApply
+	void RequestGearOverride(string faction, int role, int slot, int action, ResourceName primary, ResourceName secondary, int count, int assistantCount, bool regear, array<string> attachments, ResourceName launcherAmmo, int launcherCount)
+	{
+		// Rpc() takes eight parameters at most
+		array<int> values = {role, slot, action, count, assistantCount, launcherCount};
+		Rpc(RpcAsk_RequestGearOverride, faction, values, primary, secondary, regear, attachments, launcherAmmo);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin menu > Gear Fix: remove an override, optionally changing current holders back
+	void RequestGearOverrideRevert(int overrideId, bool regear)
+	{
+		Rpc(RpcAsk_RequestGearOverrideRevert, overrideId, regear);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	void TogglePlayerListening(int playerId, bool input)
 	{
 		Rpc(RpcAsk_TogglePlayerLisntening, playerId, input);
@@ -361,17 +521,188 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	{
 		Rpc(RpcAsk_DestroyRallypoint, rallyPointId);
 	}
+
+	//------------------------------------------------------------------------------------------------
+	//! A dead body streamed in on this client without a ragdoll - ask the server to restart it
+	//! (see COA_SCR_CharacterControllerComponent)
+	void RequestBodyRagdoll(RplId bodyId)
+	{
+		Rpc(RpcAsk_RequestBodyRagdoll, bodyId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Player radial menu: alert the medics on the caller's faction
+	//------------------------------------------------------------------------------------------------
+	//! Tactical camera: give a friendly squad an order at a position (COA_TacticalOrderAction)
+	void RequestTacticalOrder(RplId groupId, COA_ETacticalOrder order, vector position)
+	{
+		Rpc(RpcAsk_RequestTacticalOrder, groupId, order, position);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestTacticalOrder(RplId groupId, COA_ETacticalOrder order, vector position)
+	{
+		LogTelemetry("RpcAsk_RequestTacticalOrder", COA_BandwidthTelemetryManager.EstimateSize_RplId() + COA_BandwidthTelemetryManager.EstimateSize_Int() + COA_BandwidthTelemetryManager.EstimateSize_Vector());
+
+		int callerId = GetCallerPlayerId();
+		if (!COA_TacticalCamera.PlayerQualifies(callerId) || !m_SlottingManager)
+			return;
+
+		SCR_AIGroup group = SCR_AIGroup.Cast(Replication.FindItem(groupId));
+		if (!group)
+			return;
+
+		// Own faction only
+		Faction callerFaction = m_SlottingManager.GetPlayerSlotFaction(callerId, true);
+		if (!COA_TacticalCamera.IsSameSide(callerFaction, group.GetFaction()))
+			return;
+
+		string issuerName = GetGame().GetPlayerManager().GetPlayerName(callerId);
+
+		// Only the squad leader gets the order (hint and map marker) and passes it on to the squad.
+		// A squad without a leader gets it on every member instead, so the order isn't lost.
+		array<int> recipientIds = {};
+		int squadLeaderId = group.GetLeaderID();
+		if (group.GetPlayerIDs().Contains(squadLeaderId))
+			recipientIds.Insert(squadLeaderId);
+		else
+			recipientIds.Copy(group.GetPlayerIDs());
+
+		int delivered;
+		foreach (int recipientId : recipientIds)
+		{
+			COA_PlayerRplToOwnerManager ownerManager = COA_PlayerRplToOwnerManager.GetForPlayer(recipientId);
+			if (!ownerManager)
+				continue;
+
+			ownerManager.ReceiveTacticalOrder(order, position, issuerName);
+			delivered++;
+		}
+
+		if (delivered <= 0)
+			return;
+
+		if (m_RplBroadcastManager)
+		{
+			string sentTo;
+			if (recipientIds.Count() == 1 && recipientIds[0] == squadLeaderId)
+				sentTo = "squad leader " + GetGame().GetPlayerManager().GetPlayerName(squadLeaderId);
+			else
+				sentTo = string.Format("no squad leader - sent to all %1 players", delivered);
+
+			m_RplBroadcastManager.SendHint(string.Format("%1 order sent to %2 (%3).", COA_TacticalCamera.GetOrderName(order), group.GetCustomNameWithOriginal(), sentTo), callerId);
+		}
+
+		// Every platoon leader / commander on the side keeps the order on their board, so the
+		// Tactical Camera and their map show what each squad has been told
+		array<int> playerIds = {};
+		GetGame().GetPlayerManager().GetPlayers(playerIds);
+		foreach (int leaderId : playerIds)
+		{
+			if (!COA_TacticalCamera.PlayerQualifies(leaderId))
+				continue;
+
+			if (!COA_TacticalCamera.IsSameSide(m_SlottingManager.GetPlayerSlotFaction(leaderId, true), callerFaction))
+				continue;
+
+			COA_PlayerRplToOwnerManager leaderManager = COA_PlayerRplToOwnerManager.GetForPlayer(leaderId);
+			if (leaderManager)
+				leaderManager.ReceiveTacticalOrderIssued(groupId, order, position, issuerName);
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void RequestMedic()
+	{
+		Rpc(RpcAsk_RequestMedic);
+	}
 	
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 REPLICATION METHODS
 //=============================================================================================================================================================================================================================================================================================================================================================
 	
 	//------------------------------------------------------------------------------------------------
+	// Server: world time (ms) of each player's last medic request, for the cooldown
+	protected static ref map<int, int> s_mLastMedicRequest = new map<int, int>();
+	protected static const int MEDIC_REQUEST_COOLDOWN_MS = 30000;
+
+	//------------------------------------------------------------------------------------------------
+	//! Sends the caller's name, group and position to every living medic and medical officer slotted on their faction,
+	//! and tells the caller how many were reached.
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestMedic()
+	{
+		int playerId = GetCallerPlayerId();
+		LogTelemetry("RpcAsk_RequestMedic", 0);
+
+		COA_PlayerRplToOwnerManager callerOwnerManager = COA_PlayerRplToOwnerManager.GetForPlayer(playerId);
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		if (!callerOwnerManager || !slottingManager)
+			return;
+
+		int now = GetGame().GetWorld().GetWorldTime();
+		int lastRequest;
+		if (s_mLastMedicRequest.Find(playerId, lastRequest) && now - lastRequest < MEDIC_REQUEST_COOLDOWN_MS)
+		{
+			callerOwnerManager.ReceiveMedicRequestResult(-1);
+			return;
+		}
+
+		IEntity caller = GetGame().GetPlayerManager().GetPlayerControlledEntity(playerId);
+		Faction callerFaction = slottingManager.GetPlayerSlotFaction(playerId, true);
+		if (!caller || !callerFaction || !COA_DamageHelper.CheckIfEntityAlive(caller))
+			return;
+
+		s_mLastMedicRequest.Set(playerId, now);
+
+		string groupName;
+		SCR_AIGroup callerGroup = slottingManager.GetPlayerSlotGroup(playerId);
+		if (callerGroup)
+			groupName = callerGroup.GetCustomNameWithOriginal();
+
+		string callerName = GetGame().GetPlayerManager().GetPlayerName(playerId);
+		int medicsReached = 0;
+
+		foreach (int slotId, COA_SlotData slotData : slottingManager.GetSlotMap())
+		{
+			if (!slotData || slotData.GetIsDeadSlot())
+				continue;
+
+			// Medical officers use the squad lead slot type, so match their role explicitly
+			if (slotData.GetSlotType() != COA_ESlotType.MEDIC && slotData.GetSlotRole() != COA_EGearRole.MEDICAL_OFFICER)
+				continue;
+
+			int medicId = slotData.GetSlotCurrentPlayerId();
+			if (medicId <= 0 || medicId == playerId)
+				continue;
+
+			if (slottingManager.GetPlayerSlotFaction(medicId, true) != callerFaction)
+				continue;
+
+			IEntity medic = GetGame().GetPlayerManager().GetPlayerControlledEntity(medicId);
+			if (!medic || !COA_DamageHelper.CheckIfEntityAlive(medic))
+				continue;
+
+			COA_PlayerRplToOwnerManager medicOwnerManager = COA_PlayerRplToOwnerManager.GetForPlayer(medicId);
+			if (!medicOwnerManager)
+				continue;
+
+			medicOwnerManager.ReceiveMedicRequest(callerName, groupName, caller.GetOrigin());
+			medicsReached++;
+		}
+
+		callerOwnerManager.ReceiveMedicRequestResult(medicsReached);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	// Default parameter values aren't supported on RPCs - RequestInitilizePlayer (below) always passes
 	// both arguments explicitly, so this method doesn't need one.
 	protected void RpcAsk_RequestInitilizePlayer(int playerId, bool isMassJoinBatch)
 	{
+		playerId = GetCallerPlayerId(); // act on the sender, never a client-supplied ID
+
 		// Telemetry: int, bool
 		LogTelemetry("RpcAsk_RequestInitilizePlayer", COA_BandwidthTelemetryManager.EstimateSize_Int() + COA_BandwidthTelemetryManager.EstimateSize_Bool());
 
@@ -390,7 +721,38 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_String(playerName);
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Bool();
 		LogTelemetry("RpcAsk_ToggleSideReady", bytes);
-		
+
+		// Mirror COA_PlayerKeybindManager's rules on the server: only admins may force-ready, and
+		// otherwise only a group leader may toggle their OWN faction. The announced name is the
+		// sender's real name, not a client-supplied string.
+		int callerId = GetCallerPlayerId();
+		if (callerId <= 0)
+			return;
+
+		playerName = GetGame().GetPlayerManager().GetPlayerName(callerId);
+
+		if (adminForced)
+		{
+			if (!IsCallerAdmin())
+				return;
+		}
+		else
+		{
+			SCR_AIGroup callerGroup;
+			if (m_GroupsManagerComponent)
+				callerGroup = m_GroupsManagerComponent.GetPlayerGroup(callerId);
+			if (!callerGroup || !callerGroup.IsPlayerLeader(callerId))
+				return;
+
+			SCR_FactionManager factionManager = SCR_FactionManager.Cast(GetGame().GetFactionManager());
+			if (!factionManager)
+				return;
+
+			Faction callerFaction = factionManager.GetPlayerFaction(callerId);
+			if (!callerFaction || callerFaction.GetFactionKey() != setReady)
+				return;
+		}
+
 		m_SafestartManager.ToggleSideReady(setReady, playerName, adminForced);
 	}
 
@@ -399,6 +761,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_RequestAdvanceGamemodeState(bool overriden, string winningFaction)
 	{
+		if (!IsCallerAdmin())
+			return;
+
 		// Telemetry: bool
 		LogTelemetry("RpcAsk_RequestAdvanceGamemodeState", COA_BandwidthTelemetryManager.EstimateSize_Bool());
 		
@@ -410,6 +775,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_RequestAdvanceSlottingPhase()
 	{
+		if (!IsCallerAdmin())
+			return;
+
 		// Telemetry: no parameters
 		LogTelemetry("RpcAsk_RequestAdvanceSlottingPhase", 0);
 		
@@ -422,7 +790,22 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	{
 		// Telemetry: 2 ints
 		LogTelemetry("RpcAsk_UpdateSlotPlayerID", COA_BandwidthTelemetryManager.EstimateSize_Int() * 2);
-		
+
+		// Admins may slot/kick anyone (COA_SlottingMenu admin controls). Everyone else may only
+		// claim an unlocked slot for themselves, or leave the slot they are currently in.
+		if (!IsCallerAdmin())
+		{
+			int callerId = GetCallerPlayerId();
+			COA_SlotData slotData = m_SlottingManager.GetSlotData(slotId);
+			if (callerId <= 0 || !slotData)
+				return;
+
+			bool claimingForSelf = playerId == callerId && !slotData.GetIsLockedSlot();
+			bool leavingOwnSlot = playerId == 0 && slotData.GetSlotCurrentPlayerId() == callerId;
+			if (!claimingForSelf && !leavingOwnSlot)
+				return;
+		}
+
 		m_SlottingManager.UpdateSlotPlayerID(slotId, playerId);
 	}
 
@@ -431,6 +814,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_UpdateSlotLockedState(int slotId, bool input)
 	{
+		if (!IsCallerAdmin())
+			return;
+
 		// Telemetry: int + bool
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_Int();
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Bool();
@@ -444,6 +830,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	void RpcAsk_UpdateGroupLockedState(RplId groupRplId, bool input)
 	{
+		if (!IsCallerAdmin())
+			return;
+
 		// Telemetry: RplId + bool
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_RplId();
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Bool();
@@ -463,6 +852,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_UpdateSlotDeathState(int slotId, bool input)
 	{
+		if (!IsCallerAdmin())
+			return;
+
 		// Telemetry: int + bool
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_Int();
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Bool();
@@ -476,6 +868,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_UpdateSlotRole(int slotId, COA_EGearRole role)
 	{
+		if (!IsCallerAdmin())
+			return;
+
 		// Telemetry: int + int
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_Int();
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Int();
@@ -489,6 +884,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_UpdateSlotGroup(int slotId, RplId groupRplId)
 	{
+		if (!IsCallerAdmin())
+			return;
+
 		// Telemetry: int + RplId
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_Int();
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_RplId();
@@ -502,6 +900,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_UpdateSlotCharacter(int slotId, RplId charId)
 	{
+		if (!IsCallerAdmin())
+			return;
+
 		// Telemetry: int + RplId
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_Int();
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_RplId();
@@ -515,6 +916,8 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_RespawnPlayer(int playerId, int spawnPointID)
 	{
+		playerId = GetCallerPlayerId(); // act on the sender, never a client-supplied ID
+
 		// Telemetry: int + int
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_Int();
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Int();
@@ -528,36 +931,18 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_RequestToJoinChannel(int channel, int requestId)
 	{
+		requestId = GetCallerPlayerId(); // act on the sender, never a client-supplied ID
+
 		// Telemetry: 2 ints
 		LogTelemetry("RpcAsk_RequestToJoinChannel", COA_BandwidthTelemetryManager.EstimateSize_Int() * 2);
 		
 		Print(string.Format("[VON] Server processing join request: channel=%1, requestId=%2", channel, requestId), LogLevel.NORMAL);
 		
 		// Instead of using BroadcastManager, handle the request directly on the server
-		if (channel < 0 || channel >= m_MenuManager.m_aVONChannels.Count())
+		int creatorId = GetChannelCreatorId(channel);
+		if (creatorId <= 0)
 			return;
-		
-		// Extract channel creator ID from channel name
-		// Channel name format: "PlayerName's Channel (PlayerID)|players..."
-		string channelString = m_MenuManager.m_aVONChannels[channel];
-		array<string> channelSplit = {};
-		channelString.Split("|", channelSplit, true);
-		
-		if (channelSplit.Count() == 0)
-			return;
-		
-		string channelName = channelSplit[0];
-		
-		// Find the creator ID from the channel name format: "Name's Channel (ID)"
-		int openParen = channelName.IndexOf("(");
-		int closeParen = channelName.IndexOf(")");
-		
-		if (openParen == -1 || closeParen == -1 || closeParen <= openParen)
-			return;
-		
-		string creatorIdStr = channelName.Substring(openParen + 1, closeParen - openParen - 1);
-		int creatorId = creatorIdStr.ToInt();
-		
+
 		// Don't send a request if the requester is the channel creator
 		if (creatorId == requestId)
 		{
@@ -578,6 +963,8 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_CheckVONRegister(int playerId)
 	{
+		playerId = GetCallerPlayerId(); // act on the sender, never a client-supplied ID
+
 		// Telemetry: int
 		LogTelemetry("RpcAsk_CheckVONRegister", COA_BandwidthTelemetryManager.EstimateSize_Int());
 		
@@ -593,6 +980,8 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_CreateChannel(int playerId)
 	{
+		playerId = GetCallerPlayerId(); // act on the sender, never a client-supplied ID
+
 		// Telemetry: int
 		LogTelemetry("RpcAsk_CreateChannel", COA_BandwidthTelemetryManager.EstimateSize_Int());
 		
@@ -609,7 +998,30 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	{
 		// Telemetry: 2 ints
 		LogTelemetry("RpcAsk_JoinChannel", COA_BandwidthTelemetryManager.EstimateSize_Int() * 2);
-		
+
+		// A player may join Deafen/Global, a channel with no creator (e.g. AAR group channels) or
+		// their own channel directly. Player-created channels otherwise go through a join request,
+		// which the channel's creator accepts by adding the requester (COA_MenuManager.Accept).
+		int callerId = GetCallerPlayerId();
+		int creatorId = GetChannelCreatorId(channel);
+		bool selfJoinAllowed = playerId == callerId && (channel <= 1 || creatorId <= 0 || creatorId == callerId);
+		bool creatorAccepting = creatorId > 0 && creatorId == callerId;
+		if (!selfJoinAllowed && !creatorAccepting && !IsCallerStaff())
+			return;
+
+		// Side channels are for their own faction only (staff may listen in)
+		FactionKey channelFaction = m_MenuManager.GetChannelFaction(channel);
+		if (!channelFaction.IsEmpty() && !IsCallerStaff())
+		{
+			COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+			Faction playerFaction;
+			if (slottingManager)
+				playerFaction = slottingManager.GetPlayerSlotFaction(playerId, true);
+
+			if (!playerFaction || playerFaction.GetFactionKey() != channelFaction)
+				return;
+		}
+
 		m_MenuManager.AddPlayerToChannel(playerId, channel, false);
 	}
 
@@ -618,6 +1030,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_SpawnOnGroup(int playerId, int playerIDToSpawnOn, int groupID, bool logAction)
 	{
+		if (!IsCallerStaff())
+			return;
+
 		// Telemetry: 3 ints + bool
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_Int() * 3;
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Bool();
@@ -673,6 +1088,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_ResetGear(int playerId, ResourceName prefab, bool logAction)
 	{
+		if (!IsCallerSelfOrStaff(playerId))
+			return;
+
 		// Telemetry: int + ResourceName + bool
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_Int();
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_ResourceName(prefab);
@@ -723,6 +1141,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_UpdateGearSet(string faction, ResourceName path)
 	{
+		if (!IsCallerStaff())
+			return;
+
 		// Telemetry: string + ResourceName
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_String(faction);
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_ResourceName(path);
@@ -735,7 +1156,7 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		SCR_AIWorld aiWorld = SCR_AIWorld.Cast(GetGame().GetAIWorld());
 		if (!aiWorld)
 		{
-			Print("ERROR: AIworld not found, can't update gear sets");
+			Print("[COA_PlayerRplToAuthorityManager] AIworld not found, can't update gear sets", LogLevel.ERROR);
 			return;
 		}
 		
@@ -820,6 +1241,8 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_MoveSpecCamToSlot(int slotID, int playerId)
 	{
+		playerId = GetCallerPlayerId(); // act on the sender, never a client-supplied ID
+
 		// Get slot data from the slotting manager
 		COA_SlotData slotData = COA_SlottingManager.GetInstance().GetSlotData(slotID);
 		if (!slotData)
@@ -848,15 +1271,25 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_String(data);
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Int();
 		LogTelemetry("RpcAsk_SendAdminMessage", bytes);
-		
-		// Broadcast a new ticket/message to admins
+
+		// A ticket is always from the player who sent it - never trust the client-supplied ID,
+		// or a modified client could open tickets in someone else's name.
+		playerID = GetCallerPlayerId();
+		if (playerID <= 0)
+			return;
+
+		// Send the new ticket/message to admins
 		bool ticketExists = m_AdminMenuManager.TicketExists(playerID);
 		m_RplBroadcastManager.SendAdminMessage(data, playerID, ticketExists);
 		
 		// Create a new ticket or/and add reply to existing ticket if not a admin/mod
 		if (!SCR_Global.IsAdmin(playerID) && !m_PermissionManager.IsModerator(playerID))
+		{
 			m_AdminMenuManager.NewTicketMessage(playerID, playerID, data);
-	}	
+			if (!ticketExists)
+				COA_SessionLog.Ticket("open", GetGame().GetPlayerManager().GetPlayerName(playerID), string.Empty);
+		}
+	}
 	
 	//------------------------------------------------------------------------------------------------
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
@@ -867,7 +1300,11 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Int() * 2;
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Bool();
 		LogTelemetry("RpcAsk_ReplyAdminMessage", bytes);
-		
+
+		if (!IsCallerStaff())
+			return;
+		adminID = GetCallerPlayerId();
+
 		// Create a new ticket or/and add reply to existing ticket
 		m_AdminMenuManager.NewTicketMessage(playerId, adminID, data);
 		
@@ -884,9 +1321,18 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_Int() * 2;
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Bool();
 		LogTelemetry("RpcAsk_CloseAdminTicket", bytes);
-		
+
+		if (!IsCallerStaff())
+			return;
+		adminID = GetCallerPlayerId();
+
+		// The ticket ID is the requesting player's ID
+		PlayerManager playerManager = GetGame().GetPlayerManager();
+		if (m_AdminMenuManager.TicketExists(ticketID))
+			COA_SessionLog.Ticket("closed", playerManager.GetPlayerName(ticketID), playerManager.GetPlayerName(adminID));
+
 		m_AdminMenuManager.CloseTicket(ticketID);
-		
+
 		// Broadcast to admins that ticket was clsoed
 		m_RplBroadcastManager.CloseAdminTicket(ticketID, adminID, true);
 	}
@@ -900,8 +1346,42 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_Int() * 2;
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Bool();
 		LogTelemetry("RpcAsk_AssignAdminTicket", bytes);
-		
+
+		if (!IsCallerStaff())
+			return;
+		adminID = GetCallerPlayerId();
+
+		if (m_AdminMenuManager.TicketExists(ticketID))
+		{
+			PlayerManager playerManager = GetGame().GetPlayerManager();
+			COA_SessionLog.Ticket("assigned", playerManager.GetPlayerName(ticketID), playerManager.GetPlayerName(adminID));
+		}
+
 		m_AdminMenuManager.AssignAdminTicket(ticketID, adminID);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_MarkIncident(string note)
+	{
+		LogTelemetry("RpcAsk_MarkIncident", COA_BandwidthTelemetryManager.EstimateSize_String(note));
+
+		if (!IsCallerStaff())
+			return;
+
+		note = note.Trim();
+		if (note.IsEmpty())
+			return;
+
+		// Keep log lines (and the website card) a sensible size
+		if (note.Length() > 300)
+			note = note.Substring(0, 300);
+
+		string adminName = GetGame().GetPlayerManager().GetPlayerName(GetCallerPlayerId());
+		COA_SessionLog.Incident(adminName, note);
+
+		// Other staff see it in the admin log; nobody else is told
+		m_RplBroadcastManager.LogAdminAction(string.Format("%1 marked an incident: %2", adminName, note), GetCallerPlayerId(), false, COA_EAdminLogLevel.Medium);
 	}
 
 	
@@ -909,7 +1389,10 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_GetOpenTickets(int playerID)
 	{
-		m_RplBroadcastManager.GetOpenTickets(playerID);
+		if (!IsCallerStaff())
+			return;
+
+		m_RplBroadcastManager.GetOpenTickets(GetCallerPlayerId());
 	}
 
 	
@@ -917,7 +1400,10 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_GetTicketMessages(int playerID, int ticketID)
 	{
-		m_RplBroadcastManager.GetTicketMessages(playerID, ticketID);
+		if (!IsCallerStaff())
+			return;
+
+		m_RplBroadcastManager.GetTicketMessages(GetCallerPlayerId(), ticketID);
 	}
 
 	
@@ -925,6 +1411,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_RespawnFaction(FactionKey faction, bool logAction)
 	{
+		if (!IsCallerStaff())
+			return;
+
 		// Telemetry: string (FactionKey) + bool
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_String(faction);
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Bool();
@@ -944,6 +1433,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_AddItem(int playerId, string prefab, bool logAction)
 	{
+		if (!IsCallerStaff())
+			return;
+
 		// Telemetry: int + string + bool
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_Int();
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_String(prefab);
@@ -986,35 +1478,39 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		
 		if (resourceSpawned)
 			if (resourceSpawned.FindComponent(CVON_RadioComponent))
-			{
 				GetGame().GetCallqueue().CallLater(InitializePlayerRadiosDelayed, 500, false, playerId);
-				COA_PlayerRplToOwnerManager ownerManager = COA_PlayerRplToOwnerManager.GetInstance();
-				if (ownerManager)
-					ownerManager.InitializeRadioFromServer();
-			
-			}
 	}
-	
+
 	//------------------------------------------------------------------------------------------------
+	//! Same order as COA_GearscriptManager.InitializeCharacterRadios: rebuild the server's radio list
+	//! first (tuning only touches radios in it, so the new one was skipped and kept its default
+	//! frequency), then tune to the group's frequencies, then have the client rebuild its list.
 	static void InitializePlayerRadiosDelayed(int playerId)
 	{
 		IEntity player = GetGame().GetPlayerManager().GetPlayerControlledEntity(playerId);
 		if (!player)
 			return;
 
+		COA_PlayerController playerController = COA_PlayerController.Cast(GetGame().GetPlayerManager().GetPlayerController(playerId));
+		if (playerController)
+			playerController.InitializeRadios(player);
+
 		SCR_GroupsManagerComponent groupsManager = SCR_GroupsManagerComponent.GetInstance();
 		if (groupsManager)
 			groupsManager.TuneFreqDelayWithPresets(playerId, player);
 
-		COA_PlayerController playerController = COA_PlayerController.Cast(GetGame().GetPlayerManager().GetPlayerController(playerId));
-		if (playerController)
-			playerController.InitializeRadios(player);
+		COA_PlayerRplToOwnerManager ownerManager = COA_PlayerRplToOwnerManager.GetForPlayer(playerId);
+		if (ownerManager && playerController)
+			ownerManager.InitializeRadioFromServer();
 	}
 	
 	//------------------------------------------------------------------------------------------------
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_TeleportPlayers(int playerId1, int playerId2, bool logAction)
 	{
+		if (!IsCallerStaff())
+			return;
+
 		// Telemetry: 2 ints + bool
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_Int() * 2;
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Bool();
@@ -1028,6 +1524,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_SendHint(string data, int playerId, string factionKey)
 	{
+		if (!IsCallerStaff())
+			return;
+
 		// Telemetry: 2 strings + int
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_String(data);
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_String(factionKey);
@@ -1060,7 +1559,7 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 			return;
 
 		int callerId = ownerController.GetPlayerId();
-		if (!GetGame().GetPlayerManager().HasPlayerRole(callerId, EPlayerRole.GAME_MASTER))
+		if (!IsCallerStaff() && !GetGame().GetPlayerManager().HasPlayerRole(callerId, EPlayerRole.GAME_MASTER))
 			return;
 
 		SCR_AIGroup group = COA_EntityHelper.GetGroupFromRplId(groupId);
@@ -1077,6 +1576,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_Heal(int playerId, bool logAction, bool isVehicle)
 	{
+		if (!IsCallerStaff())
+			return;
+
 		// Telemetry: int + 2 bools
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_Int();
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Bool() * 2;
@@ -1118,6 +1620,11 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Bool();
 		LogTelemetry("RpcAsk_LogAdminAction", bytes);
 		
+		// Regular players do log actions (e.g. taking arsenal items in CRF_SCR_InventoryMenuUI), but
+		// only staff may push a log line into another player's chat.
+		if (!IsCallerStaff())
+			sendToPlayer = false;
+
 		m_RplBroadcastManager.LogAdminAction(data, playerId, sendToPlayer, level);
 	}
 	
@@ -1125,6 +1632,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_UpdateTimer(int delta)
 	{
+		if (!IsCallerStaff())
+			return;
+
 		// Telemetry: int
 		LogTelemetry("RpcAsk_UpdateTimer", COA_BandwidthTelemetryManager.EstimateSize_Int());
 		
@@ -1145,6 +1655,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_UpdateTicket(string action, FactionKey faction, int delta)
 	{
+		if (!IsCallerStaff())
+			return;
+
 		// Telemetry: 2 strings + int
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_String(action);
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_String(faction);
@@ -1164,6 +1677,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_ToggleWaveRespawn()
 	{
+		if (!IsCallerStaff())
+			return;
+
 		// Telemetry: no parameters
 		LogTelemetry("RpcAsk_ToggleWaveRespawn", 0);
 		
@@ -1175,6 +1691,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_ToggleRespawn()
 	{
+		if (!IsCallerStaff())
+			return;
+
 		// Telemetry: no parameters
 		LogTelemetry("RpcAsk_ToggleRespawn", 0);
 		
@@ -1185,17 +1704,265 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_SetRespawnTime(int seconds)
 	{
+		if (!IsCallerStaff())
+			return;
+
 		// Telemetry: int
 		LogTelemetry("RpcAsk_SetRespawnTime", COA_BandwidthTelemetryManager.EstimateSize_Int());
 		
 		COA_RespawnManager.GetInstance().SetRespawnTime(seconds);
 	}
 
+	//------------------------------------------------------------------------------------------------
+	//! End the running mission with a winner or a draw (admin menu > Game Mode > End with result).
+	//! Same route as /aar <faction>: the result is recorded first (CRF: CRF_LoggingManager, which the
+	//! AAR transition's stats flush and outro read), then the gamemode advances to the AAR.
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestEndMission(string outcome, string resultNote)
+	{
+		if (!IsCallerAdmin())
+			return;
+
+		// Telemetry: 2 strings
+		int bytes = COA_BandwidthTelemetryManager.EstimateSize_String(outcome);
+		bytes += COA_BandwidthTelemetryManager.EstimateSize_String(resultNote);
+		LogTelemetry("RpcAsk_RequestEndMission", bytes);
+
+		// Only a running mission - from slotting, AdvanceGamemodeState would start it instead
+		if (!m_Gamemode || m_Gamemode.m_GamemodeState != COA_EGamemodeState.GAME)
+			return;
+
+		outcome.ToUpper();
+		if (!COA_MissionResultHelper.IsValidOutcome(outcome))
+			return;
+
+		resultNote = COA_MissionResultHelper.SanitizeNote(resultNote);
+		string resultLine = COA_MissionResultHelper.GetResultLine(outcome, resultNote);
+
+		RecordMissionResult(outcome, resultNote);
+
+		// A HUD countdown has nothing left to count down to
+		if (m_AdminMenuManager)
+			m_AdminMenuManager.CancelCountdown();
+
+		if (m_RplBroadcastManager)
+		{
+			m_RplBroadcastManager.SetPendingOutroResult(outcome, resultNote);
+			m_RplBroadcastManager.SendHint("[Mission Over] " + resultLine);
+
+			string adminName = GetGame().GetPlayerManager().GetPlayerName(GetCallerPlayerId());
+			m_RplBroadcastManager.LogAdminAction(string.Format("%1 Ended The Mission: %2", adminName, resultLine), -1, false, COA_EAdminLogLevel.High);
+		}
+
+		m_Gamemode.AdvanceGamemodeState(true);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: store an admin-chosen mission result before the AAR starts. Nothing to store in the
+	//! Lobby on its own; CRF overrides this to log the winner/draw for the website and the stats.
+	//! \param[in] outcome Faction key or COA_MissionResultHelper.DRAW (validated)
+	//! \param[in] resultNote Sanitized result line, may be empty
+	protected void RecordMissionResult(string outcome, string resultNote)
+	{
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \return the world's time and weather manager, or null
+	protected TimeAndWeatherManagerEntity FindTimeAndWeatherManager()
+	{
+		ChimeraWorld world = ChimeraWorld.CastFrom(GetGame().GetWorld());
+		if (!world)
+			return null;
+
+		return world.GetTimeAndWeatherManager();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Force a weather state. Only names the world's own state machine has are accepted (on the
+	//! server that's the Atmospheric Weather Mod's WeatherStates.conf override, not vanilla's 4).
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestSetWeather(string stateName, float transitionHours)
+	{
+		if (!IsCallerStaff())
+			return;
+
+		// Telemetry: string + float
+		int bytes = COA_BandwidthTelemetryManager.EstimateSize_String(stateName);
+		bytes += COA_BandwidthTelemetryManager.EstimateSize_Float();
+		LogTelemetry("RpcAsk_RequestSetWeather", bytes);
+
+		TimeAndWeatherManagerEntity weatherManager = FindTimeAndWeatherManager();
+		if (!weatherManager)
+			return;
+
+		array<ref WeatherState> weatherStates = {};
+		weatherManager.GetWeatherStatesList(weatherStates);
+
+		bool stateExists;
+		foreach (WeatherState weatherState : weatherStates)
+		{
+			if (weatherState != null && weatherState.GetStateName() == stateName)
+			{
+				stateExists = true;
+				break;
+			}
+		}
+
+		if (!stateExists)
+			return;
+
+		transitionHours = Math.Clamp(transitionHours, 0, 2);
+
+		// Looping: the new state holds instead of the state machine moving straight on from it (as Game
+		// Master's weather attribute does). Player ID 0: no Game Master notification.
+		weatherManager.ForceWeatherTo(true, stateName, transitionHours);
+
+		string how = "instantly";
+		if (transitionHours > 0)
+		{
+			int transitionMinutes = Math.Round(transitionHours * 60);
+			how = string.Format("over %1 in-game min", transitionMinutes);
+		}
+
+		string adminName = GetGame().GetPlayerManager().GetPlayerName(GetCallerPlayerId());
+		m_RplBroadcastManager.LogAdminAction(string.Format("%1 Set The Weather To %2 (%3)", adminName, stateName, how), -1, false, COA_EAdminLogLevel.Medium);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Set the in-game time of day - the time and weather manager replicates it to everyone
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestSetTimeOfDay(int hours, int minutes)
+	{
+		if (!IsCallerStaff())
+			return;
+
+		// Telemetry: 2 ints
+		LogTelemetry("RpcAsk_RequestSetTimeOfDay", COA_BandwidthTelemetryManager.EstimateSize_Int() * 2);
+
+		if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59)
+			return;
+
+		TimeAndWeatherManagerEntity weatherManager = FindTimeAndWeatherManager();
+		if (!weatherManager)
+			return;
+
+		if (!weatherManager.SetHoursMinutesSeconds(hours, minutes, 0))
+			return;
+
+		string adminName = GetGame().GetPlayerManager().GetPlayerName(GetCallerPlayerId());
+		m_RplBroadcastManager.LogAdminAction(string.Format("%1 Set The Time Of Day To %2:%3", adminName, hours.ToString(2), minutes.ToString(2)), -1, false, COA_EAdminLogLevel.Medium);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Start (or replace) the HUD countdown. Replicated once through COA_AdminMenuManager's RplProps.
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_StartAdminCountdown(string label, int seconds, string factionKey)
+	{
+		if (!IsCallerStaff())
+			return;
+
+		// Telemetry: 2 strings + int
+		int bytes = COA_BandwidthTelemetryManager.EstimateSize_String(label);
+		bytes += COA_BandwidthTelemetryManager.EstimateSize_String(factionKey);
+		bytes += COA_BandwidthTelemetryManager.EstimateSize_Int();
+		LogTelemetry("RpcAsk_StartAdminCountdown", bytes);
+
+		if (!m_AdminMenuManager || seconds <= 0)
+			return;
+
+		string target = "Everyone";
+		if (!factionKey.IsEmpty())
+		{
+			FactionManager factionManager = GetGame().GetFactionManager();
+			if (!factionManager || !factionManager.GetFactionByKey(factionKey))
+				return;
+
+			target = factionKey;
+		}
+
+		seconds = Math.ClampInt(seconds, 1, COA_AdminMenuManager.COUNTDOWN_MAX_SECONDS);
+		label = COA_AdminMenuManager.SanitizeCountdownLabel(label);
+		m_AdminMenuManager.StartCountdown(label, seconds, factionKey);
+
+		string adminName = GetGame().GetPlayerManager().GetPlayerName(GetCallerPlayerId());
+		string logMessage = string.Format("%1 Started A Countdown: %2 (%3, %4)", adminName, label, COA_AdminCountdownDisplay.FormatRemaining(seconds * 1000), target);
+		m_RplBroadcastManager.LogAdminAction(logMessage, -1, false, COA_EAdminLogLevel.Medium);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_CancelAdminCountdown()
+	{
+		if (!IsCallerStaff())
+			return;
+
+		// Telemetry: no parameters
+		LogTelemetry("RpcAsk_CancelAdminCountdown", 0);
+
+		if (!m_AdminMenuManager || !m_AdminMenuManager.CancelCountdown())
+			return;
+
+		string adminName = GetGame().GetPlayerManager().GetPlayerName(GetCallerPlayerId());
+		m_RplBroadcastManager.LogAdminAction(string.Format("%1 Cancelled The Countdown", adminName), -1, false, COA_EAdminLogLevel.Medium);
+	}
+
 	
+	//------------------------------------------------------------------------------------------------
+	//! Staff only, resolved from this controller's owner rather than anything the client sends
+	protected COA_GearFixManager GetGearFixManagerForCaller()
+	{
+		if (!IsCallerStaff())
+			return null;
+
+		return COA_GearFixManager.GetInstance();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestGearFixData()
+	{
+		COA_GearFixManager manager = GetGearFixManagerForCaller();
+		if (manager)
+			manager.HandleDataRequest(GetCallerPlayerId());
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestGearCheckRun()
+	{
+		COA_GearFixManager manager = GetGearFixManagerForCaller();
+		if (manager)
+			manager.HandleRunCheck(GetCallerPlayerId());
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestGearOverride(string faction, array<int> values, ResourceName primary, ResourceName secondary, bool regear, array<string> attachments, ResourceName launcherAmmo)
+	{
+		if (!values || values.Count() < 6)
+			return;
+
+		COA_GearFixManager manager = GetGearFixManagerForCaller();
+		if (manager)
+			manager.HandleApply(GetCallerPlayerId(), faction, values[0], values[1], values[2], primary, secondary, values[3], values[4], regear, attachments, launcherAmmo, values[5]);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestGearOverrideRevert(int overrideId, bool regear)
+	{
+		COA_GearFixManager manager = GetGearFixManagerForCaller();
+		if (manager)
+			manager.HandleRevert(GetCallerPlayerId(), overrideId, regear);
+	}
+
 	//------------------------------------------------------------------------------------------------
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_CleanUpBodies()
 	{
+		if (!IsCallerStaff() && !GetGame().GetPlayerManager().HasPlayerRole(GetCallerPlayerId(), EPlayerRole.GAME_MASTER))
+			return;
+
 		// Telemetry: no parameters
 		LogTelemetry("RpcAsk_CleanUpBodies", 0);
 		
@@ -1206,6 +1973,8 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_TogglePlayerLisntening(int playerId, bool input)
 	{
+		playerId = GetCallerPlayerId(); // act on the sender, never a client-supplied ID
+
 		// Telemetry: int + bool
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_Int();
 		bytes += COA_BandwidthTelemetryManager.EstimateSize_Bool();
@@ -1220,12 +1989,21 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_BorderKill(int playerId)
 	{
+		playerId = GetCallerPlayerId(); // act on the sender, never a client-supplied ID
+
 		// Telemetry: int + 2 bools
 		int bytes = COA_BandwidthTelemetryManager.EstimateSize_Int();
 		LogTelemetry("RpcAsk_BorderKill", bytes);
 		
 		IEntity playerEntity = GetGame().GetPlayerManager().GetPlayerControlledEntity(playerId);
 		if (!playerEntity)
+			return;
+
+		// Never kill a spectator: borders don't apply to them, and the spectator character has its
+		// physics switched off (COA_SpectatorCharacter.DisablePhysicsAndDamage) - its death crashed the
+		// 1.9 server in the next physics step. A late request from a client whose countdown outlived
+		// the player's death lands here, so the client-side check isn't enough on its own.
+		if (COA_EntityHelper.IsSpectator(playerEntity))
 			return;
 
 		SCR_DamageManagerComponent damageManager = SCR_DamageManagerComponent.Cast(playerEntity.FindComponent(SCR_DamageManagerComponent));
@@ -1242,6 +2020,8 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_RequestForwardDeploy(vector cursorWorldPos, string factionKey, int playerId)
 	{
+		playerId = GetCallerPlayerId(); // act on the sender, never a client-supplied ID
+
 		LogTelemetry("RpcAsk_RequestForwardDeploy", COA_BandwidthTelemetryManager.EstimateSize_Vector() + COA_BandwidthTelemetryManager.EstimateSize_String(factionKey) + COA_BandwidthTelemetryManager.EstimateSize_Int());
 		IEntity GameBorder;
 		cursorWorldPos[1] = SCR_TerrainHelper.GetTerrainY(cursorWorldPos);
@@ -1258,7 +2038,7 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		
 		if (!GameBorder)
 		{
-			COA_PlayerRplToOwnerManager.GetInstance().ForwardDeployRequestRejected();
+			RejectForwardDeploy();
 			return;
 		}
 		
@@ -1268,15 +2048,15 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		SCR_AIGroup playerGroup = groupMan.GetPlayerGroup(playerId);
 		if (!playerGroup)
 		{
-		    COA_PlayerRplToOwnerManager.GetInstance().ForwardDeployRequestRejected();
+		    RejectForwardDeploy();
 		    return;
 		}
 
-		//Only the group leader may forward deploy, and only while SafeStart is active - re-validated
-		//here since the client-side menu option is just a UI convenience, not an authority check.
-		if (!playerGroup.IsPlayerLeader(playerId) || !m_SafestartManager || !m_SafestartManager.GetSafestartStatus())
+		//Only the group's leader (see CanLeadForwardDeploy) may forward deploy, and only while SafeStart
+		//is active - re-validated here since the client-side menu option is just a UI convenience.
+		if (!COA_ForwardDeployManager.CanLeadForwardDeploy(playerId, playerGroup) || !m_SafestartManager || !m_SafestartManager.GetSafestartStatus())
 		{
-		    COA_PlayerRplToOwnerManager.GetInstance().ForwardDeployRequestRejected();
+		    RejectForwardDeploy();
 		    return;
 		}
 
@@ -1357,6 +2137,8 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_PlaceRallypoint(int playerId)
 	{
+		playerId = GetCallerPlayerId(); // act on the sender, never a client-supplied ID
+
 		ResourceName rallyPrefabName;
 
 		IEntity character = GetGame().GetPlayerManager().GetPlayerControlledEntity(playerId);
@@ -1377,7 +2159,7 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 			case SCR_Enum.GetEnumName(COA_EFactions, 2): rallyPrefabName = m_Gamemode.m_rINDFORRallyPrefab; break;
 			case SCR_Enum.GetEnumName(COA_EFactions, 3): rallyPrefabName = m_Gamemode.m_rCIVILIANRallyPrefab; break;
 		}
-		
+
 		Resource rallyPrefab = Resource.Load(rallyPrefabName);
 		if (!rallyPrefab)
 			return;
@@ -1406,11 +2188,35 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		if (!rallyPoint)
 			return;
 
+		// Anyone may destroy a rally point (COA_DestroyRallypointAction), but only by interacting
+		// with it - so the sender must actually be standing near it.
+		if (!IsCallerStaff())
+		{
+			IEntity callerEntity = GetGame().GetPlayerManager().GetPlayerControlledEntity(GetCallerPlayerId());
+			if (!callerEntity || vector.DistanceSq(callerEntity.GetOrigin(), rallyPoint.GetOrigin()) > RALLYPOINT_INTERACT_DISTANCE_SQ)
+				return;
+		}
+
 		COA_RallyPoint rallyPointComponent = COA_RallyPoint.Cast(rallyPoint);
 		if (!rallyPointComponent)
 			return;
 
 		rallyPointComponent.DestroyRallPoint();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestBodyRagdoll(RplId bodyId)
+	{
+		LogTelemetry("RpcAsk_RequestBodyRagdoll", COA_BandwidthTelemetryManager.EstimateSize_RplId());
+
+		SCR_ChimeraCharacter body = COA_EntityHelper.GetCharacterFromRplId(bodyId);
+		if (!body)
+			return;
+
+		SCR_CharacterControllerComponent controller = SCR_CharacterControllerComponent.Cast(body.GetCharacterController());
+		if (controller)
+			controller.COA_RestartBodyRagdoll(); // dead-only and rate limited per body
 	}
 
 //=============================================================================================================================================================================================================================================================================================================================================================

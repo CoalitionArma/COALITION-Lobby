@@ -1,0 +1,17 @@
+MetaFileClass {
+ Name "{65F3DC4C5FB9271B}Prefabs/!Systems/!Characters/GS_Characters_Zeus/BLUFOR/Leadership/COA_BLUFOR_PSG.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+  EntityTemplateResourceClass XBOX_ONE : PC {
+  }
+  EntityTemplateResourceClass XBOX_SERIES : PC {
+  }
+  EntityTemplateResourceClass PS4 : PC {
+  }
+  EntityTemplateResourceClass PS5 : PC {
+  }
+  EntityTemplateResourceClass HEADLESS : PC {
+  }
+ }
+}

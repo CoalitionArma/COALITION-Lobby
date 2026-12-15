@@ -1,0 +1,17 @@
+MetaFileClass {
+ Name "{72115AA0B3B97471}Prefabs/!Systems/!Characters/GS_Characters_Zeus/BLUFOR/Specialties/COA_BLUFOR_HMG.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+  EntityTemplateResourceClass XBOX_ONE : PC {
+  }
+  EntityTemplateResourceClass XBOX_SERIES : PC {
+  }
+  EntityTemplateResourceClass PS4 : PC {
+  }
+  EntityTemplateResourceClass PS5 : PC {
+  }
+  EntityTemplateResourceClass HEADLESS : PC {
+  }
+ }
+}

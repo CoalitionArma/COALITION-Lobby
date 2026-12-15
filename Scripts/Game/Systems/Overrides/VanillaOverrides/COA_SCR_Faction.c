@@ -107,7 +107,23 @@ modded class SCR_Faction
 		}
 		if (m_aActiveLRChannels.Count() == 0)
 			m_aActiveLRChannels.Insert(GetFactionKey() + "LR");
-		
+
+		// Shared frequencies need a channel: a named frequency can't be typed in
+		if (gamemodeComp.m_aSharedFrequencies)
+		{
+			foreach (CVON_SharedFrequencyObject sharedFreq: gamemodeComp.m_aSharedFrequencies)
+			{
+				if (!sharedFreq || !sharedFreq.m_aFactionIds || sharedFreq.m_sSharedFrequency == "")
+					continue;
+				if (!sharedFreq.m_aFactionIds.Contains(GetFactionKey()))
+					continue;
+				if (m_aActiveSRChannels.Contains(sharedFreq.m_sSharedFrequency) || m_aActiveLRChannels.Contains(sharedFreq.m_sSharedFrequency))
+					continue;
+
+				m_aActiveLRChannels.Insert(sharedFreq.m_sSharedFrequency);
+			}
+		}
+
 		SCR_FactionManager.Cast(GetGame().GetFactionManager()).UpdateFactionActiveChannelSR(GetFactionKey(), m_aActiveSRChannels);
 		SCR_FactionManager.Cast(GetGame().GetFactionManager()).UpdateFactionActiveChannelLR(GetFactionKey(), m_aActiveLRChannels);
 	}

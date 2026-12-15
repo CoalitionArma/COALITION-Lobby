@@ -1,0 +1,17 @@
+MetaFileClass {
+ Name "{396ABE9DD22EBE0C}Prefabs/!Systems/!Characters/GS_Characters_Zeus/BLUFOR/Crews/COA_BLUFOR_IndirectGunner.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+  EntityTemplateResourceClass XBOX_ONE : PC {
+  }
+  EntityTemplateResourceClass XBOX_SERIES : PC {
+  }
+  EntityTemplateResourceClass PS4 : PC {
+  }
+  EntityTemplateResourceClass PS5 : PC {
+  }
+  EntityTemplateResourceClass HEADLESS : PC {
+  }
+ }
+}

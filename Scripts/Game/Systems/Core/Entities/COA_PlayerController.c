@@ -10,6 +10,10 @@ class COA_PlayerController : SCR_PlayerController
 	//Last time this character was respawned.
 	float m_fTimeOfLastRespawn;
 
+	//! Server copy of the spawn time (m_fTimeOfLastRespawn is only set on the owning client), used to
+	//! validate grace-period requests such as the mini arsenal
+	float m_fServerTimeOfLastSpawn;
+
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 ENTITY UPDATES
 //=============================================================================================================================================================================================================================================================================================================================================================
@@ -17,6 +21,17 @@ class COA_PlayerController : SCR_PlayerController
 	//------------------------------------------------------------------------------------------------
 	//! Checks to see if grace period is up for a respawn to use the mini arsenal
 	//! \return if the grace period is over and we have to hide the mini arsenal
+	//! Server: has the respawn grace period passed for this player (see m_fServerTimeOfLastSpawn)
+	static bool IsGracePeriodOverForPlayer(int playerId)
+	{
+		COA_PlayerController pc = COA_PlayerController.Cast(GetGame().GetPlayerManager().GetPlayerController(playerId));
+		if (!pc)
+			return true;
+
+		return GetGame().GetWorld().GetWorldTime() - pc.m_fServerTimeOfLastSpawn > GRACE_PERIOD_TIME;
+	}
+
+	//------------------------------------------------------------------------------------------------
 	static bool IsGracePeriodOver()
 	{
 		COA_PlayerController pc = COA_PlayerController.Cast(GetGame().GetPlayerController());
@@ -53,6 +68,10 @@ class COA_PlayerController : SCR_PlayerController
 		if (!Replication.IsServer())
 		{
 			m_fTimeOfLastRespawn = GetGame().GetWorld().GetWorldTime();
+		}
+		else if (to)
+		{
+			m_fServerTimeOfLastSpawn = GetGame().GetWorld().GetWorldTime();
 		};
 	}
 	
@@ -109,19 +128,19 @@ class COA_PlayerController : SCR_PlayerController
 		if (COA_EntityHelper.IsSpectator(GetControlledEntity()))
 			return;
 		
-		//Still trying to update with a spectator radio. No clue why this happens as theres the check above by whatever.
+		// m_aRadios can still hold the spectator radio right after switching entity. Match on the GUID only -
+		// the path this used to compare against was stale (SpecRadioBag.et lives in Prefabs/!Systems/!Spectator/Radios/),
+		// so the check never matched.
 		foreach (IEntity radio: m_aRadios)
 		{
 			if (!radio)
 				continue;
-			
+
 			if (!radio.GetPrefabData())
 				continue;
-			
-			if (!radio.GetPrefabData().GetPrefabName())
-				continue;
-			
-			if (radio.GetPrefabData().GetPrefabName() == "{13A97D10A827AE01}Prefabs/Items/Equipment/Radios/SpecRadioBag.et")
+
+			string prefabName = radio.GetPrefabData().GetPrefabName();
+			if (prefabName.StartsWith("{13A97D10A827AE01}"))
 				return;
 		}
 		
@@ -134,10 +153,20 @@ class COA_PlayerController : SCR_PlayerController
 			if (!radioComp)
 				continue;
 
+			// Settings are for the radios a player carries: not a vehicle radio or someone else's handset
+			if (radioComp.GetCarrier() != GetControlledEntity())
+				continue;
+
 			if (radioComp.m_sFactionKey != "")
 			{
 				Faction playerFaction = factionMan.GetPlayerFaction(GetPlayerId());
-				if (!playerFaction || radioComp.m_sFactionKey != playerFaction.GetFactionKey())
+				if (!playerFaction)
+					return;
+
+				// A shared-frequency key lists every faction on it ("OPFOR|INDFOR|")
+				array<string> radioKeys = {};
+				radioComp.m_sFactionKey.Split("|", radioKeys, true);
+				if (!radioKeys.Contains(playerFaction.GetFactionKey()))
 					return;
 			}
 

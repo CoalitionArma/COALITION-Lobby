@@ -1,5 +1,8 @@
 class COA_SpectatorMenu: ChimeraMenuBase
 {
+	// Hover/press feedback and entrance animation - see COA_UIPolish
+	protected ref COA_MenuPolish m_UIPolish;
+
 	//=================================================================================================
 	// PROPERTIES
 	//=================================================================================================
@@ -16,6 +19,23 @@ class COA_SpectatorMenu: ChimeraMenuBase
 	protected FrameWidget m_wFrameSlots;                     // Frame for displaying slots
 	protected FrameWidget m_wFrameChannels;                  // Frame for displaying VON channels
 	protected FrameWidget m_wFrameGameInfo;                  // Frame for displaying Game Info
+
+	// Pop-out panels (COA_HoverDrawer): PositionX with only the tab on screen, and fully out
+	protected static const float SLOTS_DRAWER_CLOSED_X = -200;
+	protected static const float SLOTS_DRAWER_OPEN_X = 0;
+	protected static const float CHANNELS_DRAWER_CLOSED_X = -20;
+	protected static const float CHANNELS_DRAWER_OPEN_X = -220;
+	protected static const float GAMEINFO_DRAWER_CLOSED_X = -150;
+	protected static const float GAMEINFO_DRAWER_OPEN_X = 0;
+	protected static const float DRAWER_TAB_FADE_SPEED = 6; // tab hint fades in about 1/6 s
+	protected ref COA_HoverDrawer m_SlotsDrawer;
+	protected ref COA_HoverDrawer m_ChannelsDrawer;
+	protected ref COA_HoverDrawer m_GameInfoDrawer;
+
+	// Controls hint bar: tucked below the screen with only its "CONTROLS" tab showing, slides up on hover
+	protected static const float HINT_DRAWER_CLOSED_Y = -22;	// only the 22 px tab on screen
+	protected static const float HINT_DRAWER_OPEN_Y = -64;	// tab + bar + 12 px margin
+	protected ref COA_HoverDrawer m_HintDrawer;
 	protected FrameWidget m_wSlotWarning;                  	 // Frame for displaying the button to open slotting
 	protected COA_ListboxComponent m_wPlayerSlots;           // Listbox component for player slots
 	protected COA_ListboxComponent m_wVONChannels;           // Listbox component for VON channels
@@ -39,6 +59,12 @@ class COA_SpectatorMenu: ChimeraMenuBase
 	protected ref array<int> m_aGroupIconIds = {};           // Array of group IDs with icons
 	protected ref array<Widget> m_aGroupIconWidgets = {};    // Array of group icon UI widgets
 	protected ref array<ref COA_SpectatorLabelIconGroup> m_aGroupIcons = {}; // Array of group icon handlers
+	protected ref COA_SpecHoverCard m_HoverCard;          // card for the hovered player / squad / vehicle marker
+	protected ref COA_SpecWorldMarkers m_WorldMarkers;    // in-world vehicle and kill markers
+
+	// Faction flag caching for UpdateFactionUI()
+	protected ref map<string, ResourceName> m_mFactionIconCache = new map<string, ResourceName>();
+	protected ref map<string, ResourceName> m_mLoadedFactionFlag = new map<string, ResourceName>();
 
 	// Row tracking for incremental UpdateSlots() (group-scoped patch instead of full Clear+rebuild)
 	protected ref map<SCR_AIGroup, int> m_mGroupHeaderIndex = new map<SCR_AIGroup, int>();
@@ -103,14 +129,30 @@ class COA_SpectatorMenu: ChimeraMenuBase
 
 	// Camera mode button row (helmet / eye / orbit) - see InitCameraModeButtons
 	protected Widget m_wCameraModeButtons;
-	protected ImageWidget m_wHelmetCamBG;
-	protected ImageWidget m_wEyeCamBG;
-	protected ImageWidget m_wOrbitCamBG;
+	protected Widget m_wHelmetCamBG;
+	protected Widget m_wEyeCamBG;
+	protected Widget m_wOrbitCamBG;
+
+	// "Listen to their radio" checkbox on the follow card - see UpdateRadioListening
+	protected Widget m_wRadioListenRow;
+	protected Widget m_wRadioListenCheck;
+	protected SCR_ButtonTextComponent m_RadioListenButton;
+	protected bool m_bListenToRadio;
+	protected int m_iRadioListenFollowed;		// player followed when the box was last checked
+
+	// Kill feed (top right): last kills, newest at the bottom; clicking a row jumps the camera there
+	protected static const ResourceName KILL_FEED_ROW_LAYOUT = "{6A71140000000001}UI/layouts/Menus/Spectator/Elements/COA_SpecKillFeedRow.layout";
+	protected static const int KILL_FEED_MAX = 5;
+	protected static const float KILL_FEED_LIFETIME = 120;	// seconds a row stays
+	protected VerticalLayoutWidget m_wKillFeedList;
+	protected ref array<ref COA_SpecKillFeedEntry> m_aKillFeed = {};
+	protected float m_fKillFeedRefresh;
 
 	// Damage report overlay
 	protected Widget m_wDamageReportPanel;
 	protected ImageWidget m_wDamageReportBodyOutline;
 	protected TextWidget m_wDamageReportSubject;
+	protected TextWidget m_wDamageReportSummary;
 	protected TextWidget m_wDamageReportFatalRegion;
 	protected RichTextWidget m_wDamageReportLog;
 	protected ImageWidget m_wDamageRegionHead;
@@ -120,7 +162,29 @@ class COA_SpectatorMenu: ChimeraMenuBase
 	protected ImageWidget m_wDamageRegionLeftLeg;
 	protected ImageWidget m_wDamageRegionRightLeg;
 	protected ref array<ref COA_SpectatorDamageReportEntry> m_aDamageReportEntries = {};
-	
+
+	// Respawn / wave ETA panel (top centre) for players who died in a slot - see UpdateRespawnStatus
+	protected static const int RESPAWN_STATUS_HIDDEN = 0;
+	protected static const int RESPAWN_STATUS_WAITING = 1;	// timer running
+	protected static const int RESPAWN_STATUS_READY = 2;	// timer done, waiting on a spawn point
+	protected static const int RESPAWN_STATUS_NONE = 3;		// respawns off / used up
+	protected Widget m_wRespawnStatus;
+	protected TextWidget m_wRespawnStatusTitle;
+	protected RichTextWidget m_wRespawnStatusDetail;
+	protected ImageWidget m_wRespawnStatusPill;
+	protected string m_sRespawnStatusTitle;
+	protected string m_sRespawnStatusDetail;
+	protected int m_iRespawnStatusState = -1;
+
+	// Follow my squad by default - see TryAutoFollowSquad / UpdateSquadFollow
+	protected static const float SQUAD_FOLLOW_SWITCH_DELAY = 4;	// seconds to stay on a followed teammate's death before moving on
+	protected static const int AUTO_FOLLOW_MAX_TRIES = 3;			// teammates may still be streaming in right after death
+	protected static RplId s_AutoFollowSpectatorId;					// spectator entity the auto-follow last ran for (one per death)
+	protected static bool s_bAutoFollowRan;
+	protected IEntity m_SquadFollowTarget;		// teammate picked by the squad follow; following stops counting once the player picks someone else
+	protected float m_fSquadFollowDeadTime;
+	protected int m_iAutoFollowTries;
+
 	//=================================================================================================
 	// MENU LIFECYCLE METHODS
 	//=================================================================================================
@@ -132,6 +196,8 @@ class COA_SpectatorMenu: ChimeraMenuBase
 	override void OnMenuOpen()
 	{
 		super.OnMenuOpen();
+
+		COA_NewPlayerHints.Show(COA_NewPlayerHints.SPECTATOR, 6000);
 
 		// Reset the death low-pass audio filter (CharacterLifeState FMOD variable).
 		// SCR_NoiseFilterEffect sets this to DEAD on death and relies on SCR_DeployMenuBase.SGetOnMenuOpen()
@@ -192,8 +258,16 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		Widget entityInfoDisplay = m_wRoot.FindAnyWidget("EntityInfoDisplay");
 		m_EntityInfoDisplay = COA_EntityInfoDisplay.Cast(entityInfoDisplay.FindHandler(COA_EntityInfoDisplay));
 		InitCameraModeButtons();
+		InitRadioListen();
+		SetupKeyHints();
+		m_wKillFeedList = VerticalLayoutWidget.Cast(m_wRoot.FindAnyWidget("KillFeedList"));
 		InitDamageReportWidgets();
-		
+		InitRespawnStatus();
+
+		// Follow my squad by default, once the death has settled (camera set up, teammates streamed in)
+		m_iAutoFollowTries = 0;
+		GetGame().GetCallqueue().CallLater(TryAutoFollowSquad, 1000);
+
 		// Initialize VON (Voice Over Network)
 		if (!CVON_VONGameModeComponent.GetInstance())
 		{
@@ -226,6 +300,11 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		SCR_NotificationsComponent notifComp = SCR_NotificationsComponent.GetInstance();
 		if (notifComp)
 			notifComp.GetOnNotification().Insert(OnKillfeedNotification);
+
+		// Hover feedback on buttons without their own (COA_UIPolish). Not on the in-world player icons:
+		// their buttons are invisible hit areas, where a hover highlight shows as a grey box.
+		array<string> noHoverContainers = {"IconsFrame"};
+		m_UIPolish = new COA_MenuPolish(GetRootWidget(), false, noHoverContainers);
 	}
 	
 	void DismissSlottingWarning()
@@ -253,6 +332,11 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		inputManager.AddActionListener("COA_SpecNVG", EActionTrigger.DOWN, ToggleNVGs);
 		inputManager.AddActionListener("COA_SpecToggleCamMode", EActionTrigger.DOWN, ToggleCameraMode);
 		inputManager.AddActionListener("COA_SpecKillTeleport", EActionTrigger.DOWN, Action_TeleportToKill);
+		inputManager.AddActionListener("COA_SpecFollowSquad", EActionTrigger.DOWN, Action_FollowSquad);
+		inputManager.AddActionListener("COA_SpecRespawnMenu", EActionTrigger.DOWN, Action_ChooseSpawn);
+		inputManager.AddActionListener("COA_SpecNextPlayer", EActionTrigger.DOWN, Action_NextPlayer);
+		inputManager.AddActionListener("COA_SpecPrevPlayer", EActionTrigger.DOWN, Action_PrevPlayer);
+		inputManager.AddActionListener("COA_SpecToggleNames", EActionTrigger.DOWN, Action_ToggleNames);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -263,6 +347,7 @@ class COA_SpectatorMenu: ChimeraMenuBase
 			return;
 
 		m_wDamageReportSubject = TextWidget.Cast(m_wRoot.FindAnyWidget("DamageReportSubject"));
+		m_wDamageReportSummary = TextWidget.Cast(m_wRoot.FindAnyWidget("DamageReportSummary"));
 		m_wDamageReportFatalRegion = TextWidget.Cast(m_wRoot.FindAnyWidget("DamageReportFatalRegion"));
 		m_wDamageReportLog = RichTextWidget.Cast(m_wRoot.FindAnyWidget("DamageReportLog"));
 		m_wDamageReportBodyOutline = ImageWidget.Cast(m_wRoot.FindAnyWidget("DamageReportBodyOutline"));
@@ -337,7 +422,8 @@ class COA_SpectatorMenu: ChimeraMenuBase
 
 		string fatalRegion = COA_SpectatorDamageReportStore.GetFatalBodyRegion(playerId);
 		SetDamageReportFatalRegion(fatalRegion);
-		SetDamageRegionColors(fatalRegion);
+		SetDamageRegionColors(fatalRegion, playerId);
+		UpdateDamageReportSummary(playerId);
 
 		if (!m_wDamageReportLog)
 			return;
@@ -348,34 +434,38 @@ class COA_SpectatorMenu: ChimeraMenuBase
 			return;
 		}
 
+		// One readable line per hit, colour-coded: TAKEN (red) / DEALT (green), damage in bold,
+		// then where, how and who; KILL flagged at the end
 		string reportText;
-		int startIndex = Math.Max(0, m_aDamageReportEntries.Count() - 18);
+		int startIndex = Math.Max(0, m_aDamageReportEntries.Count() - 14);
 		for (int i = startIndex; i < m_aDamageReportEntries.Count(); i++)
 		{
 			COA_SpectatorDamageReportEntry entry = m_aDamageReportEntries[i];
-			string sourceLabel;
-			string otherName;
+			bool taken = entry.m_iVictimPlayerId == playerId;
 
-			if (entry.m_iVictimPlayerId == playerId)
+			string direction = "<color rgba='108,200,128,255'><b>DEALT</b></color>";
+			string otherName = "to <b>" + entry.m_sVictimName + "</b>";
+			if (taken)
 			{
-				sourceLabel = "from";
-				otherName = entry.m_sAttackerName;
-			}
-			else
-			{
-				sourceLabel = "to";
-				otherName = entry.m_sVictimName;
+				direction = "<color rgba='240,96,96,255'><b>TAKEN</b></color>";
+				otherName = "from <b>" + entry.m_sAttackerName + "</b>";
 			}
 
-			string fatalText;
-			if (entry.m_bFatal)
-				fatalText = " KILL";
-
-			string rangeText = "?m";
+			string rangeText = "?";
 			if (entry.m_fRangeMeters >= 0)
-				rangeText = string.Format("%1m", Math.Round(entry.m_fRangeMeters));
+				rangeText = Math.Round(entry.m_fRangeMeters).ToString();
 
-			string line = string.Format("[%1] %2 (%3) | %4 dmg | %5 %6 | %7 | %8%9", FormatDamageReportTime(entry.m_iWorldTime), entry.m_sDamageType, rangeText, Math.Round(entry.m_fDamageValue), sourceLabel, otherName, entry.m_sBodyRegion, entry.m_sHitZone, fatalText);
+			string where = entry.m_sBodyRegion;
+			if (!entry.m_sHitZone.IsEmpty() && entry.m_sHitZone != entry.m_sBodyRegion)
+				where = where + " (" + entry.m_sHitZone + ")";
+
+			string line = string.Format("<color rgba='140,150,171,255'>%1</color>   %2   <b>%3</b> dmg   %4   <color rgba='169,180,204,255'>%5 · %6m</color>   %7",
+				FormatDamageReportTime(entry.m_iWorldTime), direction, Math.Round(entry.m_fDamageValue), where,
+				entry.m_sDamageType, rangeText, otherName);
+
+			if (entry.m_bFatal)
+				line = line + "   <color rgba='240,96,96,255'><b>KILL</b></color>";
+
 			if (reportText.IsEmpty())
 				reportText = line;
 			else
@@ -383,6 +473,32 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		}
 
 		m_wDamageReportLog.SetText(reportText);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! "3 hits taken · 120 dmg · 2 kills" for the header
+	protected void UpdateDamageReportSummary(int playerId)
+	{
+		if (!m_wDamageReportSummary)
+			return;
+
+		int hitsTaken, kills;
+		float damageTaken;
+		foreach (COA_SpectatorDamageReportEntry entry : m_aDamageReportEntries)
+		{
+			if (entry.m_iVictimPlayerId == playerId)
+			{
+				hitsTaken++;
+				damageTaken += entry.m_fDamageValue;
+			}
+			else if (entry.m_bFatal)
+			{
+				kills++;
+			}
+		}
+
+		string summary = string.Format("%1 hits taken  ·  %2 dmg  ·  %3 kills", hitsTaken, Math.Round(damageTaken), kills);
+		m_wDamageReportSummary.SetText(summary);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -441,9 +557,17 @@ class COA_SpectatorMenu: ChimeraMenuBase
 			return;
 
 		if (fatalRegion.IsEmpty())
-			m_wDamageReportFatalRegion.SetText("Fatal Location: No fatal damage recorded");
+		{
+			m_wDamageReportFatalRegion.SetText("No fatal damage recorded");
+			m_wDamageReportFatalRegion.SetColor(Color.FromSRGBA(169, 180, 204, 255));
+		}
 		else
-			m_wDamageReportFatalRegion.SetText("Fatal Location: " + fatalRegion);
+		{
+			string regionLabel = fatalRegion;
+			regionLabel.ToUpper(); // in place - returns the length, not the string
+			m_wDamageReportFatalRegion.SetText("FATAL  ·  " + regionLabel);
+			m_wDamageReportFatalRegion.SetColor(Color.FromSRGBA(240, 96, 96, 255));
+		}
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -459,42 +583,71 @@ class COA_SpectatorMenu: ChimeraMenuBase
 	}
 
 	//------------------------------------------------------------------------------------------------
-	protected void SetDamageRegionColors(string fatalRegion)
+	//! Hit map: every body region the player took damage in is shaded amber, stronger the more damage
+	//! it took (relative to the worst-hit region); the fatal region is drawn red on top.
+	protected void SetDamageRegionColors(string fatalRegion, int playerId)
 	{
 		ResetDamageRegionColors();
+
+		// Damage per region overlay: head, torso, left arm, right arm, left leg, right leg
+		array<float> damage = {0, 0, 0, 0, 0, 0};
+		foreach (COA_SpectatorDamageReportEntry entry : m_aDamageReportEntries)
+		{
+			if (entry.m_iVictimPlayerId != playerId)
+				continue;
+
+			AddRegionDamage(damage, entry.m_sBodyRegion, entry.m_fDamageValue);
+		}
+
+		float maxDamage;
+		foreach (float regionDamage : damage)
+		{
+			maxDamage = Math.Max(maxDamage, regionDamage);
+		}
+
+		array<ImageWidget> overlays = {m_wDamageRegionHead, m_wDamageRegionTorso, m_wDamageRegionLeftArm,
+			m_wDamageRegionRightArm, m_wDamageRegionLeftLeg, m_wDamageRegionRightLeg};
+
+		if (maxDamage > 0)
+		{
+			foreach (int i, ImageWidget overlay : overlays)
+			{
+				if (damage[i] <= 0)
+					continue;
+
+				// 30% for a graze up to 80% for the worst-hit region
+				int alpha = Math.Round(255 * (0.3 + 0.5 * damage[i] / maxDamage));
+				SetDamageRegionColor(overlay, Color.FromSRGBA(232, 150, 48, alpha));
+			}
+		}
 
 		if (fatalRegion.IsEmpty())
 			return;
 
-		Color activeColor = Color.FromRGBA(205, 24, 24, 145);
-		switch (fatalRegion)
+		array<float> fatal = {0, 0, 0, 0, 0, 0};
+		AddRegionDamage(fatal, fatalRegion, 1);
+		foreach (int i, ImageWidget overlay : overlays)
 		{
-			case "Head":
-				SetDamageRegionColor(m_wDamageRegionHead, activeColor);
-				break;
-			case "Torso":
-				SetDamageRegionColor(m_wDamageRegionTorso, activeColor);
-				break;
-			case "Left Arm":
-				SetDamageRegionColor(m_wDamageRegionLeftArm, activeColor);
-				break;
-			case "Right Arm":
-				SetDamageRegionColor(m_wDamageRegionRightArm, activeColor);
-				break;
-			case "Left Leg":
-				SetDamageRegionColor(m_wDamageRegionLeftLeg, activeColor);
-				break;
-			case "Right Leg":
-				SetDamageRegionColor(m_wDamageRegionRightLeg, activeColor);
-				break;
-			case "Arm":
-				SetDamageRegionColor(m_wDamageRegionLeftArm, activeColor);
-				SetDamageRegionColor(m_wDamageRegionRightArm, activeColor);
-				break;
-			case "Leg":
-				SetDamageRegionColor(m_wDamageRegionLeftLeg, activeColor);
-				SetDamageRegionColor(m_wDamageRegionRightLeg, activeColor);
-				break;
+			if (fatal[i] > 0)
+				SetDamageRegionColor(overlay, Color.FromSRGBA(220, 40, 40, 220));
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Body region names from COA_SpectatorDamageReportStore -> overlay index (see SetDamageRegionColors);
+	//! "Arm"/"Leg" without a side mark both overlays
+	protected void AddRegionDamage(notnull array<float> damage, string region, float value)
+	{
+		switch (region)
+		{
+			case "Head": { damage[0] = damage[0] + value; break; }
+			case "Torso": { damage[1] = damage[1] + value; break; }
+			case "Left Arm": { damage[2] = damage[2] + value; break; }
+			case "Right Arm": { damage[3] = damage[3] + value; break; }
+			case "Left Leg": { damage[4] = damage[4] + value; break; }
+			case "Right Leg": { damage[5] = damage[5] + value; break; }
+			case "Arm": { damage[2] = damage[2] + value; damage[3] = damage[3] + value; break; }
+			case "Leg": { damage[4] = damage[4] + value; damage[5] = damage[5] + value; break; }
 		}
 	}
 
@@ -565,9 +718,9 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		if (!m_wCameraModeButtons)
 			return;
 
-		m_wHelmetCamBG = ImageWidget.Cast(m_wRoot.FindAnyWidget("HelmetCamBG"));
-		m_wEyeCamBG = ImageWidget.Cast(m_wRoot.FindAnyWidget("EyeCamBG"));
-		m_wOrbitCamBG = ImageWidget.Cast(m_wRoot.FindAnyWidget("OrbitCamBG"));
+		m_wHelmetCamBG = m_wRoot.FindAnyWidget("HelmetCamBG");
+		m_wEyeCamBG = m_wRoot.FindAnyWidget("EyeCamBG");
+		m_wOrbitCamBG = m_wRoot.FindAnyWidget("OrbitCamBG");
 
 		SCR_ButtonTextComponent.Cast(ButtonWidget.Cast(m_wRoot.FindAnyWidget("HelmetCamSelectButton")).FindHandler(SCR_ButtonTextComponent)).m_OnClicked.Insert(SelectCameraModeHelmet);
 		SCR_ButtonTextComponent.Cast(ButtonWidget.Cast(m_wRoot.FindAnyWidget("EyeCamSelectButton")).FindHandler(SCR_ButtonTextComponent)).m_OnClicked.Insert(SelectCameraModeEye);
@@ -611,18 +764,119 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		if (player.m_pFactionComponent && player.m_pFactionComponent.GetAffiliatedFaction())
 			active = player.m_pFactionComponent.GetAffiliatedFaction().GetFactionColor();
 
-		Color inactive = Color.FromRGBA(37, 37, 37, 153);
+		// Segmented control: the active segment is filled with the faction colour, the others clear
+		Color inactive = Color.FromSRGBA(28, 31, 40, 0);
+		Color activeText = Color.FromSRGBA(239, 242, 247, 255);
+		Color inactiveText = Color.FromSRGBA(169, 180, 204, 255);
 
-		m_wHelmetCamBG.SetColor(inactive);
-		m_wEyeCamBG.SetColor(inactive);
-		m_wOrbitCamBG.SetColor(inactive);
-
-		switch (m_iCamCycle)
+		array<Widget> backgrounds = {m_wHelmetCamBG, m_wEyeCamBG, m_wOrbitCamBG};
+		array<string> labels = {"HelmetCamText", "EyeCamText", "OrbitCamText"};
+		foreach (int i, Widget background : backgrounds)
 		{
-			case 0: m_wHelmetCamBG.SetColor(active); break;
-			case 1: m_wEyeCamBG.SetColor(active); break;
-			case 2: m_wOrbitCamBG.SetColor(active); break;
+			bool isActive = i == m_iCamCycle;
+			if (isActive)
+				background.SetColor(active);
+			else
+				background.SetColor(inactive);
+
+			Widget label = m_wRoot.FindAnyWidget(labels[i]);
+			if (label && isActive)
+				label.SetColor(activeText);
+			else if (label)
+				label.SetColor(inactiveText);
 		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! "Listen to their radio" on the follow card: hear what the followed player's radios receive (CVON radio
+	//! listening - the server checks a spectator may, see COA_CVON_VONGameModeComponent)
+	protected void InitRadioListen()
+	{
+		m_wRadioListenRow = m_wRoot.FindAnyWidget("RadioListenRow");
+		m_wRadioListenCheck = m_wRoot.FindAnyWidget("RadioListenCheck");
+		Widget button = m_wRoot.FindAnyWidget("RadioListenButton");
+		if (button)
+			m_RadioListenButton = SCR_ButtonTextComponent.Cast(button.FindHandler(SCR_ButtonTextComponent));
+
+		if (m_RadioListenButton)
+			m_RadioListenButton.m_OnClicked.Insert(OnRadioListenClicked);
+
+		SetRadioListenChecked(false);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void OnRadioListenClicked()
+	{
+		SetRadioListenChecked(!m_bListenToRadio);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void SetRadioListenChecked(bool listen)
+	{
+		m_bListenToRadio = listen;
+		if (m_wRadioListenCheck)
+			m_wRadioListenCheck.SetVisible(listen);
+
+		if (m_RadioListenButton && m_RadioListenButton.IsToggled() != listen)
+			m_RadioListenButton.SetToggled(listen, false, false);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Every frame: the box shows only while following a living player; following someone else (or nobody)
+	//! unticks it; CVON listens to whoever is ticked
+	protected void UpdateRadioListening()
+	{
+		// A CVON build without radio listening: no checkbox
+#ifndef CVON_RADIO_LISTEN
+		if (m_wRadioListenRow)
+			m_wRadioListenRow.SetVisible(false);
+#endif
+#ifdef CVON_RADIO_LISTEN
+		// Without CVON on the mission there are no radios to listen to
+		if (!CVON_VONGameModeComponent.GetInstance())
+		{
+			if (m_wRadioListenRow)
+				m_wRadioListenRow.SetVisible(false);
+			return;
+		}
+
+		int followedId;
+		if (m_eSpecEntity && !COA_EntityHelper.IsSpectator(m_eSpecEntity))
+			followedId = GetGame().GetPlayerManager().GetPlayerIdFromControlledEntity(m_eSpecEntity);
+
+		if (followedId != m_iRadioListenFollowed)
+		{
+			m_iRadioListenFollowed = followedId;
+			SetRadioListenChecked(false);
+		}
+
+		if (m_wRadioListenRow)
+			m_wRadioListenRow.SetVisible(followedId != 0);
+
+		int target;
+		if (m_bListenToRadio)
+			target = followedId;
+
+		SCR_PlayerController playerController = SCR_PlayerController.Cast(GetGame().GetPlayerController());
+		if (playerController && playerController.GetRadioListenTarget() != target)
+			playerController.SetRadioListenTarget(target);
+#endif
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Leaving the spectator (respawning, the menu closing) stops listening
+	protected void StopRadioListening()
+	{
+		SetRadioListenChecked(false);
+		m_iRadioListenFollowed = 0;
+#ifdef CVON_RADIO_LISTEN
+		if (!CVON_VONGameModeComponent.GetInstance())
+			return;
+
+		SCR_PlayerController playerController = SCR_PlayerController.Cast(GetGame().GetPlayerController());
+		if (playerController)
+			playerController.SetRadioListenTarget(0);
+#endif
 	}
 
 	/**
@@ -680,7 +934,8 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		m_wSlotSelector = m_wRoot.FindAnyWidget("SlotSelector");
 		m_wFrameChannels = FrameWidget.Cast(m_wRoot.FindAnyWidget("VONSlots"));
 		m_wFrameGameInfo = FrameWidget.Cast(m_wRoot.FindAnyWidget("GameInfo"));
-		
+		SetupPopOutDrawers();
+
 		// Register faction button click handlers
 		SCR_ButtonTextComponent.Cast(ButtonWidget.Cast(m_wBluforButton).FindHandler(SCR_ButtonTextComponent)).m_OnClicked.Insert(SelectFactionBlufor);
 		SCR_ButtonTextComponent.Cast(ButtonWidget.Cast(m_wOpforButton).FindHandler(SCR_ButtonTextComponent)).m_OnClicked.Insert(SelectFactionOpfor);
@@ -779,6 +1034,9 @@ class COA_SpectatorMenu: ChimeraMenuBase
 	/**
 	 * Updates the compass UI based on camera orientation
 	 */
+	// Width in pixels of one full 360-degree compass tile (see UpdateCompass)
+	protected const float COMPASS_TILE_WIDTH = 1880;
+
 	void UpdateCompass()
 	{
 		// Get camera yaw angle (double negation cancels — equivalent to raw [0] value)
@@ -789,13 +1047,16 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		if (yaw < 0)
 			yaw += 360;
 		
-		FrameWidget compassMoveable = FrameWidget.Cast(m_wRoot.FindAnyWidget("CompassFrameMoveable"));
+		FrameWidget compassMoveable = FrameWidget.Cast(GetCachedWidget("CompassFrameMoveable"));
 		if (!compassMoveable)
 			return;
 		
 		// Only shift horizontally — vertical offsets are pinned to the exact layout values
 		// so the bar cannot shift up/down regardless of yaw.
-		float scroll = 1880 * (yaw / 360);
+		// COMPASS_TILE_WIDTH must equal the width of each of the three Compass/Compass0/Compass1
+		// tiles in SpectatorHUD.layout, which must sit edge to edge exactly one tile apart - otherwise
+		// a seam shows up at certain headings and the strip jumps when wrapping past north.
+		float scroll = COMPASS_TILE_WIDTH * (yaw / 360);
 		FrameSlot.SetOffsets(compassMoveable, -1090 - scroll, -67.785, -2750 + scroll, -990.214);
 	}
 	
@@ -806,13 +1067,18 @@ class COA_SpectatorMenu: ChimeraMenuBase
 	float m_fUpdateBuffer = 0;
 	override void OnMenuUpdate(float tDelta)
 	{
+		if (m_UIPolish)
+			m_UIPolish.Update(tDelta);
+
 		super.OnMenuUpdate(tDelta);
+		UpdateRadioListening();
 
 		// Update compass
 		UpdateCompass();
 		
-		// Ensure map context is active when map is open
-		if (m_MapEntity)
+		// Ensure map context is active when map is open. Only then: while the map is closed its tool
+		// hotkeys (N pencil, K compass, O watch...) must not fire - the drawing tool crashes on them
+		if (m_MapEntity && m_MapEntity.IsOpen())
 			GetGame().GetInputManager().ActivateContext("MapContext");
 		
 		// Update VON channels if needed and handle radio frequency updates
@@ -825,33 +1091,23 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		// Handle spectator camera
 		UpdateSpectatorCamera(tDelta);
 
-		// When CVON is disabled, keep the spectator entity's world position in sync with the
-		// camera every frame so vanilla VON proximity checks (server-side) route alive players'
-		// direct speech to the spectator. The camera is a local-only entity with no RplComponent,
-		// so we cannot parent the spectator character to it — we must replicate position explicitly.
-		// BaseGameEntity.Teleport updates the physics body and flushes a position update through
-		// the character replication path, matching the pattern used by PS_PlayableControllerComponent.
-		if (!CVON_VONGameModeComponent.GetInstance())
+		// Kill feed ages / expiry (once a second)
+		m_fKillFeedRefresh += tDelta;
+		if (m_fKillFeedRefresh >= 1)
 		{
-			IEntity specEntity = SCR_PlayerController.GetLocalMainEntity();
-			if (specEntity && COA_EntityHelper.IsSpectator(specEntity))
-			{
-				CameraBase camera = GetGame().GetCameraManager().CurrentCamera();
-				if (camera)
-				{
-					// Preserve entity orientation; only update world-space position
-					vector mat[4];
-					specEntity.GetWorldTransform(mat);
-					mat[3] = camera.GetOrigin();
-
-					BaseGameEntity bgEntity = BaseGameEntity.Cast(specEntity);
-					if (bgEntity)
-						bgEntity.Teleport(mat);
-					else
-						specEntity.SetWorldTransform(mat);
-				}
-			}
+			UpdateKillFeed(m_fKillFeedRefresh);
+			m_fKillFeedRefresh = 0;
 		}
+
+		// When CVON is disabled, keep the spectator entity parked far away from the playing area so
+		// neither its direct speech nor the proximity playback of its radio speech reaches alive players.
+		// No-op once parked; re-parks if anything moves the entity.
+		if (!CVON_VONGameModeComponent.GetInstance())
+			COA_EntityHelper.ParkLocalSpectatorForVoN();
+
+		// Respawn / wave ETA, and moving on when a followed teammate dies
+		UpdateRespawnStatus();
+		UpdateSquadFollow(tDelta);
 
 		// Update follow-mode HUD overlay
 		m_EntityInfoDisplay.UpdateEntityInfoDisplay(m_eSpecEntity);
@@ -875,9 +1131,11 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		if (m_ChatPanel)
 			m_ChatPanel.OnUpdateChat(tDelta);
 		
-		// Set kill feed type to dead local
-		SCR_NotificationSenderComponent sender = SCR_NotificationSenderComponent.Cast(GetGame().GetGameMode().FindComponent(SCR_NotificationSenderComponent));
-		sender.SetKillFeedTypeDeadLocal();
+		// Set kill feed type to dead local (re-applied each frame: it depends on whether the editor is open)
+		if (!m_KillFeedSender)
+			m_KillFeedSender = SCR_NotificationSenderComponent.Cast(GetGame().GetGameMode().FindComponent(SCR_NotificationSenderComponent));
+		if (m_KillFeedSender)
+			m_KillFeedSender.SetKillFeedTypeDeadLocal();
 		
 		UpdateTimer();
 		
@@ -997,6 +1255,53 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		}
 	}
 	
+	/**
+	 * Switch the followed entity. The camera's on-rails link is only set up when nothing is
+	 * attached yet, so it has to be released before attaching to someone else - otherwise the
+	 * camera keeps following the previous player (the slots list bug: only the first pick worked
+	 * until the camera was moved by hand). null just stops following.
+	 */
+	protected void FollowEntity(IEntity entity)
+	{
+		UnregisterFrameEvent();
+		m_eSpecEntity = entity;
+		if (m_eSpecEntity)
+		{
+			RegisterFrameEvent();
+
+			// RegisterFrameEvent only knows orbit vs first person; re-apply the chosen mode so
+			// helmet / eye / orbit carries over to the new player (also refreshes the selector)
+			SetCameraMode(m_iCamCycle);
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Entity the camera is following, null in free camera (the spectator map highlights it)
+	IEntity GetSpecEntity()
+	{
+		return m_eSpecEntity;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Spectator map pin clicked: close the map and follow that player
+	void FollowFromMap(IEntity entity)
+	{
+		if (!entity)
+			return;
+
+		CloseMap();
+		FollowEntity(entity);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Spectator map pin of a body clicked: close the map and fly the free camera there
+	void MoveCameraFromMap(vector position)
+	{
+		CloseMap();
+		FollowEntity(null);
+		MoveCamera(position);
+	}
+
 	/**
 	 * Registers the frame event for smooth spectator camera tracking
 	 */
@@ -1125,21 +1430,13 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		// CLEAR ICONS THAT DONT EXIST
 		//------------------------------------------------------------------------------------------------
 		
-		array<int> indexesToDelete = {};
-		
-		foreach (RplId rplId : m_aEntityIcons)
+		// Walk from the end so RemoveOrdered doesn't shift the indices still to be checked
+		for (int index = m_aEntityIcons.Count() - 1; index >= 0; index--)
 		{
-			if(!rplId || !rplId.IsValid() || !comparisonRplIds.Contains(rplId))
-			{
-				int index = m_aEntityIcons.Find(rplId);
-				
-				if(index != -1)
-					indexesToDelete.Insert(index);
-			}
-		};
-		
-		foreach (int index : indexesToDelete)
-		{
+			RplId rplId = m_aEntityIcons[index];
+			if (rplId.IsValid() && comparisonRplIds.Contains(rplId))
+				continue;
+
 			m_aEntityIcons.RemoveOrdered(index);
 			delete m_aSpectatorWidgets.Get(index);
 			m_aSpectatorWidgets.RemoveOrdered(index);
@@ -1357,96 +1654,122 @@ class COA_SpectatorMenu: ChimeraMenuBase
 	 * Update UI panel visibility based on cursor position
 	 * @param tDelta - Time since last frame
 	 */
+	// Widgets looked up by name from OnMenuUpdate, cached because FindAnyWidget searches the whole tree
+	protected ref map<string, Widget> m_mCachedWidgets = new map<string, Widget>();
+	protected Widget m_wCachedWidgetsRoot;
+	protected SCR_NotificationSenderComponent m_KillFeedSender;
+
+	//------------------------------------------------------------------------------------------------
+	//! FindAnyWidget with a per-menu cache. OnMenuUpdate looks the same widgets up every frame, and
+	//! each FindAnyWidget call is a recursive search of the whole menu layout. The cache resets if
+	//! m_wRoot is replaced.
+	protected Widget GetCachedWidget(string name)
+	{
+		if (m_wCachedWidgetsRoot != m_wRoot)
+		{
+			m_mCachedWidgets.Clear();
+			m_wCachedWidgetsRoot = m_wRoot;
+		}
+
+		Widget widget = m_mCachedWidgets.Get(name);
+		if (widget)
+			return widget;
+
+		widget = m_wRoot.FindAnyWidget(name);
+		if (widget)
+			m_mCachedWidgets.Set(name, widget);
+
+		return widget;
+	}
+
+	/**
+	 * Slots (left), game info (far left) and VON channels (right) pop out while the cursor is over
+	 * them - eased slide with hover hysteresis, shared with the briefing and AAR drawers
+	 */
+	protected void SetupPopOutDrawers()
+	{
+		if (m_wFrameSlots)
+		{
+			m_SlotsDrawer = new COA_HoverDrawer(m_wFrameSlots, SLOTS_DRAWER_CLOSED_X, SLOTS_DRAWER_OPEN_X);
+			m_SlotsDrawer.m_OnOpenChanged.Insert(OnSlotsDrawerChanged);
+		}
+
+		if (m_wFrameChannels)
+		{
+			m_ChannelsDrawer = new COA_HoverDrawer(m_wFrameChannels, CHANNELS_DRAWER_CLOSED_X, CHANNELS_DRAWER_OPEN_X);
+			m_ChannelsDrawer.m_OnOpenChanged.Insert(OnChannelsDrawerChanged);
+		}
+
+		if (m_wFrameGameInfo)
+		{
+			m_GameInfoDrawer = new COA_HoverDrawer(m_wFrameGameInfo, GAMEINFO_DRAWER_CLOSED_X, GAMEINFO_DRAWER_OPEN_X);
+			m_GameInfoDrawer.m_OnOpenChanged.Insert(OnGameInfoDrawerChanged);
+		}
+
+		// Tabs start shown; their fades are driven by opacity from here on
+		array<string> tabWidgets = {"SliderBGL", "ArrowL", "SliderBGR", "ArrowR", "SliderBGLL", "ArrowLL"};
+		foreach (string tabWidget : tabWidgets)
+		{
+			Widget tab = m_wRoot.FindAnyWidget(tabWidget);
+			if (!tab)
+				continue;
+
+			tab.SetVisible(true);
+			tab.SetOpacity(1);
+		}
+	}
+
 	protected void UpdateUIPanelVisibility(float tDelta)
 	{
-		// Get cursor position
-		int x, y;
-		WidgetManager.GetMousePos(x, y);
-		y = GetGame().GetWorkspace().DPIUnscale(y);
-		
-		// Get screen size
-		float sX, sY;
-		m_wRoot.GetScreenSize(sX, sY);
-		
-		// Update slots panel visibility
-		float leftSlotX = FrameSlot.GetPosX(m_wFrameSlots);
-		float leftSlotY = FrameSlot.GetPosY(m_wFrameSlots);
-		
-		if (x <= leftSlotX + 220 && y >= leftSlotY && y <= leftSlotY + 450)
+		if (m_SlotsDrawer)
+			m_SlotsDrawer.Update(tDelta);
+
+		if (m_ChannelsDrawer)
+			m_ChannelsDrawer.Update(tDelta);
+
+		if (m_GameInfoDrawer)
+			m_GameInfoDrawer.Update(tDelta);
+
+		if (m_HintDrawer)
+			m_HintDrawer.Update(tDelta);
+	}
+
+	protected void OnSlotsDrawerChanged(bool open)
+	{
+		FadeDrawerTab("SliderBGL", "ArrowL", open);
+	}
+
+	protected void OnChannelsDrawerChanged(bool open)
+	{
+		FadeDrawerTab("SliderBGR", "ArrowR", open);
+	}
+
+	protected void OnGameInfoDrawerChanged(bool open)
+	{
+		FadeDrawerTab("SliderBGLL", "ArrowLL", open);
+	}
+
+	/**
+	 * Fade a pop-out's edge tab out while it is open and back in when it closes
+	 */
+	protected void FadeDrawerTab(string sliderName, string arrowName, bool open)
+	{
+		float target = 1;
+		if (open)
+			target = 0;
+
+		array<string> names = {sliderName, arrowName};
+		foreach (string widgetName : names)
 		{
-			// Expand slots panel when cursor is over it
-			leftSlotX += tDelta * 2400.0;
-			if (leftSlotX > 0)
-				leftSlotX = 0;
-			
-			FrameSlot.SetPosX(m_wFrameSlots, leftSlotX);
-			m_wRoot.FindAnyWidget("SliderBGL").SetVisible(false);
-			m_wRoot.FindAnyWidget("ArrowL").SetVisible(false);
-		}
-		else
-		{
-			// Collapse slots panel when cursor moves away
-			leftSlotX -= tDelta * 2400.0;
-			if (leftSlotX < -200)
-				leftSlotX = -200;
-			
-			FrameSlot.SetPosX(m_wFrameSlots, leftSlotX);
-			m_wRoot.FindAnyWidget("SliderBGL").SetVisible(true);
-			m_wRoot.FindAnyWidget("ArrowL").SetVisible(true);
-		}
-		
-		// Update VON channels panel visibility
-		float leftVONX = FrameSlot.GetPosX(m_wFrameChannels);
-		float leftVONY = FrameSlot.GetPosY(m_wFrameChannels);
-		
-		if (x >= leftVONX -20 + sX && y >= leftVONY && y <= leftVONY + 450)
-		{
-			// Expand VON panel when cursor is over it
-			leftVONX -= tDelta * 2400.0;
-			if (leftVONX < -220)
-				leftVONX = -220;
-			
-			FrameSlot.SetPosX(m_wFrameChannels, leftVONX);
-			m_wRoot.FindAnyWidget("SliderBGR").SetVisible(false);
-			m_wRoot.FindAnyWidget("ArrowR").SetVisible(false);
-		}
-		else
-		{
-			// Collapse VON panel when cursor moves away
-			leftVONX += tDelta * 2400.0;
-			if (leftVONX > -20)
-				leftVONX = -20;
-			
-			FrameSlot.SetPosX(m_wFrameChannels, leftVONX);
-			m_wRoot.FindAnyWidget("SliderBGR").SetVisible(true);
-			m_wRoot.FindAnyWidget("ArrowR").SetVisible(true);
-		}
-		
-		// Update VON channels panel visibility
-		float leftGameInfoX = FrameSlot.GetPosX(m_wFrameGameInfo);
-		float leftGameInfoY = FrameSlot.GetPosY(m_wFrameGameInfo);
-		
-		if (x <= leftGameInfoX + 170 && y >= leftGameInfoY && y <= leftGameInfoY + 200)
-		{
-			// Expand slots panel when cursor is over it
-			leftGameInfoX += tDelta * 2400.0;
-			if (leftGameInfoX > 0)
-				leftGameInfoX = 0;
-			
-			FrameSlot.SetPosX(m_wFrameGameInfo, leftGameInfoX);
-			m_wRoot.FindAnyWidget("SliderBGLL").SetVisible(false);
-			m_wRoot.FindAnyWidget("ArrowLL").SetVisible(false);
-		}
-		else
-		{
-			// Collapse slots panel when cursor moves away
-			leftGameInfoX -= tDelta * 2400.0;
-			if (leftGameInfoX < -150)
-				leftGameInfoX = -150;
-			
-			FrameSlot.SetPosX(m_wFrameGameInfo, leftGameInfoX);
-			m_wRoot.FindAnyWidget("SliderBGLL").SetVisible(true);
-			m_wRoot.FindAnyWidget("ArrowLL").SetVisible(true);
+			Widget tab = GetCachedWidget(widgetName);
+			if (!tab)
+				continue;
+
+			WidgetAnimationOpacity fade = AnimateWidget.Opacity(tab, target, DRAWER_TAB_FADE_SPEED);
+			if (fade)
+				fade.SetCurve(EAnimationCurve.EASE_OUT_CUBIC);
+			else
+				tab.SetOpacity(target);
 		}
 	}
 	
@@ -2289,37 +2612,44 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		if (buttonWidget)
 			buttonWidget.SetVisible(true);
 		
-		// Determine faction icon
+		// Determine faction icon (resolved once per faction - it cannot change mid-mission)
 		ResourceName iconPath;
-		
-		// Try to get icon from gearscript first
-		ResourceName gearScriptResource = COA_Gamemode.GetInstance().GetGearScriptResource(factionKey);
-		if (!gearScriptResource.IsEmpty())
+		if (!m_mFactionIconCache.Find(factionKey, iconPath))
 		{
-			COA_GearScriptConfig gearConfig = COA_GearScriptConfig.Cast(
-				BaseContainerTools.CreateInstanceFromContainer(
-					BaseContainerTools.LoadContainer(gearScriptResource).GetResource().ToBaseContainer()
-				)
-			);
-			
-			if (gearConfig && !gearConfig.m_FactionIcon.IsEmpty())
+			// Try to get icon from gearscript first
+			ResourceName gearScriptResource = COA_Gamemode.GetInstance().GetGearScriptResource(factionKey);
+			if (!gearScriptResource.IsEmpty())
 			{
-				iconPath = gearConfig.m_FactionIcon;
+				COA_GearScriptConfig gearConfig = COA_GearScriptConfig.Cast(
+					BaseContainerTools.CreateInstanceFromContainer(
+						BaseContainerTools.LoadContainer(gearScriptResource).GetResource().ToBaseContainer()
+					)
+				);
+
+				if (gearConfig && !gearConfig.m_FactionIcon.IsEmpty())
+				{
+					iconPath = gearConfig.m_FactionIcon;
+				}
 			}
+
+			// Fallback to default faction flag
+			if (iconPath.IsEmpty())
+			{
+				SCR_Faction faction = SCR_Faction.Cast(GetGame().GetFactionManager().GetFactionByKey(factionKey));
+				if (faction)
+					iconPath = faction.GetFactionFlag();
+			}
+
+			m_mFactionIconCache.Set(factionKey, iconPath);
 		}
-		
-		// Fallback to default faction flag
-		if (iconPath.IsEmpty())
-		{
-			SCR_Faction faction = SCR_Faction.Cast(GetGame().GetFactionManager().GetFactionByKey(factionKey));
-			if (faction)
-				iconPath = faction.GetFactionFlag();
-		}
-		
-		// Set flag image and player count ratio
+
+		// Set flag image (only when it changed) and player count ratio
 		ImageWidget flagImage = ImageWidget.Cast(flagWidget);
-		if (flagImage && !iconPath.IsEmpty())
+		if (flagImage && !iconPath.IsEmpty() && m_mLoadedFactionFlag.Get(factionKey) != iconPath)
+		{
 			flagImage.LoadImageTexture(0, iconPath);
+			m_mLoadedFactionFlag.Set(factionKey, iconPath);
+		}
 			
 		TextWidget ratioText = TextWidget.Cast(ratioWidget);
 		if (ratioText)
@@ -2372,10 +2702,13 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		RplComponent rplComponent = RplComponent.Cast(Replication.FindItem(slotData.GetSlotCurrentCharacter()));
 		if (rplComponent)
 		{
-			m_eSpecEntity = rplComponent.GetEntity();
+			FollowEntity(rplComponent.GetEntity());
 		}
 		else
 		{
+			// Not streamed in here: drop the current follow so the server's camera move isn't
+			// overridden by the camera staying on rails to the previous player
+			FollowEntity(null);
 			int playerId = SCR_PlayerController.GetLocalPlayerId();
 			COA_PlayerRplToAuthorityManager.GetInstance().MoveSpecCamToSlot(selectedComponent.m_iSlotId, playerId);
 		}
@@ -2413,6 +2746,15 @@ class COA_SpectatorMenu: ChimeraMenuBase
 	 */
 	override void OnMenuClose()
 	{
+		if (m_UIPolish)
+		{
+			m_UIPolish.Cleanup();
+			m_UIPolish = null;
+		}
+
+		StopRadioListening();
+		GetGame().GetCallqueue().Remove(TryAutoFollowSquad);
+
 		// Call parent class cleanup
 		super.OnMenuClose();
 		
@@ -2450,6 +2792,12 @@ class COA_SpectatorMenu: ChimeraMenuBase
 			inputManager.RemoveActionListener("COA_SpecNVG", EActionTrigger.DOWN, ToggleNVGs);
 			inputManager.RemoveActionListener("COA_SpecToggleCamMode", EActionTrigger.DOWN, ToggleCameraMode);
 			inputManager.RemoveActionListener("COA_SpecKillTeleport", EActionTrigger.DOWN, Action_TeleportToKill);
+		inputManager.RemoveActionListener("COA_SpecFollowSquad", EActionTrigger.DOWN, Action_FollowSquad);
+		inputManager.RemoveActionListener("COA_SpecRespawnMenu", EActionTrigger.DOWN, Action_ChooseSpawn);
+		inputManager.RemoveActionListener("COA_SpecNextPlayer", EActionTrigger.DOWN, Action_NextPlayer);
+		inputManager.RemoveActionListener("COA_SpecPrevPlayer", EActionTrigger.DOWN, Action_PrevPlayer);
+		inputManager.RemoveActionListener("COA_SpecToggleNames", EActionTrigger.DOWN, Action_ToggleNames);
+		m_aKillFeed.Clear();
 		}
 		
 		ForceNVGsOff();
@@ -2503,6 +2851,774 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		data.GetPosition(pos);
 		if (pos != vector.Zero)
 			m_vLastKillPosition = pos;
+
+		AddKillFeedEntry(data, pos);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	// Kill feed
+	//------------------------------------------------------------------------------------------------
+
+	//------------------------------------------------------------------------------------------------
+	protected void AddKillFeedEntry(SCR_NotificationData data, vector position)
+	{
+		if (!m_wKillFeedList)
+			m_wKillFeedList = VerticalLayoutWidget.Cast(m_wRoot.FindAnyWidget("KillFeedList"));
+		if (!m_wKillFeedList)
+			return;
+
+		string killText;
+		string pillFactionKey;
+		int param1, param2;
+		data.GetParams(param1, param2);
+		int id = data.GetID();
+		if (id == ENotification.PLAYER_KILLED_PLAYER)
+		{
+			killText = string.Format("%1  <color rgba='120,128,148,255'>›</color>  %2", ColoredPlayerName(param1), ColoredPlayerName(param2));
+			pillFactionKey = GetPlayerFactionKey(param2);
+		}
+		else if (id == ENotification.PLAYER_DIED)
+		{
+			killText = string.Format("%1  <color rgba='120,128,148,255'>died</color>", ColoredPlayerName(param1));
+			pillFactionKey = GetPlayerFactionKey(param1);
+		}
+		else
+		{
+			killText = data.GetText();
+		}
+
+		if (killText.IsEmpty())
+			return;
+
+		Widget row = GetGame().GetWorkspace().CreateWidgets(KILL_FEED_ROW_LAYOUT, m_wKillFeedList);
+		if (!row)
+			return;
+
+		RichTextWidget textWidget = RichTextWidget.Cast(row.FindAnyWidget("KillText"));
+		if (textWidget)
+			textWidget.SetText(killText);
+
+		Widget pill = row.FindAnyWidget("KillPill");
+		if (pill)
+			pill.SetColor(GetFactionAccent(pillFactionKey));
+
+		SCR_ButtonComponent button = SCR_ButtonComponent.Cast(row.FindHandler(SCR_ButtonComponent));
+		if (button && position != vector.Zero)
+			button.m_OnClicked.Insert(OnKillFeedRowClicked);
+
+		// Fading marker on the spectator map and in the world, in the victim's faction colour
+		COA_SpectatorMapOverlay.RecordKill(position, GetFactionAccent(pillFactionKey));
+		if (m_WorldMarkers)
+			m_WorldMarkers.AddKill(position, GetFactionAccent(pillFactionKey));
+
+		COA_SpecKillFeedEntry entry = new COA_SpecKillFeedEntry();
+		entry.m_wRow = row;
+		entry.m_vPosition = position;
+		m_aKillFeed.Insert(entry);
+
+		while (m_aKillFeed.Count() > KILL_FEED_MAX)
+			RemoveKillFeedEntry(0);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void RemoveKillFeedEntry(int index)
+	{
+		if (!m_aKillFeed.IsIndexValid(index))
+			return;
+
+		if (m_aKillFeed[index].m_wRow)
+			m_aKillFeed[index].m_wRow.RemoveFromHierarchy();
+
+		m_aKillFeed.RemoveOrdered(index);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void UpdateKillFeed(float elapsed)
+	{
+		for (int i = m_aKillFeed.Count() - 1; i >= 0; i--)
+		{
+			COA_SpecKillFeedEntry entry = m_aKillFeed[i];
+			entry.m_fAge += elapsed;
+			if (entry.m_fAge > KILL_FEED_LIFETIME || !entry.m_wRow)
+			{
+				RemoveKillFeedEntry(i);
+				continue;
+			}
+
+			TextWidget age = TextWidget.Cast(entry.m_wRow.FindAnyWidget("KillAge"));
+			if (!age)
+				continue;
+
+			int seconds = entry.m_fAge;
+			if (seconds < 5)
+				age.SetText("now");
+			else if (seconds < 60)
+				age.SetText(string.Format("%1s", seconds));
+			else
+				age.SetText(string.Format("%1m", seconds / 60));
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Jump the free camera to where that kill happened
+	protected void OnKillFeedRowClicked(SCR_ButtonBaseComponent button)
+	{
+		if (!button)
+			return;
+
+		foreach (COA_SpecKillFeedEntry entry : m_aKillFeed)
+		{
+			if (entry.m_wRow != button.GetRootWidget())
+				continue;
+
+			if (m_eSpecEntity)
+			{
+				m_eSpecEntity = null;
+				UnregisterFrameEvent();
+			}
+
+			MoveCamera(entry.m_vPosition);
+			return;
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected string GetPlayerFactionKey(int playerId)
+	{
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		if (!slottingManager || playerId <= 0)
+			return "";
+
+		Faction faction = slottingManager.GetPlayerSlotFaction(playerId, true);
+		if (!faction)
+			return "";
+
+		return faction.GetFactionKey();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected Color GetFactionAccent(string factionKey)
+	{
+		switch (factionKey)
+		{
+			case "BLUFOR": return Color.FromSRGBA(64, 150, 255, 255);
+			case "OPFOR": return Color.FromSRGBA(232, 80, 80, 255);
+			case "INDFOR": return Color.FromSRGBA(92, 196, 128, 255);
+			case "CIV": return Color.FromSRGBA(176, 120, 220, 255);
+		}
+
+		return Color.FromSRGBA(169, 180, 204, 255);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Player name in their faction's colour, for rich text
+	protected string ColoredPlayerName(int playerId)
+	{
+		string name = GetGame().GetPlayerManager().GetPlayerName(playerId);
+		if (name.IsEmpty())
+			name = "Unknown";
+
+		string rgba = "239,242,247,255";
+		switch (GetPlayerFactionKey(playerId))
+		{
+			case "BLUFOR": rgba = "64,150,255,255"; break;
+			case "OPFOR": rgba = "232,80,80,255"; break;
+			case "INDFOR": rgba = "92,196,128,255"; break;
+			case "CIV": rgba = "176,120,220,255"; break;
+		}
+
+		return string.Format("<color rgba='%1'><b>%2</b></color>", rgba, name);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	// Key hints
+	//------------------------------------------------------------------------------------------------
+
+	//------------------------------------------------------------------------------------------------
+	//! Bottom bar listing the spectator shortcuts with the player's own key glyphs
+	protected void SetupKeyHints()
+	{
+		RichTextWidget hints = RichTextWidget.Cast(m_wRoot.FindAnyWidget("KeyHintText"));
+		if (!hints)
+			return;
+
+		string separator = "      ";
+		string text = "<action name='COA_SpecPrevPlayer'/><action name='COA_SpecNextPlayer'/> Switch player";
+		text += separator + "<action name='COA_SpecFollowSquad'/> Follow squad";
+		text += separator + "<action name='COA_SpecToggleCamMode'/> Camera";
+		text += separator + "<action name='COA_SpecKillTeleport'/> Last kill";
+		text += separator + "<action name='COA_ShowDamageReport'/> Damage report";
+		text += separator + "<action name='COA_SpecNVG'/> NVG";
+		text += separator + "<action name='COA_SpecToggleNames'/> Names";
+		text += separator + "<action name='GadgetMap'/> Map";
+		text += separator + "<action name='EditorToggleUI'/> Hide UI";
+		hints.SetText(text);
+
+		Widget bar = m_wRoot.FindAnyWidget("KeyHintBar");
+		if (bar && !m_HintDrawer)
+		{
+			m_HintDrawer = new COA_HoverDrawer(bar, HINT_DRAWER_CLOSED_Y, HINT_DRAWER_OPEN_Y);
+			m_HintDrawer.SetVertical(true);
+			m_HintDrawer.SetClosedHitArea(bar.FindAnyWidget("KeyHintTab"));
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	// Target switching
+	//------------------------------------------------------------------------------------------------
+
+	//------------------------------------------------------------------------------------------------
+	void Action_NextPlayer()
+	{
+		CyclePlayer(1);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void Action_PrevPlayer()
+	{
+		CyclePlayer(-1);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Cycle player names above heads: when close -> always shown -> hidden
+	void Action_ToggleNames()
+	{
+		COA_ESpecNameMode mode = COA_SpectatorLabelIconCharacter.CycleNameMode();
+
+		if (!m_PopUpNotification)
+			return;
+
+		if (mode == COA_ESpecNameMode.ALWAYS)
+			m_PopUpNotification.PopupMsg("Player names: always shown", 2);
+		else if (mode == COA_ESpecNameMode.HIDDEN)
+			m_PopUpNotification.PopupMsg("Player names: hidden", 2);
+		else
+			m_PopUpNotification.PopupMsg("Player names: when close", 2);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Follow the next / previous living slotted player in slot order, respecting the mission's
+	//! "hide other spectator factions" setting
+	protected void CyclePlayer(int direction)
+	{
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		if (!slottingManager)
+			return;
+
+		Faction localFaction;
+		if (m_Gamemode && m_Gamemode.m_bHideOtherSpectatorFactions)
+			localFaction = slottingManager.GetPlayerSlotFaction(SCR_PlayerController.GetLocalPlayerId());
+
+		array<int> playerIds = {};
+		GetGame().GetPlayerManager().GetPlayers(playerIds);
+
+		array<IEntity> targets = {};
+		array<int> order = {};
+		foreach (int playerId : playerIds)
+		{
+			COA_SlotData slotData = slottingManager.GetPlayerSlotData(playerId);
+			if (!slotData || slotData.GetIsDeadSlot())
+				continue;
+
+			if (localFaction && slotData.GetSlotFactionKey() != localFaction.GetFactionKey())
+				continue;
+
+			IEntity character = COA_EntityHelper.GetEntityFromRplId(slotData.GetSlotCurrentCharacter());
+			if (!character || !COA_DamageHelper.CheckIfEntityAlive(character) || COA_EntityHelper.IsSpectator(character))
+				continue;
+
+			// Insert sorted by slot id so the cycle follows the ORBAT
+			int slotId = slottingManager.GetPlayerSlotID(playerId);
+			int at = order.Count();
+			for (int i = 0; i < order.Count(); i++)
+			{
+				if (slotId < order[i])
+				{
+					at = i;
+					break;
+				}
+			}
+
+			order.InsertAt(slotId, at);
+			targets.InsertAt(character, at);
+		}
+
+		if (targets.IsEmpty())
+			return;
+
+		int count = targets.Count();
+		int current = targets.Find(m_eSpecEntity);
+		int next;
+		if (current < 0)
+		{
+			if (direction > 0)
+				next = 0;
+			else
+				next = count - 1;
+		}
+		else
+		{
+			next = (current + direction + count) % count;
+		}
+
+		FollowEntity(targets[next]);
+	}
+
+	/**
+	 * Follows a living member of the player's own squad; pressing again cycles to the next one
+	 */
+	void Action_FollowSquad()
+	{
+		array<IEntity> squadmates = {};
+		array<int> squadmateIds = {};
+		if (!GetLivingSquadmates(squadmates, squadmateIds))
+		{
+			ShowFollowSquadMessage("Follow squad: you aren't in a squad");
+			return;
+		}
+
+		if (squadmates.IsEmpty())
+		{
+			ShowFollowSquadMessage("Follow squad: no living squadmates");
+			return;
+		}
+
+		// Continue from whoever is being followed now, so repeated presses walk the squad
+		int next = 0;
+		int current = squadmates.Find(m_eSpecEntity);
+		if (current >= 0)
+			next = (current + 1) % squadmates.Count();
+
+		FollowEntity(squadmates[next]);
+		m_SquadFollowTarget = squadmates[next];
+		m_fSquadFollowDeadTime = 0;
+		ShowFollowSquadMessage(string.Format("Following %1 (%2/%3)", GetGame().GetPlayerManager().GetPlayerName(squadmateIds[next]), next + 1, squadmates.Count()));
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Living, streamed-in members of the local player's squad (not the player), in slot order.
+	//! The squad comes from the slot's group ID - the group entity itself isn't needed (and isn't
+	//! guaranteed to exist on this client once its members have died or been moved around).
+	//! \return false when the player isn't in a squad
+	protected bool GetLivingSquadmates(notnull array<IEntity> squadmates, notnull array<int> squadmateIds)
+	{
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		if (!slottingManager)
+			return false;
+
+		int localPlayerId = SCR_PlayerController.GetLocalPlayerId();
+		COA_SlotData ownSlot = slottingManager.GetPlayerSlotData(localPlayerId);
+		if (!ownSlot)
+			return false;
+
+		RplId groupId = ownSlot.GetSlotCurrentGroup();
+		if (groupId == RplId.Invalid())
+			return false;
+
+		foreach (int slotId : slottingManager.GetAllSlotIDsForGroup(groupId))
+		{
+			COA_SlotData slotData = slottingManager.GetSlotData(slotId);
+			if (!slotData || slotData.GetIsDeadSlot())
+				continue;
+
+			int playerId = slotData.GetSlotCurrentPlayerId();
+			if (playerId <= 0 || playerId == localPlayerId)
+				continue;
+
+			IEntity character = COA_EntityHelper.GetEntityFromRplId(slotData.GetSlotCurrentCharacter());
+			if (character && COA_DamageHelper.CheckIfEntityAlive(character) && !COA_EntityHelper.IsSpectator(character))
+			{
+				squadmates.Insert(character);
+				squadmateIds.Insert(playerId);
+			}
+		}
+
+		return true;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Living, streamed-in players on the local player's OWN side (not the player), in slot order.
+	//! Always the player's own faction, whatever the spectating restriction, so the squad-follow
+	//! fallback can never put the camera on an enemy.
+	protected void GetLivingSidePlayers(notnull array<IEntity> targets, notnull array<int> targetIds)
+	{
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		if (!slottingManager)
+			return;
+
+		int localPlayerId = SCR_PlayerController.GetLocalPlayerId();
+		COA_SlotData ownSlot = slottingManager.GetPlayerSlotData(localPlayerId);
+		if (!ownSlot)
+			return;
+
+		FactionKey ownFactionKey = ownSlot.GetSlotFactionKey();
+		if (ownFactionKey.IsEmpty())
+			return;
+
+		array<int> playerIds = {};
+		GetGame().GetPlayerManager().GetPlayers(playerIds);
+
+		array<int> order = {};
+		foreach (int playerId : playerIds)
+		{
+			if (playerId == localPlayerId)
+				continue;
+
+			COA_SlotData slotData = slottingManager.GetPlayerSlotData(playerId);
+			if (!slotData || slotData.GetIsDeadSlot() || slotData.GetSlotFactionKey() != ownFactionKey)
+				continue;
+
+			IEntity character = COA_EntityHelper.GetEntityFromRplId(slotData.GetSlotCurrentCharacter());
+			if (!character || !COA_DamageHelper.CheckIfEntityAlive(character) || COA_EntityHelper.IsSpectator(character))
+				continue;
+
+			// Insert sorted by slot id so it follows the ORBAT, like CyclePlayer
+			int slotId = slotData.GetSlotId();
+			int at = order.Count();
+			for (int i = 0; i < order.Count(); i++)
+			{
+				if (slotId < order[i])
+				{
+					at = i;
+					break;
+				}
+			}
+
+			order.InsertAt(slotId, at);
+			targets.InsertAt(character, at);
+			targetIds.InsertAt(playerId, at);
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Follow the next living squadmate, or when the whole squad is down someone alive on the player's
+	//! own side. Nobody alive: leaves the camera alone and returns false.
+	protected bool FollowNextTeammate(bool announce)
+	{
+		array<IEntity> targets = {};
+		array<int> targetIds = {};
+		GetLivingSquadmates(targets, targetIds);
+
+		bool squad = !targets.IsEmpty();
+		if (!squad)
+			GetLivingSidePlayers(targets, targetIds);
+
+		if (targets.IsEmpty())
+			return false;
+
+		int next = 0;
+		int current = targets.Find(m_eSpecEntity);
+		if (current >= 0)
+			next = (current + 1) % targets.Count();
+
+		FollowEntity(targets[next]);
+		m_SquadFollowTarget = targets[next];
+		m_fSquadFollowDeadTime = 0;
+
+		if (announce)
+		{
+			string name = GetGame().GetPlayerManager().GetPlayerName(targetIds[next]);
+			if (squad)
+				ShowFollowSquadMessage("Following squadmate " + name);
+			else
+				ShowFollowSquadMessage("Squad is down - following " + name);
+		}
+
+		return true;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Follow my squad by default: a player who just died in a slot starts on a living squadmate
+	//! (else someone alive on their own side, else the free camera stays where it is). Runs once per
+	//! death - reopening the menu (Game Master, respawn re-init) leaves the camera to the player.
+	protected void TryAutoFollowSquad()
+	{
+		// Already watching someone the player picked
+		if (m_eSpecEntity)
+			return;
+
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		if (!slottingManager || !m_Gamemode || m_Gamemode.m_GamemodeState != COA_EGamemodeState.GAME)
+			return;
+
+		// Only players who died in a slot - not observers or players who never slotted
+		COA_SlotData ownSlot = slottingManager.GetPlayerSlotData(SCR_PlayerController.GetLocalPlayerId());
+		if (!ownSlot || !ownSlot.GetIsDeadSlot())
+			return;
+
+		IEntity spectator = SCR_PlayerController.GetLocalMainEntity();
+		if (!COA_EntityHelper.IsSpectator(spectator))
+			return;
+
+		// A new spectator entity is created for every death (COA_GamemodeManager.GetOrCreateSpectatorEntity)
+		RplId spectatorId;
+		bool hasSpectatorId = COA_ReplicationHelper.GetRplId(spectator, spectatorId);
+		if (hasSpectatorId && s_bAutoFollowRan && spectatorId == s_AutoFollowSpectatorId)
+			return;
+
+		// No popup while the respawn menu covers the spectator - the player sees who it is when they get here
+		if (!FollowNextTeammate(GetGame().GetMenuManager().GetTopMenu() == this))
+		{
+			// Teammates near the death may still be streaming in - try again shortly
+			m_iAutoFollowTries++;
+			if (m_iAutoFollowTries < AUTO_FOLLOW_MAX_TRIES)
+			{
+				GetGame().GetCallqueue().CallLater(TryAutoFollowSquad, 1500);
+				return;
+			}
+		}
+
+		if (hasSpectatorId)
+		{
+			s_AutoFollowSpectatorId = spectatorId;
+			s_bAutoFollowRan = true;
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! While following a teammate the squad follow picked: once they die, give it a moment, then move
+	//! on to the next living squadmate / side member, or the free camera when nobody is left
+	protected void UpdateSquadFollow(float tDelta)
+	{
+		if (m_SquadFollowTarget == null)
+			return;
+
+		// The player switched to someone else or took the camera - no longer squad following
+		if (m_eSpecEntity != m_SquadFollowTarget)
+		{
+			m_SquadFollowTarget = null;
+			return;
+		}
+
+		if (COA_DamageHelper.CheckIfEntityAlive(m_SquadFollowTarget))
+		{
+			m_fSquadFollowDeadTime = 0;
+			return;
+		}
+
+		m_fSquadFollowDeadTime += tDelta;
+		if (m_fSquadFollowDeadTime < SQUAD_FOLLOW_SWITCH_DELAY)
+			return;
+
+		if (!FollowNextTeammate(true))
+		{
+			m_SquadFollowTarget = null;
+			FollowEntity(null);
+			ShowFollowSquadMessage("No living teammates - free camera");
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	// Respawn / wave ETA
+	//------------------------------------------------------------------------------------------------
+
+	//------------------------------------------------------------------------------------------------
+	protected void InitRespawnStatus()
+	{
+		m_wRespawnStatus = m_wRoot.FindAnyWidget("RespawnStatus");
+		if (!m_wRespawnStatus)
+			return;
+
+		m_wRespawnStatusTitle = TextWidget.Cast(m_wRespawnStatus.FindAnyWidget("RespawnStatusTitle"));
+		m_wRespawnStatusDetail = RichTextWidget.Cast(m_wRespawnStatus.FindAnyWidget("RespawnStatusDetail"));
+		m_wRespawnStatusPill = ImageWidget.Cast(m_wRespawnStatus.FindAnyWidget("RespawnStatusPill"));
+		m_sRespawnStatusTitle = string.Empty;
+		m_sRespawnStatusDetail = string.Empty;
+		m_iRespawnStatusState = -1;
+		m_wRespawnStatus.SetVisible(false);
+
+		SCR_ButtonComponent button = SCR_ButtonComponent.Cast(m_wRespawnStatus.FindHandler(SCR_ButtonComponent));
+		if (button)
+			button.m_OnClicked.Insert(OnRespawnStatusClicked);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Respawn ETA for a player who died in a slot. Everything shown is read from replicated respawn
+	//! settings and the local respawn timer every frame, so admin changes (respawns on/off, wave
+	//! toggle, new time, tickets) show straight away; text is only pushed to widgets when it changes.
+	//! - waiting on a respawn: "Respawning in 0:42" / "Next wave in 1:15" (wave time is on the synced
+	//!   server clock, see COA_RespawnManager.GetWaveSecondsRemaining) plus respawns left if limited
+	//! - otherwise "No respawns - spectating"
+	protected void UpdateRespawnStatus()
+	{
+		if (!m_wRespawnStatus)
+			return;
+
+		int state = RESPAWN_STATUS_HIDDEN;
+		string title;
+		string detail;
+		string separator = "      ";
+		string squadHint = "<action name='COA_SpecFollowSquad'/> Follow squad";
+
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		COA_SlotData ownSlot;
+		if (slottingManager)
+			ownSlot = slottingManager.GetPlayerSlotData(SCR_PlayerController.GetLocalPlayerId());
+
+		if (ownSlot != null && ownSlot.GetIsDeadSlot() && m_RespawnManager != null && m_Gamemode != null && m_Gamemode.m_GamemodeState == COA_EGamemodeState.GAME)
+		{
+			if (m_RespawnManager.IsLocalRespawnPending())
+			{
+				float remaining = m_RespawnManager.m_fRespawnTimer;
+				if (remaining > 0)
+				{
+					state = RESPAWN_STATUS_WAITING;
+					if (m_RespawnManager.m_bCurrentWaveRespawn)
+						title = "Next wave in " + FormatRespawnCountdown(remaining);
+					else
+						title = "Respawning in " + FormatRespawnCountdown(remaining);
+				}
+				else
+				{
+					state = RESPAWN_STATUS_READY;
+					title = "Respawn ready - pick a spawn point";
+				}
+
+				string pool = GetRespawnPoolText(ownSlot);
+				if (!pool.IsEmpty())
+					detail = pool + separator;
+
+				COA_SpawnPointData spawnPoint = m_RespawnManager.m_SelectedSpawnPoint;
+				if (m_RespawnManager.m_RespawnConfirmed && spawnPoint != null)
+					detail += "<action name='COA_SpecRespawnMenu'/> Spawn: " + spawnPoint.GetSpawnPointName();
+				else
+					detail += "<action name='COA_SpecRespawnMenu'/> Choose spawn";
+
+				detail += separator + squadHint;
+			}
+			else
+			{
+				state = RESPAWN_STATUS_NONE;
+				title = "No respawns - spectating";
+				detail = squadHint;
+			}
+		}
+
+		if (state == RESPAWN_STATUS_HIDDEN)
+		{
+			if (m_iRespawnStatusState != state)
+			{
+				m_wRespawnStatus.SetVisible(false);
+				m_iRespawnStatusState = state;
+			}
+			return;
+		}
+
+		if (title != m_sRespawnStatusTitle && m_wRespawnStatusTitle != null)
+		{
+			m_wRespawnStatusTitle.SetText(title);
+			m_sRespawnStatusTitle = title;
+		}
+
+		if (detail != m_sRespawnStatusDetail && m_wRespawnStatusDetail != null)
+		{
+			m_wRespawnStatusDetail.SetText(detail);
+			m_sRespawnStatusDetail = detail;
+		}
+
+		if (state != m_iRespawnStatusState)
+		{
+			m_wRespawnStatus.SetVisible(true);
+			m_iRespawnStatusState = state;
+
+			// Accent pill - linear colours: amber = counting down, green = ready, muted = no respawn
+			if (m_wRespawnStatusPill)
+			{
+				if (state == RESPAWN_STATUS_WAITING)
+					m_wRespawnStatusPill.SetColor(new Color(0.807, 0.402, 0.0648, 1));
+				else if (state == RESPAWN_STATUS_READY)
+					m_wRespawnStatusPill.SetColor(new Color(0.107, 0.552, 0.216, 1));
+				else
+					m_wRespawnStatusPill.SetColor(new Color(0.3968, 0.4564, 0.6038, 1));
+			}
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! "Respawns left" text for the respawn mode in use, empty when unlimited. The respawn being waited
+	//! on was already taken from the pool at death, so this is what's left after it.
+	protected string GetRespawnPoolText(notnull COA_SlotData ownSlot)
+	{
+		if (m_Gamemode.m_eRespawnMode == COA_ERespawnMode.SLOT)
+		{
+			int remaining = ownSlot.GetSlotRespawnsRemaining();
+			if (remaining < 0)
+				return string.Empty;
+
+			if (ownSlot.GetRespawnPoolType() == COA_ERespawnPoolType.PER_GROUP)
+				return "Squad respawns left: " + remaining.ToString();
+
+			return "Respawns left: " + remaining.ToString();
+		}
+
+		int tickets = m_RespawnManager.GetFactionTickets(ownSlot.GetSlotFactionKey());
+		if (tickets < 0)
+			return string.Empty;
+
+		// Team pool: shared with the rest of the side (and vehicle respawns), so call it what it is
+		return "Side tickets left: " + tickets.ToString();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! 0:42 / 1:15 / 1:02:05
+	protected static string FormatRespawnCountdown(float seconds)
+	{
+		int total = (int)Math.Ceil(seconds);
+		int hours = total / 3600;
+		int minutes = (total % 3600) / 60;
+		int secs = total % 60;
+
+		if (hours > 0)
+			return string.Format("%1:%2:%3", hours, minutes.ToString(2), secs.ToString(2));
+
+		return string.Format("%1:%2", minutes, secs.ToString(2));
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void OnRespawnStatusClicked()
+	{
+		if (!m_RespawnManager || !m_RespawnManager.IsLocalRespawnPending())
+			return;
+
+		OpenRespawnMenu();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! COA_SpecRespawnMenu key: back to the respawn menu (spawn point list) while waiting on a respawn
+	void Action_ChooseSpawn()
+	{
+		if (GetGame().GetMenuManager().GetTopMenu() != this)
+			return;
+
+		if (!m_RespawnManager || !m_RespawnManager.IsLocalRespawnPending() || !m_RespawnManager.ConsumeRespawnMenuToggle())
+			return;
+
+		OpenRespawnMenu();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void OpenRespawnMenu()
+	{
+		m_RespawnManager.SetSpectateWhileWaiting(false);
+		PrepareForRespawnMenu();
+		GetGame().GetMenuManager().OpenMenu(ChimeraMenuPreset.COA_RespawnMenu);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! The respawn menu is about to open over this one: it brings its own map, so close ours first
+	void PrepareForRespawnMenu()
+	{
+		if (m_MapEntity != null && m_MapEntity.IsOpen())
+			CloseMap();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Feedback for the follow squad key, so a press always shows something - with one squadmate left
+	//! (already followed) it otherwise looked like the key did nothing
+	protected void ShowFollowSquadMessage(string message)
+	{
+		if (m_PopUpNotification)
+			m_PopUpNotification.PopupMsg(message, 2);
 	}
 
 	/**
@@ -2861,26 +3977,81 @@ class COA_SpectatorMenu: ChimeraMenuBase
 	{
 		if (!m_aSpectatorIcons)
 			return;
-			
+
+		COA_SpectatorLabelIconCharacter hoveredCharacter;
+		COA_SpectatorLabelIconGroup hoveredGroup;
+
 		// Update each spectator icon
 		foreach (COA_SpectatorLabelIconCharacter spectatorIcon : m_aSpectatorIcons)
 		{
-			if (spectatorIcon)
-			{
-				spectatorIcon.Update();
-			}
+			if (!spectatorIcon)
+				continue;
+
+			spectatorIcon.Update();
+			if (spectatorIcon.IsHoveredNow())
+				hoveredCharacter = spectatorIcon;
 		}
-		
+
 		// Update each group icon
 		if (m_aGroupIcons)
 		{
 			foreach (COA_SpectatorLabelIconGroup groupIcon : m_aGroupIcons)
 			{
-				if (groupIcon)
-				{
-					groupIcon.Update();
-				}
+				if (!groupIcon)
+					continue;
+
+				groupIcon.Update();
+				if (groupIcon.IsHoveredNow())
+					hoveredGroup = groupIcon;
 			}
+		}
+
+		UpdateWorldMarkers(hoveredCharacter, hoveredGroup);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Vehicle / kill markers, then the hover card for whichever marker is under the cursor
+	//! (player first, then vehicle, then squad)
+	protected void UpdateWorldMarkers(COA_SpectatorLabelIconCharacter hoveredCharacter, COA_SpectatorLabelIconGroup hoveredGroup)
+	{
+		Widget iconsFrame = GetCachedWidget("IconsFrame");
+		if (!iconsFrame)
+			return;
+
+		if (!m_WorldMarkers)
+			m_WorldMarkers = new COA_SpecWorldMarkers(iconsFrame);
+		if (!m_HoverCard)
+			m_HoverCard = new COA_SpecHoverCard(iconsFrame);
+
+		bool hideOtherFactions = m_Gamemode && m_Gamemode.m_bHideOtherSpectatorFactions;
+		Faction localFaction;
+		if (hideOtherFactions)
+			localFaction = COA_SlottingManager.GetInstance().GetPlayerSlotFaction(SCR_PlayerController.GetLocalPlayerId());
+
+		array<COA_PlayerCharacter> characters;
+		if (m_Gamemode)
+			characters = m_Gamemode.GetActiveCharacters();
+		m_WorldMarkers.Update(characters, hideOtherFactions, localFaction);
+
+		COA_SpecWorldVehicle hoveredVehicle = m_WorldMarkers.GetHoveredVehicle();
+		if (hoveredCharacter && hoveredCharacter.GetRootWidget())
+		{
+			SCR_ChimeraCharacter character = SCR_ChimeraCharacter.Cast(hoveredCharacter.m_eEntity);
+			Widget root = hoveredCharacter.GetRootWidget();
+			m_HoverCard.ShowCharacter(character, FrameSlot.GetPosX(root), FrameSlot.GetPosY(root));
+		}
+		else if (hoveredVehicle)
+		{
+			m_HoverCard.ShowVehicle(hoveredVehicle.m_Vehicle, hoveredVehicle.m_aCrew, hoveredVehicle.m_fScreenX, hoveredVehicle.m_fScreenY);
+		}
+		else if (hoveredGroup && hoveredGroup.GetRootWidget())
+		{
+			Widget groupRoot = hoveredGroup.GetRootWidget();
+			m_HoverCard.ShowSquad(hoveredGroup.GetGroup(), FrameSlot.GetPosX(groupRoot), FrameSlot.GetPosY(groupRoot));
+		}
+		else
+		{
+			m_HoverCard.Hide();
 		}
 	}
 	
@@ -3129,4 +4300,14 @@ class COA_SpectatorMenu: ChimeraMenuBase
 			m_wTimer.SetColorInt(ARGB(255, 215, 215, 215));
 		}
 	}
+}
+
+
+//------------------------------------------------------------------------------------------------
+//! One row of the spectator kill feed
+class COA_SpecKillFeedEntry
+{
+	Widget m_wRow;
+	vector m_vPosition;
+	float m_fAge;
 }

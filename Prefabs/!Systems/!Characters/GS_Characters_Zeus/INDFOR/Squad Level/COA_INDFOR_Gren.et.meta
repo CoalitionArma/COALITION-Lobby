@@ -1,0 +1,17 @@
+MetaFileClass {
+ Name "{EDD37E95ED5B8529}Prefabs/!Systems/!Characters/GS_Characters_Zeus/INDFOR/Squad Level/COA_INDFOR_Gren.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+  EntityTemplateResourceClass XBOX_ONE : PC {
+  }
+  EntityTemplateResourceClass XBOX_SERIES : PC {
+  }
+  EntityTemplateResourceClass PS4 : PC {
+  }
+  EntityTemplateResourceClass PS5 : PC {
+  }
+  EntityTemplateResourceClass HEADLESS : PC {
+  }
+ }
+}

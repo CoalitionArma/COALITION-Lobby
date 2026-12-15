@@ -1,0 +1,19 @@
+COA_GearscriptCharacter : "{E6875FC6CEED7B4B}Prefabs/!Systems/!Characters/GS_Characters/Crews/COA_IndirectGunner.et" {
+ ID "520EC961A090B1EE"
+ components {
+  SCR_CharacterFactionAffiliationComponent "{520EC961FB0A2E90}" {
+   "faction affiliation" "OPFOR"
+  }
+  SCR_EditableCharacterComponent "{520EA1D2F659C85C}" {
+   m_UIInfo SCR_EditableEntityUIInfo "{5298E609432D192D}" {
+    m_Image "{11112420EEC8576C}UI/Images/GS_Factions/OPFOR_NATO.edds"
+    m_sFaction "OPFOR"
+    m_aAuthoredLabels {
+     ENTITYTYPE_CHARACTER FACTION_COA_OPFOR
+    }
+   }
+   m_PrefabGroup "{4E0893D72D5BFF0A}Prefabs/Groups/OPFOR/COA_OPFOR_SingleUnit.et"
+  }
+ }
+ coords 0 0 0
+}
