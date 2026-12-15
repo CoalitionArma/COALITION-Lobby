@@ -282,38 +282,19 @@ class COA_RespawnManager : ScriptComponent
 		if (currentTickets == -1 || currentTickets <= 0)
 			return false;
 
+		// A pool that runs out stops at 0. The pool was above 0 here, so a result below 0 is always an
+		// overshoot (2 dead on 1 ticket)
+		int newTickets = Math.Max(0, currentTickets - amount);
+
 		// Update the appropriate faction's tickets
 		switch (faction)
 		{
-			case "BLUFOR": m_iBLUFORTickets -= amount;
-				if (force && m_iBLUFORTickets < 0)
-					m_iBLUFORTickets = 0;
-				else if (m_iBLUFORTickets < 0 && m_iBLUFORTickets != -1) 
-					m_iBLUFORTickets = 0;
-				break;
-			
-			case "OPFOR": m_iOPFORTickets -= amount;
-				if (force && m_iOPFORTickets < 0)
-					m_iOPFORTickets = 0;
-				else if (m_iOPFORTickets < 0 && m_iOPFORTickets != -1) 
-					m_iOPFORTickets = 0;
-				break;
-			
-			case "INDFOR": m_iINDFORTickets -= amount;
-				if (force && m_iINDFORTickets < 0)
-					m_iINDFORTickets = 0;
-				else if (m_iINDFORTickets < 0 && m_iINDFORTickets != -1) 
-					m_iINDFORTickets = 0;
-				break;
-			
-			case "CIV": m_iCIVTickets -= amount;
-				if (force && m_iCIVTickets < 0)
-					m_iCIVTickets = 0;
-				else if (m_iCIVTickets < 0 && m_iCIVTickets != -1) 
-					m_iCIVTickets = 0;
-				break;
+			case "BLUFOR": m_iBLUFORTickets = newTickets; break;
+			case "OPFOR": m_iOPFORTickets = newTickets; break;
+			case "INDFOR": m_iINDFORTickets = newTickets; break;
+			case "CIV": m_iCIVTickets = newTickets; break;
 		}
-		
+
 		return true;
 	}
 
