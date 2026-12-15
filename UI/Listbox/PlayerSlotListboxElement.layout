@@ -375,6 +375,42 @@ ButtonWidgetClass {
         }
        }
       }
+      FrameWidgetClass "{6A5F000000001053}" {
+       Name "Killed"
+       Slot OverlayWidgetSlot "{6A5F00000000104F}" {
+        HorizontalAlign 2
+        VerticalAlign 1
+        Padding 0 0 44 0
+       }
+       "Is Visible" 0
+       {
+        TextWidgetClass "{6A5F000000001052}" {
+         Name "Text0"
+         Slot FrameWidgetSlot "{6A5F000000001050}" {
+          Anchor 0 0 0 0
+          PositionX 0
+          OffsetLeft 0
+          PositionY 0
+          OffsetTop 0
+          SizeX 44
+          OffsetRight -44
+          SizeY 26
+          OffsetBottom -26
+         }
+         Color 0.8070 0.1170 0.1170 1
+         Text "KIA"
+         "Font Size" 18
+         "Min Font Size" 9
+         "Horizontal Alignment" Center
+         "Vertical Alignment" Center
+         Wrap 0
+         FontProperties FontProperties "{6A5F000000001051}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+          OutlineSize 0
+         }
+        }
+       }
+      }
       ImageWidgetClass "{6A5F00000000102C}" {
        Name "Slotted"
        Slot OverlayWidgetSlot "{6A5F00000000102B}" {

@@ -241,6 +241,23 @@ class COA_RespawnManager : ScriptComponent
 		int remaining = slotData.GetSlotRespawnsRemaining();
 		return (remaining > 0 || remaining == -1);
 	}
+
+	//------------------------------------------------------------------------------------------------
+	//! True when a dead slot can still come back: respawns are on and its slot or side has respawns left
+	bool CanSlotRespawn(COA_SlotData slotData)
+	{
+		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
+		if (!slotData || !gamemode || !m_bCurrentRespawnEnabled)
+			return false;
+
+		if (gamemode.m_eRespawnMode == COA_ERespawnMode.SLOT)
+		{
+			int remaining = slotData.GetSlotRespawnsRemaining();
+			return (remaining > 0 || remaining == -1);
+		}
+
+		return TicketsRemaining(slotData.GetSlotFactionKey());
+	}
 	//------------------------------------------------------------------------------------------------
 	void SubtractTicket(FactionKey faction, int amount, bool force = false)
 	{

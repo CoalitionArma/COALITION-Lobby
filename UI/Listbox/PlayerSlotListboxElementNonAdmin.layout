@@ -257,7 +257,7 @@ ButtonWidgetClass {
           SizeY 26
           OffsetBottom -26
          }
-         Color 0.5841 0.0369 0.0369 1
+         Color 0.8070 0.1170 0.1170 1
          Text "KIA"
          "Font Size" 18
          "Min Font Size" 9

@@ -65,6 +65,8 @@ class COA_Gamemode : SCR_BaseGameMode
 
 	[Attribute("0", UIWidgets.Auto, desc: "Minutes a disconnected player's body is kept for them to reconnect into. When it runs out the body is removed and the slot is marked dead, so a late return goes to spectator. 0 = keep the body until the player returns or the slot is cleared.", category: "Gamemode Settings - Respawn")]
 	int m_iDisconnectedBodyTimeoutMinutes;
+
+	protected static const int DEAD_SLOT_RELEASE_MS = 300000; //!< How long a dead player's slot waits for them after they leave (respawn missions)
 	
 	[Attribute("45", UIWidgets.Hidden)]
 	int m_iTimeLimitMinutes;
@@ -535,10 +537,10 @@ class COA_Gamemode : SCR_BaseGameMode
 		// GetPlayerIdentityId(playerId) again here
 		if (IsMaster() && m_SlottingManager)
 		{
+			int disconnectSlotId = m_SlottingManager.GetPlayerSlotID(playerId);
 			string disconnectGuid;
 			if (m_mPlayerGuidById.Find(playerId, disconnectGuid) && !disconnectGuid.IsEmpty())
 			{
-				int disconnectSlotId = m_SlottingManager.GetPlayerSlotID(playerId);
 				if (disconnectSlotId >= 0)
 				{
 					m_mReconnectSlotByGuid.Set(disconnectGuid, disconnectSlotId);
@@ -549,6 +551,11 @@ class COA_Gamemode : SCR_BaseGameMode
 				}
 			}
 			m_mPlayerGuidById.Remove(playerId);
+
+			// A dead player's slot opens for others if they don't return (respawn missions)
+			COA_SlotData disconnectSlotData = m_SlottingManager.GetSlotData(disconnectSlotId);
+			if (disconnectSlotData && disconnectSlotData.GetIsDeadSlot())
+				GetGame().GetCallqueue().CallLater(ReleaseDeadSlot, DEAD_SLOT_RELEASE_MS, false, disconnectSlotId, playerId);
 		}
 		
 		// RespawnSystemComponent is not a SCR_BaseGameModeComponent, so for now we have to
@@ -639,12 +646,58 @@ class COA_Gamemode : SCR_BaseGameMode
 			return;
 
 		string slotName = slotData.GetSlotName();
+		int slotPlayerId = slotData.GetSlotCurrentPlayerId();
 		m_SlottingManager.CleanupCharacterFromSlot(slotData);
 		m_SlottingManager.UpdateSlotDeathState(slotId, true);
 		m_mReconnectSlotByGuid.Remove(guid);
 
 		if (m_RplBroadcastManager)
 			m_RplBroadcastManager.LogAdminAction(string.Format("Disconnected %1 removed after %2 min without reconnecting", slotName, m_iDisconnectedBodyTimeoutMinutes), -1, false, COA_EAdminLogLevel.Low);
+
+		ReleaseDeadSlot(slotId, slotPlayerId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Opens a dead slot whose player left and hasn't returned, so another player can take it.
+	//! Only while the slot can still respawn; otherwise it stays dead and shows as KIA.
+	//! \param[in] slotId
+	//! \param[in] playerId the player who held the slot when it was scheduled
+	protected void ReleaseDeadSlot(int slotId, int playerId)
+	{
+		if (!IsMaster() || !m_SlottingManager || !m_RespawnManager)
+			return;
+
+		// Respawned, reclaimed on reconnect, or emptied meanwhile
+		COA_SlotData slotData = m_SlottingManager.GetSlotData(slotId);
+		if (!slotData || !slotData.GetIsDeadSlot() || slotData.GetSlotCurrentPlayerId() != playerId)
+			return;
+
+		// Out of respawns: the slot stays dead and shows as KIA
+		if (!m_RespawnManager.CanSlotRespawn(slotData))
+			return;
+
+		if (GetGame().GetPlayerManager().IsPlayerConnected(playerId))
+			return;
+
+		array<string> staleGuids = {};
+		foreach (string guid, int reconnectSlotId : m_mReconnectSlotByGuid)
+		{
+			if (reconnectSlotId == slotId)
+				staleGuids.Insert(guid);
+		}
+
+		foreach (string guid : staleGuids)
+		{
+			m_mReconnectSlotByGuid.Remove(guid);
+		}
+
+		// Drop the slot's link to the body first so clearing the player leaves the body in the world
+		m_SlottingManager.UpdateSlotCharacter(slotId, RplId.Invalid());
+		m_SlottingManager.UpdateSlotDeathState(slotId, false);
+		m_SlottingManager.UpdateSlotPlayerID(slotId, 0);
+
+		if (m_RplBroadcastManager)
+			m_RplBroadcastManager.LogAdminAction(string.Format("%1 opened: its dead player left and did not return", slotData.GetSlotName()), -1, false, COA_EAdminLogLevel.Low);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -745,6 +798,8 @@ class COA_Gamemode : SCR_BaseGameMode
 				if (killerPlayerId > 0)
 					killerName = GetGame().GetPlayerManager().GetPlayerName(killerPlayerId);
 				m_SlottingManager.UpdateSlotKillerName(slotID, killerName);
+
+				GetGame().GetCallqueue().CallLater(ReleaseDeadSlot, DEAD_SLOT_RELEASE_MS, false, slotID, m_SlottingManager.GetSlotData(slotID).GetSlotCurrentPlayerId());
 			}
 		}
 	}

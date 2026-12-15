@@ -1454,11 +1454,13 @@ class COA_SlottingMenu: ChimeraMenuBase
 			if (slotData.GetIsLockedSlot() && !isAdmin && slotData.GetSlotCurrentPlayerId() <= 0)
 				continue;
 
-			// Track dead slots but don't display them
-			if (slotData.GetIsDeadSlot())
+			// Dead slots that can respawn are hidden; the rest show as KIA
+			bool killed = slotData.GetIsDeadSlot();
+			if (killed)
 			{
 				deadPlayersInGroup++;
-				continue;
+				if (!ShowAsKilled(slotData))
+					continue;
 			}
 
 			// Skip dead empty slots
@@ -1492,6 +1494,9 @@ class COA_SlottingMenu: ChimeraMenuBase
 			else
 				isGroupFull = false;
 
+			if (killed)
+				ShowSlotKilled(slotIndex);
+
 			// subscribe to SlotButton's m_OnClicked specifically so that
 			// clicking LockButton or KickButton does NOT propagate up and accidentally trigger
 			// slot selection. Fall back to the element's own m_OnClicked only for layouts that
@@ -1513,7 +1518,8 @@ class COA_SlottingMenu: ChimeraMenuBase
 			if ((slotType == COA_ESlotType.TEAM_LEADER
 				|| slotType == COA_ESlotType.SQUAD_LEADER
 				|| slotType == COA_ESlotType.MEDIC)
-				&& slotData.GetSlotCurrentPlayerId() > 0)
+				&& slotData.GetSlotCurrentPlayerId() > 0
+				&& !killed)
 			{
 				AddLeaderToOrbat(slotData, slotId, orbatGroupIndex, leadersInGroup);
 				leadersInGroup++;
@@ -1523,6 +1529,26 @@ class COA_SlottingMenu: ChimeraMenuBase
 			if (isAdmin)
 				SetupAdminSlotControls(slotIndex, slotData);
 		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! True when a dead slot shows as KIA instead of being hidden (it can't respawn)
+	protected bool ShowAsKilled(COA_SlotData slotData)
+	{
+		COA_RespawnManager respawnManager = COA_RespawnManager.GetInstance();
+		return !respawnManager || !respawnManager.CanSlotRespawn(slotData);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void ShowSlotKilled(int slotIndex)
+	{
+		COA_ListBoxElementComponent elem = m_cSlotListBoxComponent.GetCRFElementComponent(slotIndex);
+		if (!elem)
+			return;
+
+		FrameWidget killedWidget = elem.GetDeathWidget();
+		if (killedWidget)
+			killedWidget.SetVisible(true);
 	}
 	
 	/**
@@ -2647,10 +2673,11 @@ class COA_SlottingMenu: ChimeraMenuBase
 	 */
 	private void HandlePlayerSlotSelection(int slotId, COA_SlottingManager slottingManager, int localPlayerId)
 	{
-		int currentPlayerId = slottingManager.GetSlotData(slotId).GetSlotCurrentPlayerId();
+		COA_SlotData slotData = slottingManager.GetSlotData(slotId);
+		int currentPlayerId = slotData.GetSlotCurrentPlayerId();
 		
-		// Skip if slot is already taken by someone else
-		if (currentPlayerId != 0 && currentPlayerId != localPlayerId)
+		// Skip if slot is already taken by someone else, or is a KIA slot
+		if ((currentPlayerId != 0 && currentPlayerId != localPlayerId) || slotData.GetIsDeadSlot())
 			return;
 		
 		// If player is already in this slot, unslot them

@@ -800,7 +800,7 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 			if (callerId <= 0 || !slotData)
 				return;
 
-			bool claimingForSelf = playerId == callerId && !slotData.GetIsLockedSlot();
+			bool claimingForSelf = playerId == callerId && !slotData.GetIsLockedSlot() && !slotData.GetIsDeadSlot();
 			bool leavingOwnSlot = playerId == 0 && slotData.GetSlotCurrentPlayerId() == callerId;
 			if (!claimingForSelf && !leavingOwnSlot)
 				return;
