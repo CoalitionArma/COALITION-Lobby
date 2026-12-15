@@ -7,9 +7,11 @@ class COA_UtilityRadialActionsClass : ScriptComponentClass
 //! am I missing any of my kit. Added next to COA_PlaceRallyPointAction under COA_PlayerRadialMenuManager.
 class COA_UtilityRadialActions : ScriptComponent
 {
-	protected ref SCR_SelectionMenuEntry m_RequestMedic;
-	protected ref SCR_SelectionMenuEntry m_ShowFrequencies;
-	protected ref SCR_SelectionMenuEntry m_CheckGear;
+	protected ref COA_PlayerRadialMenuCategory m_Support;
+	protected ref COA_PlayerRadialMenuCategory m_Info;
+	protected ref SCR_SelectionMenuEntryCommand m_RequestMedic;
+	protected ref SCR_SelectionMenuEntryCommand m_ShowFrequencies;
+	protected ref SCR_SelectionMenuEntryCommand m_CheckGear;
 
 	//------------------------------------------------------------------------------------------------
 	override void OnPostInit(IEntity owner)
@@ -20,21 +22,29 @@ class COA_UtilityRadialActions : ScriptComponent
 		if (!radialMenu)
 			return;
 
-		m_RequestMedic = new SCR_SelectionMenuEntry();
+		m_RequestMedic = new SCR_SelectionMenuEntryCommand();
 		m_RequestMedic.SetId("support_request_medic");
 		m_RequestMedic.SetName("Request medic");
+		m_RequestMedic.SetIcon("{3262679C50EF4F01}UI/Textures/Icons/icons_wrapperUI.imageset", "medical");
+		m_RequestMedic.SetCommandText("Request medic");
 
-		m_ShowFrequencies = new SCR_SelectionMenuEntry();
+		m_ShowFrequencies = new SCR_SelectionMenuEntryCommand();
 		m_ShowFrequencies.SetId("info_frequencies");
 		m_ShowFrequencies.SetName("My frequencies");
+		m_ShowFrequencies.SetIcon("{FDD5423E69D007F8}UI/Textures/Icons/icons_wrapperUI-128.imageset", "VON_radio");
+		m_ShowFrequencies.SetCommandText("My frequencies");
 
-		m_CheckGear = new SCR_SelectionMenuEntry();
+		m_CheckGear = new SCR_SelectionMenuEntryCommand();
 		m_CheckGear.SetId("info_check_gear");
 		m_CheckGear.SetName("Check my gear");
+		m_CheckGear.SetIcon("{3262679C50EF4F01}UI/Textures/Icons/icons_wrapperUI.imageset", "rifle-us");
+		m_CheckGear.SetCommandText("Check my gear");
 
-		radialMenu.RegisterEntry("Support", m_RequestMedic);
-		radialMenu.RegisterEntry("Info", m_ShowFrequencies);
-		radialMenu.RegisterEntry("Info", m_CheckGear);
+		m_Support = radialMenu.RegisterCategory("Support", "{3262679C50EF4F01}UI/Textures/Icons/icons_wrapperUI.imageset", "VON_radio");
+		m_Info = radialMenu.RegisterCategory("Info", "{3262679C50EF4F01}UI/Textures/Icons/icons_wrapperUI.imageset", "detailsCircle");
+		radialMenu.RegisterEntry(m_Support, m_RequestMedic);
+		radialMenu.RegisterEntry(m_Info, m_ShowFrequencies);
+		radialMenu.RegisterEntry(m_Info, m_CheckGear);
 		radialMenu.GetOnBeforeOpen().Insert(UpdateAvailability);
 		radialMenu.GetOnActionPerformed().Insert(OnPerformAction);
 	}
