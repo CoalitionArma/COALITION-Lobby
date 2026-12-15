@@ -761,7 +761,7 @@ FrameWidgetClass {
        }
        "Z Order" 2
        Color 0.8632 0.8879 0.9301 1
-       Text "PHASE 1 OF 3 · LEADERS & MEDICS ONLY"
+       Text "PHASE 1 OF 4 · NOBODY CAN SLOT"
        "Font Size" 18
        "Min Font Size" 9
        "Horizontal Alignment" Left
@@ -2235,9 +2235,9 @@ FrameWidgetClass {
      "Z Order" 2
      Color 0.0467 0.2582 0.9823 1
     }
-    TextWidgetClass "{6A5C0000000010E5}" {
-     Name "SlotListTitle"
-     Slot FrameWidgetSlot "{6A5C0000000010E3}" {
+    HorizontalLayoutWidgetClass "{6B1000050000001B}" {
+     Name "SlotListHeader"
+     Slot FrameWidgetSlot "{6B1000050000001C}" {
       Anchor 0 0 0 0
       PositionX 42
       OffsetLeft 42
@@ -2247,16 +2247,166 @@ FrameWidgetClass {
       OffsetRight -662
       SizeY 44
       OffsetBottom -54
+      SizeToContent 1
      }
      "Z Order" 2
-     Color 0.8632 0.8879 0.9301 1
-     Text ""
-     "Font Size" 28
-     "Min Font Size" 15
-     "Horizontal Alignment" Left
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6A5C0000000010E4}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     {
+      TextWidgetClass "{6A5C0000000010E5}" {
+       Name "SlotListTitle"
+       Slot LayoutSlot "{6A5C0000000010E3}" {
+        VerticalAlign 1
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text ""
+       "Font Size" 28
+       "Min Font Size" 15
+       "Horizontal Alignment" Left
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6A5C0000000010E4}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+      ButtonWidgetClass "{6B10000500000002}" {
+       Name "SideRollButton"
+       Slot LayoutSlot "{6B10000500000001}" {
+        VerticalAlign 1
+        Padding 24 0 0 0
+       }
+       "Is Visible" 0
+       Color 1 1 1 0
+       "no focus" 1
+       components {
+        SCR_ButtonTextComponent "{6B10000500000003}" {
+         m_bUseColorization 0
+         m_sTextWidgetName ""
+        }
+       }
+       {
+        OverlayWidgetClass "{6B10000500000004}" {
+         Name "RollOverlay"
+         Slot ButtonWidgetSlot "{6B10000500000005}" {
+          HorizontalAlign 3
+          VerticalAlign 3
+         }
+         "Ignore Cursor" 1
+         {
+          ImageWidgetClass "{6B10000500000006}" {
+           Name "RollBG"
+           Slot OverlayWidgetSlot "{6B10000500000007}" {
+            HorizontalAlign 3
+            VerticalAlign 3
+           }
+           "Ignore Cursor" 1
+           Color 0.0232 0.0284 0.0437 1
+          }
+          PanelWidgetClass "{6B10000500000008}" {
+           Name "RollOutline"
+           Slot OverlayWidgetSlot "{6B10000500000009}" {
+            HorizontalAlign 3
+            VerticalAlign 3
+           }
+           "Ignore Cursor" 1
+           Color 0.0513 0.3050 1.0000 1
+           style outline_1px
+          }
+          HorizontalLayoutWidgetClass "{6B1000050000000A}" {
+           Name "RollContent"
+           Slot OverlayWidgetSlot "{6B1000050000000B}" {
+            HorizontalAlign 1
+            VerticalAlign 1
+            Padding 10 5 5 5
+           }
+           "Ignore Cursor" 1
+           {
+            ImageWidgetClass "{6B1000050000000C}" {
+             Name "RollImage"
+             Slot LayoutSlot "{6B1000050000000D}" {
+              VerticalAlign 1
+             }
+             "Ignore Cursor" 1
+             Color 0.8632 0.8879 0.9301 1
+             Texture "{549C1EB0595A2F88}UI/Textures/Editor/ContentBrowser/ContentBrowser_Trait_Random.edds"
+             Size 20 20
+            }
+            TextWidgetClass "{6B1000050000000E}" {
+             Name "RollLabel"
+             Slot LayoutSlot "{6B1000050000000F}" {
+              VerticalAlign 1
+              Padding 8 0 0 0
+             }
+             "Ignore Cursor" 1
+             Color 0.8632 0.8879 0.9301 1
+             Text "SIDE ROLL"
+             "Font Size" 15
+             "Min Font Size" 9
+             "Vertical Alignment" Center
+             Wrap 0
+             FontProperties FontProperties "{6B10000500000010}" {
+              Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+              OutlineSize 0
+             }
+            }
+            OverlayWidgetClass "{6B10000500000011}" {
+             Name "RollBadge"
+             Slot LayoutSlot "{6B10000500000012}" {
+              VerticalAlign 1
+              Padding 8 0 0 0
+             }
+             "Ignore Cursor" 1
+             {
+              ImageWidgetClass "{6B10000500000013}" {
+               Name "RollBadgeBG"
+               Slot OverlayWidgetSlot "{6B10000500000014}" {
+                HorizontalAlign 3
+                VerticalAlign 3
+               }
+               "Ignore Cursor" 1
+               Color 0.0273 0.1119 0.5210 1
+              }
+              TextWidgetClass "{6B10000500000015}" {
+               Name "RollCount"
+               Slot OverlayWidgetSlot "{6B10000500000016}" {
+                HorizontalAlign 1
+                VerticalAlign 1
+                Padding 5 1 5 1
+               }
+               "Ignore Cursor" 1
+               Color 0.8632 0.8879 0.9301 1
+               Text "0"
+               "Font Size" 14
+               "Min Font Size" 9
+               "Horizontal Alignment" Center
+               "Vertical Alignment" Center
+               Wrap 0
+               FontProperties FontProperties "{6B10000500000017}" {
+                Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+                OutlineSize 0
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+      TextWidgetClass "{6B10000500000018}" {
+       Name "SideRollText"
+       Slot LayoutSlot "{6B10000500000019}" {
+        VerticalAlign 1
+        Padding 12 0 0 0
+       }
+       Color 0.3968 0.4564 0.6038 1
+       Text ""
+       "Font Size" 16
+       "Min Font Size" 9
+       "Vertical Alignment" Center
+       Wrap 0
+       FontProperties FontProperties "{6B1000050000001A}" {
+        Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+       }
+      }
      }
     }
     TextWidgetClass "{6A5C0000000010E8}" {
@@ -3001,6 +3151,31 @@ FrameWidgetClass {
         Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
        }
       }
+     }
+    }
+    TextWidgetClass "{6B1000050000001D}" {
+     Name "NextRollHint"
+     Slot FrameWidgetSlot "{6B1000050000001E}" {
+      Anchor 1 0.5 1 0.5
+      PositionX -690
+      OffsetLeft -690
+      PositionY -22
+      OffsetTop -22
+      SizeX 156
+      OffsetRight 534
+      SizeY 44
+      OffsetBottom -22
+     }
+     "Is Visible" 0
+     Color 0.3968 0.4564 0.6038 1
+     Text "Next phase rolls leader and medic slots"
+     "Font Size" 15
+     "Min Font Size" 9
+     "Horizontal Alignment" Right
+     "Vertical Alignment" Center
+     Wrap 1
+     FontProperties FontProperties "{6B1000050000001F}" {
+      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
      }
     }
     OverlayWidgetClass "{6A5C000000001125}" {

@@ -52,12 +52,12 @@ SizeLayoutWidgetClass {
      Name "SymbolWidget"
      Slot FrameWidgetSlot "{6A5F00000000105D}" {
       Anchor 0 0.5 0 0.5
-      PositionX 46
-      OffsetLeft 46
+      PositionX 90
+      OffsetLeft 90
       PositionY -14
       OffsetTop -14
       SizeX 40
-      OffsetRight -86
+      OffsetRight -130
       SizeY 28
       OffsetBottom -14
      }
@@ -79,11 +79,11 @@ SizeLayoutWidgetClass {
      Name "RolesGroupName"
      Slot FrameWidgetSlot "{6A5F000000001061}" {
       Anchor 0 0 1 1
-      PositionX 98
-      OffsetLeft 98
+      PositionX 142
+      OffsetLeft 142
       PositionY 0
       OffsetTop 0
-      SizeX -114
+      SizeX -158
       OffsetRight 16
       SizeY 0
       OffsetBottom 0
@@ -148,6 +148,198 @@ SizeLayoutWidgetClass {
       FrameWidgetClass "{6A5F000000001068}" {
        Name "LockButtonFrame"
        Slot ButtonWidgetSlot "{6A5F000000001067}" {
+       }
+      }
+     }
+    }
+    ButtonWidgetClass "{6B10000300000002}" {
+     Name "SettingsButton"
+     Slot FrameWidgetSlot "{6B10000300000001}" {
+      Anchor 0 0.5 0 0.5
+      PositionX 46
+      OffsetLeft 46
+      PositionY -16
+      OffsetTop -16
+      SizeX 38
+      OffsetRight -84
+      SizeY 32
+      OffsetBottom -16
+     }
+     "Is Visible" 0
+     Color 1 1 1 0
+     "no focus" 1
+     components {
+      SCR_ButtonTextComponent "{6B10000300000003}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      SizeLayoutWidgetClass "{6B10000300000004}" {
+       Name "SettingsSize"
+       Slot ButtonWidgetSlot "{6B10000300000005}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Ignore Cursor" 1
+       AllowWidthOverride 1
+       WidthOverride 38
+       AllowHeightOverride 1
+       HeightOverride 32
+       {
+        ImageWidgetClass "{6B10000300000006}" {
+         Name "SettingsImage"
+         Slot AlignableSlot "{6B10000300000007}" {
+          HorizontalAlign 1
+          VerticalAlign 1
+         }
+         "Ignore Cursor" 1
+         Color 0.8632 0.8879 0.9301 1
+         Texture "{EC6AC42424B086C4}UI/Textures/Icons/iconSettings.edds"
+         Size 24 24
+        }
+       }
+      }
+     }
+    }
+    HorizontalLayoutWidgetClass "{6B1000030000001F}" {
+     Name "HeaderTools"
+     Slot FrameWidgetSlot "{6B10000300000020}" {
+      Anchor 1 0.5 1 0.5
+      PositionX -10
+      OffsetLeft -10
+      PositionY 0
+      OffsetTop 0
+      SizeX 200
+      OffsetRight -190
+      SizeY 32
+      OffsetBottom -32
+      Alignment 1 0.5
+      SizeToContent 1
+     }
+     {
+      ButtonWidgetClass "{6B10000300000009}" {
+       Name "SquadRollButton"
+       Slot LayoutSlot "{6B10000300000008}" {
+        VerticalAlign 1
+       }
+       "Is Visible" 0
+       Color 1 1 1 0
+       "no focus" 1
+       components {
+        SCR_ButtonTextComponent "{6B1000030000000A}" {
+         m_bUseColorization 0
+         m_sTextWidgetName ""
+        }
+       }
+       {
+        OverlayWidgetClass "{6B1000030000000B}" {
+         Name "RollOverlay"
+         Slot ButtonWidgetSlot "{6B1000030000000C}" {
+          HorizontalAlign 3
+          VerticalAlign 3
+         }
+         "Ignore Cursor" 1
+         {
+          ImageWidgetClass "{6B1000030000000D}" {
+           Name "RollBG"
+           Slot OverlayWidgetSlot "{6B1000030000000E}" {
+            HorizontalAlign 3
+            VerticalAlign 3
+           }
+           "Ignore Cursor" 1
+           Color 0.0232 0.0284 0.0437 1
+          }
+          PanelWidgetClass "{6B1000030000000F}" {
+           Name "RollOutline"
+           Slot OverlayWidgetSlot "{6B10000300000010}" {
+            HorizontalAlign 3
+            VerticalAlign 3
+           }
+           "Ignore Cursor" 1
+           Color 0.0513 0.3050 1.0000 1
+           style outline_1px
+          }
+          HorizontalLayoutWidgetClass "{6B10000300000011}" {
+           Name "RollContent"
+           Slot OverlayWidgetSlot "{6B10000300000012}" {
+            HorizontalAlign 1
+            VerticalAlign 1
+            Padding 10 5 5 5
+           }
+           "Ignore Cursor" 1
+           {
+            ImageWidgetClass "{6B10000300000013}" {
+             Name "RollImage"
+             Slot LayoutSlot "{6B10000300000014}" {
+              VerticalAlign 1
+             }
+             "Ignore Cursor" 1
+             Color 0.8632 0.8879 0.9301 1
+             Texture "{549C1EB0595A2F88}UI/Textures/Editor/ContentBrowser/ContentBrowser_Trait_Random.edds"
+             Size 20 20
+            }
+            TextWidgetClass "{6B10000300000015}" {
+             Name "RollLabel"
+             Slot LayoutSlot "{6B10000300000016}" {
+              VerticalAlign 1
+              Padding 8 0 0 0
+             }
+             "Ignore Cursor" 1
+             Color 0.8632 0.8879 0.9301 1
+             Text "SQUAD ROLL"
+             "Font Size" 15
+             "Min Font Size" 9
+             "Vertical Alignment" Center
+             Wrap 0
+             FontProperties FontProperties "{6B10000300000017}" {
+              Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+              OutlineSize 0
+             }
+            }
+            OverlayWidgetClass "{6B10000300000018}" {
+             Name "RollBadge"
+             Slot LayoutSlot "{6B10000300000019}" {
+              VerticalAlign 1
+              Padding 8 0 0 0
+             }
+             "Ignore Cursor" 1
+             {
+              ImageWidgetClass "{6B1000030000001A}" {
+               Name "RollBadgeBG"
+               Slot OverlayWidgetSlot "{6B1000030000001B}" {
+                HorizontalAlign 3
+                VerticalAlign 3
+               }
+               "Ignore Cursor" 1
+               Color 0.0273 0.1119 0.5210 1
+              }
+              TextWidgetClass "{6B1000030000001C}" {
+               Name "RollCount"
+               Slot OverlayWidgetSlot "{6B1000030000001D}" {
+                HorizontalAlign 1
+                VerticalAlign 1
+                Padding 5 1 5 1
+               }
+               "Ignore Cursor" 1
+               Color 0.8632 0.8879 0.9301 1
+               Text "0"
+               "Font Size" 14
+               "Min Font Size" 9
+               "Horizontal Alignment" Center
+               "Vertical Alignment" Center
+               Wrap 0
+               FontProperties FontProperties "{6B1000030000001E}" {
+                Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+                OutlineSize 0
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
        }
       }
      }

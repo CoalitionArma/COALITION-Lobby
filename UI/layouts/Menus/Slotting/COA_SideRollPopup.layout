@@ -1,0 +1,335 @@
+FrameWidgetClass {
+ Name "SideRollPopup"
+ Slot FrameWidgetSlot "{6B1000060000003A}" {
+  Anchor 0.5 0.5 0.5 0.5
+  PositionX -20
+  OffsetLeft -20
+  PositionY 0
+  OffsetTop 0
+  SizeX 480
+  OffsetRight -460
+  SizeY 200
+  OffsetBottom -200
+  Alignment 0.5 0.5
+  SizeToContent 1
+ }
+ "Z Order" 50
+ {
+  SizeLayoutWidgetClass "{6B10000600000039}" {
+   Name "SideRollPopupSize"
+   Slot FrameWidgetSlot "{6B10000600000038}" {
+    Anchor 0 0 0 0
+    PositionX 0
+    OffsetLeft 0
+    PositionY 0
+    OffsetTop 0
+    SizeX 480
+    OffsetRight -480
+    SizeY 200
+    OffsetBottom -200
+    SizeToContent 1
+   }
+   AllowWidthOverride 1
+   WidthOverride 480
+   {
+    OverlayWidgetClass "{6B10000600000037}" {
+     Name "SideRollPopupOverlay"
+     Slot AlignableSlot "{6B10000600000032}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     {
+      ImageWidgetClass "{6B10000600000034}" {
+       Name "SideRollPopupBG"
+       Slot OverlayWidgetSlot "{6B10000600000033}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Ignore Cursor" 1
+       Color 0.0116 0.0137 0.0212 1
+      }
+      PanelWidgetClass "{6B10000600000036}" {
+       Name "SideRollPopupBorder"
+       Slot OverlayWidgetSlot "{6B10000600000035}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Ignore Cursor" 1
+       Color 1 1 1 0.013
+       style outline_1px
+      }
+      VerticalLayoutWidgetClass "{6B10000600000031}" {
+       Name "SideRollPopupContent"
+       Slot OverlayWidgetSlot "{6B10000600000030}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+        Padding 22 22 22 22
+       }
+       {
+        OverlayWidgetClass "{6B10000600000024}" {
+         Name "SideRollPopupTop"
+         Slot LayoutSlot "{6B10000600000023}" {
+          HorizontalAlign 3
+         }
+         "Ignore Cursor" 1
+         {
+          SizeLayoutWidgetClass "{6B1000060000001B}" {
+           Name "SideRollPopupBar"
+           Slot OverlayWidgetSlot "{6B10000600000018}" {
+            HorizontalAlign 0
+            VerticalAlign 1
+           }
+           AllowWidthOverride 1
+           WidthOverride 28
+           AllowHeightOverride 1
+           HeightOverride 3
+           {
+            ImageWidgetClass "{6B1000060000001A}" {
+             Name "SideRollPopupBarImage"
+             Slot AlignableSlot "{6B10000600000019}" {
+              HorizontalAlign 3
+              VerticalAlign 3
+             }
+             "Ignore Cursor" 1
+             Color 0.5841 0.0369 0.0369 1
+            }
+           }
+          }
+          ButtonWidgetClass "{6B10000600000022}" {
+           Name "SideRollPopupCloseButton"
+           Slot OverlayWidgetSlot "{6B1000060000001C}" {
+            HorizontalAlign 2
+            VerticalAlign 1
+           }
+           Color 1 1 1 0
+           "no focus" 1
+           components {
+            SCR_ButtonTextComponent "{6B1000060000001D}" {
+             m_bUseColorization 0
+             m_sTextWidgetName ""
+            }
+           }
+           {
+            SizeLayoutWidgetClass "{6B10000600000021}" {
+             Name "SideRollPopupCloseSize"
+             Slot ButtonWidgetSlot "{6B1000060000001E}" {
+              HorizontalAlign 3
+              VerticalAlign 3
+             }
+             AllowWidthOverride 1
+             WidthOverride 32
+             AllowHeightOverride 1
+             HeightOverride 32
+             {
+              ImageWidgetClass "{6B10000600000020}" {
+               Name "SideRollPopupCloseImage"
+               Slot AlignableSlot "{6B1000060000001F}" {
+                HorizontalAlign 1
+                VerticalAlign 1
+               }
+               "Ignore Cursor" 1
+               Color 0.8632 0.8879 0.9301 1
+               Texture "{BA29CA05FF6FE474}UI/Images/LobbyImages/cross.edds"
+               Size 16 16
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+        TextWidgetClass "{6B10000600000026}" {
+         Name "SideRollPopupTitle"
+         Slot LayoutSlot "{6B10000600000025}" {
+          HorizontalAlign 3
+          Padding 0 12 0 0
+         }
+         "Ignore Cursor" 1
+         Color 0.8632 0.8879 0.9301 1
+         Text "ROLL FOR BLUFOR"
+         "Font Size" 24
+         "Min Font Size" 9
+         "Vertical Alignment" Center
+         Wrap 0
+         FontProperties FontProperties "{6B10000600000027}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+          OutlineSize 0
+         }
+        }
+        TextWidgetClass "{6B10000600000029}" {
+         Name "SideRollPopupBody"
+         Slot LayoutSlot "{6B10000600000028}" {
+          HorizontalAlign 3
+          Padding 0 12 0 0
+         }
+         "Ignore Cursor" 1
+         Color 0.3968 0.4564 0.6038 1
+         Text "Sign up to be rolled into any rolled BLUFOR slot. Close this and the dice stays next to “Rolling” above."
+         "Font Size" 17
+         "Min Font Size" 9
+         "Vertical Alignment" Center
+         Wrap 1
+         FontProperties FontProperties "{6B1000060000002A}" {
+          Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+          OutlineSize 0
+         }
+        }
+        HorizontalLayoutWidgetClass "{6B1000060000002F}" {
+         Name "SideRollPopupRow"
+         Slot LayoutSlot "{6B1000060000002B}" {
+          HorizontalAlign 3
+          Padding 0 12 0 0
+         }
+         "Ignore Cursor" 0
+         {
+          ButtonWidgetClass "{6B10000600000002}" {
+           Name "SideRollPopupButton"
+           Slot LayoutSlot "{6B10000600000001}" {
+            VerticalAlign 1
+           }
+           Color 1 1 1 0
+           "no focus" 1
+           components {
+            SCR_ButtonTextComponent "{6B10000600000003}" {
+             m_bUseColorization 0
+             m_sTextWidgetName ""
+            }
+           }
+           {
+            OverlayWidgetClass "{6B10000600000004}" {
+             Name "RollOverlay"
+             Slot ButtonWidgetSlot "{6B10000600000005}" {
+              HorizontalAlign 3
+              VerticalAlign 3
+             }
+             "Ignore Cursor" 1
+             {
+              ImageWidgetClass "{6B10000600000006}" {
+               Name "RollBG"
+               Slot OverlayWidgetSlot "{6B10000600000007}" {
+                HorizontalAlign 3
+                VerticalAlign 3
+               }
+               "Ignore Cursor" 1
+               Color 0.0232 0.0284 0.0437 1
+              }
+              PanelWidgetClass "{6B10000600000008}" {
+               Name "RollOutline"
+               Slot OverlayWidgetSlot "{6B10000600000009}" {
+                HorizontalAlign 3
+                VerticalAlign 3
+               }
+               "Ignore Cursor" 1
+               Color 0.0513 0.3050 1.0000 1
+               style outline_1px
+              }
+              HorizontalLayoutWidgetClass "{6B1000060000000A}" {
+               Name "RollContent"
+               Slot OverlayWidgetSlot "{6B1000060000000B}" {
+                HorizontalAlign 1
+                VerticalAlign 1
+                Padding 10 7 7 7
+               }
+               "Ignore Cursor" 1
+               {
+                ImageWidgetClass "{6B1000060000000C}" {
+                 Name "RollImage"
+                 Slot LayoutSlot "{6B1000060000000D}" {
+                  VerticalAlign 1
+                 }
+                 "Ignore Cursor" 1
+                 Color 0.8632 0.8879 0.9301 1
+                 Texture "{549C1EB0595A2F88}UI/Textures/Editor/ContentBrowser/ContentBrowser_Trait_Random.edds"
+                 Size 20 20
+                }
+                TextWidgetClass "{6B1000060000000E}" {
+                 Name "RollLabel"
+                 Slot LayoutSlot "{6B1000060000000F}" {
+                  VerticalAlign 1
+                  Padding 8 0 0 0
+                 }
+                 "Ignore Cursor" 1
+                 Color 0.8632 0.8879 0.9301 1
+                 Text "JOIN SIDE ROLL"
+                 "Font Size" 17
+                 "Min Font Size" 9
+                 "Vertical Alignment" Center
+                 Wrap 0
+                 FontProperties FontProperties "{6B10000600000010}" {
+                  Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+                  OutlineSize 0
+                 }
+                }
+                OverlayWidgetClass "{6B10000600000011}" {
+                 Name "RollBadge"
+                 Slot LayoutSlot "{6B10000600000012}" {
+                  VerticalAlign 1
+                  Padding 8 0 0 0
+                 }
+                 "Ignore Cursor" 1
+                 {
+                  ImageWidgetClass "{6B10000600000013}" {
+                   Name "RollBadgeBG"
+                   Slot OverlayWidgetSlot "{6B10000600000014}" {
+                    HorizontalAlign 3
+                    VerticalAlign 3
+                   }
+                   "Ignore Cursor" 1
+                   Color 0.0273 0.1119 0.5210 1
+                  }
+                  TextWidgetClass "{6B10000600000015}" {
+                   Name "RollCount"
+                   Slot OverlayWidgetSlot "{6B10000600000016}" {
+                    HorizontalAlign 1
+                    VerticalAlign 1
+                    Padding 5 1 5 1
+                   }
+                   "Ignore Cursor" 1
+                   Color 0.8632 0.8879 0.9301 1
+                   Text "0"
+                   "Font Size" 14
+                   "Min Font Size" 9
+                   "Horizontal Alignment" Center
+                   "Vertical Alignment" Center
+                   Wrap 0
+                   FontProperties FontProperties "{6B10000600000017}" {
+                    Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+                    OutlineSize 0
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+          TextWidgetClass "{6B1000060000002D}" {
+           Name "SideRollPopupText"
+           Slot LayoutSlot "{6B1000060000002C}" {
+            VerticalAlign 1
+            Padding 12 0 0 0
+           }
+           "Ignore Cursor" 1
+           Color 0.3968 0.4564 0.6038 1
+           Text "signed up for any rolled BLUFOR slot"
+           "Font Size" 16
+           "Min Font Size" 9
+           "Vertical Alignment" Center
+           Wrap 0
+           FontProperties FontProperties "{6B1000060000002E}" {
+            Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+            OutlineSize 0
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

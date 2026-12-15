@@ -198,6 +198,31 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! Sign up for a roll, or leave it by sending the same kind and target again
+	//! \param[in] kind COA_ERollSignUpKind
+	//! \param[in] target Slot ID, group ID or COA_EFactions value
+	void RequestRollSignUp(int kind, int target)
+	{
+		Rpc(RpcAsk_RequestRollSignUp, kind, target);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin: draws a side's rollable slots open in the current phase
+	void RequestRollNow(FactionKey factionKey)
+	{
+		if (SCR_Global.IsAdmin())
+			Rpc(RpcAsk_RequestRollNow, factionKey);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin: removes every sign-up on a side
+	void RequestClearRollSignUps(FactionKey factionKey)
+	{
+		if (SCR_Global.IsAdmin())
+			Rpc(RpcAsk_RequestClearRollSignUps, factionKey);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	void UpdateSlotPlayerID(int slotId, int playerId)
 	{
 		Rpc(RpcAsk_UpdateSlotPlayerID, slotId, playerId);
@@ -779,6 +804,42 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 
 	//------------------------------------------------------------------------------------------------
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestRollSignUp(int kind, int target)
+	{
+		// Telemetry: 2 ints
+		LogTelemetry("RpcAsk_RequestRollSignUp", COA_BandwidthTelemetryManager.EstimateSize_Int() * 2);
+
+		m_SlottingManager.TrySignUp(GetCallerPlayerId(), kind, target);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestRollNow(string factionKey)
+	{
+		if (!IsCallerAdmin())
+			return;
+
+		// Telemetry: 1 string
+		LogTelemetry("RpcAsk_RequestRollNow", COA_BandwidthTelemetryManager.EstimateSize_String(factionKey));
+
+		m_SlottingManager.RunRoll(factionKey, m_Gamemode.m_SlottingState);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestClearRollSignUps(string factionKey)
+	{
+		if (!IsCallerAdmin())
+			return;
+
+		// Telemetry: 1 string
+		LogTelemetry("RpcAsk_RequestClearRollSignUps", COA_BandwidthTelemetryManager.EstimateSize_String(factionKey));
+
+		m_SlottingManager.ClearRollSignUps(factionKey);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_UpdateSlotPlayerID(int slotId, int playerId)
 	{
 		// Telemetry: 2 ints
@@ -793,7 +854,8 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 			if (callerId <= 0 || !slotData)
 				return;
 
-			bool claimingForSelf = playerId == callerId && !slotData.GetIsLockedSlot() && !slotData.GetIsDeadSlot();
+			// Rolled slots go only by roll
+			bool claimingForSelf = playerId == callerId && !slotData.GetIsLockedSlot() && !slotData.GetIsDeadSlot() && !m_SlottingManager.IsSlotRollable(slotData);
 			bool leavingOwnSlot = playerId == 0 && slotData.GetSlotCurrentPlayerId() == callerId;
 			if (!claimingForSelf && !leavingOwnSlot)
 				return;

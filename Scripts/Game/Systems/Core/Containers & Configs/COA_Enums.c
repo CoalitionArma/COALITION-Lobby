@@ -82,7 +82,40 @@ enum COA_ESlotUpdateField
 	LOCKED,
 	DEATH,
 	ROLE,
-	RESPAWNS_REMAINING
+	RESPAWNS_REMAINING,
+	ROLL_FLAGS,
+	ORDER,
+	COLOR_OVERRIDE
+}
+
+//------------------------------------------------------------------------------------
+// Color team a slot can be set to (mods map it to their own teams)
+enum COA_EColorTeam
+{
+	NONE = 0,
+	RED = 1,
+	GREEN = 2,
+	BLUE = 3,
+	YELLOW = 4
+}
+
+//------------------------------------------------------------------------------------
+// Which slots of a side can be rolled for
+enum COA_ERollMode
+{
+	OFF = 0,
+	EVERY_SLOT = 1,
+	CHOSEN = 2
+}
+
+//------------------------------------------------------------------------------------
+// What a player signed up to roll for
+enum COA_ERollSignUpKind
+{
+	NONE = 0,
+	SLOT = 1,
+	SQUAD = 2,
+	SIDE = 3
 }
 
 //------------------------------------------------------------------------------------
@@ -219,9 +252,10 @@ enum COA_EGamemodeState
 
 enum COA_ESlottingState
 {
-	LEADERSANDMEDICS,  // Only leaders and medics can select slots
-	SPECIALTIES,       // Specialist roles become available
-	EVERYONE           // All roles available to all players
+	NOBODY = 0,           // No player can select a slot
+	LEADERSANDMEDICS = 1, // Only leaders and medics can select slots
+	SPECIALTIES = 2,      // Specialist roles become available
+	EVERYONE = 3          // All roles available to all players
 }
 
 //------------------------------------------------------------------------------------

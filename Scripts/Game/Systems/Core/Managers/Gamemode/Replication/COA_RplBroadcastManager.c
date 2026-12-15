@@ -192,6 +192,18 @@ class COA_RplBroadcastManager : ScriptComponent
 				case COA_ESlotUpdateField.RESPAWNS_REMAINING:
 					SendSlotRespawnsRemainingUpdate(batch.m_iSlotId, batch.m_iIntValue);
 					break;
+
+				case COA_ESlotUpdateField.ROLL_FLAGS:
+					SendSlotIntFieldUpdate(batch.m_iSlotId, batch.m_eFieldType, batch.m_iIntValue);
+					break;
+
+				case COA_ESlotUpdateField.ORDER:
+					SendSlotIntFieldUpdate(batch.m_iSlotId, batch.m_eFieldType, batch.m_iIntValue);
+					break;
+
+				case COA_ESlotUpdateField.COLOR_OVERRIDE:
+					SendSlotIntFieldUpdate(batch.m_iSlotId, batch.m_eFieldType, batch.m_iIntValue);
+					break;
 			}
 		}
 
@@ -280,6 +292,18 @@ class COA_RplBroadcastManager : ScriptComponent
 		RpcDo_UpdateSlotRespawnsRemainingDelta(slotId, remaining);
 		#else
 		Rpc(RpcDo_UpdateSlotRespawnsRemainingDelta, slotId, remaining);
+		#endif
+	}
+
+
+	//------------------------------------------------------------------------------------------------
+	protected void SendSlotIntFieldUpdate(int slotId, COA_ESlotUpdateField field, int value)
+	{
+		LogTelemetry("UpdateSlotIntFieldDelta", 12);
+		#ifdef WORKBENCH
+		RpcDo_UpdateSlotIntFieldDelta(slotId, field, value);
+		#else
+		Rpc(RpcDo_UpdateSlotIntFieldDelta, slotId, field, value);
 		#endif
 	}
 
@@ -828,6 +852,73 @@ class COA_RplBroadcastManager : ScriptComponent
 	}
 
 	
+	//------------------------------------------------------------------------------------------------
+	//! SlottingManager: update a slot's roll flags, order or color override (~12 bytes)
+	//! \param[in] slotId
+	//! \param[in] field ROLL_FLAGS, ORDER or COLOR_OVERRIDE
+	//! \param[in] value
+	void UpdateSlotIntFieldDelta(int slotId, COA_ESlotUpdateField field, int value)
+	{
+		if (!Replication.IsServer())
+			return;
+
+		if (m_bBatchingEnabled)
+		{
+			COA_SlotUpdateBatch batch = new COA_SlotUpdateBatch(slotId, field);
+			batch.m_iIntValue = value;
+			QueueSlotUpdate(batch);
+		}
+		else
+		{
+			SendSlotIntFieldUpdate(slotId, field, value);
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! SlottingManager: a player's roll sign-up changed (kind NONE removes it)
+	void UpdateRollSignUp(int playerId, int kind, int target)
+	{
+		if (!Replication.IsServer())
+			return;
+
+		LogTelemetry("UpdateRollSignUp", 12);
+		#ifdef WORKBENCH
+		RpcDo_UpdateRollSignUp(playerId, kind, target);
+		#else
+		Rpc(RpcDo_UpdateRollSignUp, playerId, kind, target);
+		#endif
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! SlottingManager: a squad's roll flag changed
+	void UpdateSquadRolled(int groupId, bool rolled)
+	{
+		if (!Replication.IsServer())
+			return;
+
+		LogTelemetry("UpdateSquadRolled", 5);
+		#ifdef WORKBENCH
+		RpcDo_UpdateSquadRolled(groupId, rolled);
+		#else
+		Rpc(RpcDo_UpdateSquadRolled, groupId, rolled);
+		#endif
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! SlottingManager: a side's squad order changed
+	void UpdateSquadOrder(int faction, array<int> groupIds)
+	{
+		if (!Replication.IsServer())
+			return;
+
+		LogTelemetry("UpdateSquadOrder", 4 + 4 * groupIds.Count());
+		#ifdef WORKBENCH
+		RpcDo_UpdateSquadOrder(faction, groupIds);
+		#else
+		Rpc(RpcDo_UpdateSquadOrder, faction, groupIds);
+		#endif
+	}
+
 	//------------------------------------------------------------------------------------------------
 	void UpdateSlotData(COA_SlotData slotData)
 	{
@@ -1733,6 +1824,56 @@ class COA_RplBroadcastManager : ScriptComponent
 	}
 
 	
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Broadcast)]
+	void RpcDo_UpdateSlotIntFieldDelta(int slotId, int field, int value)
+	{
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		if (!slottingManager)
+			return;
+
+		COA_SlotData slotData = slottingManager.GetSlotData(slotId);
+		if (!slotData)
+			return;
+
+		switch (field)
+		{
+			case COA_ESlotUpdateField.ROLL_FLAGS: slotData.SetRollFlags(value); break;
+			case COA_ESlotUpdateField.ORDER: slotData.SetSlotOrder(value); break;
+			case COA_ESlotUpdateField.COLOR_OVERRIDE: slotData.SetColorOverride(value); break;
+		}
+
+		slotData.GetOnDataUpdate().Invoke();
+		slottingManager.GetOnSlottingUpdate().Invoke();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Broadcast)]
+	void RpcDo_UpdateRollSignUp(int playerId, int kind, int target)
+	{
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		if (slottingManager)
+			slottingManager.SetRollSignUpLocal(playerId, kind, target);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Broadcast)]
+	void RpcDo_UpdateSquadRolled(int groupId, bool rolled)
+	{
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		if (slottingManager)
+			slottingManager.SetSquadRolledLocal(groupId, rolled);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Broadcast)]
+	void RpcDo_UpdateSquadOrder(int faction, array<int> groupIds)
+	{
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		if (slottingManager)
+			slottingManager.SetSquadOrderLocal(faction, groupIds);
+	}
+
 	//------------------------------------------------------------------------------------------------
 	[RplRpc(RplChannel.Reliable, RplRcver.Broadcast)]
 	void RpcDo_RemoveSlot(int slotId)

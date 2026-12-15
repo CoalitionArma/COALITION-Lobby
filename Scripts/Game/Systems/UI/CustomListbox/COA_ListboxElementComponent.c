@@ -507,4 +507,111 @@ class COA_ListBoxElementComponent: SCR_ListBoxElementComponent
 		if (image)
 			image.SetColor(Color.FromRGBA(0, 0, 0, 0));
 	}
+
+	//------------------------------------------------------------------------------------------------
+	// Rolling
+	//------------------------------------------------------------------------------------------------
+
+	protected static const ref Color ROLL_ACCENT = new Color(0.5841, 0.0369, 0.0369, 1);
+	protected static const ref Color ROLL_TEXT = new Color(0.8632, 0.8879, 0.9301, 1);
+	protected static const ref Color ROLL_MUTED = new Color(0.3968, 0.4564, 0.6038, 1);
+	protected static const ref Color ROLL_TAG = new Color(0.0232, 0.0284, 0.0437, 1);
+	protected static const ref Color ROLL_BASE = new Color(0.0033, 0.0037, 0.0052, 1);
+
+	//------------------------------------------------------------------------------------------------
+	//! \return the dice button: RollButton on slot rows, SquadRollButton on squad headers
+	ButtonWidget GetRollButton()
+	{
+		ButtonWidget button = ButtonWidget.Cast(m_wRoot.FindAnyWidget("RollButton"));
+		if (!button)
+			button = ButtonWidget.Cast(m_wRoot.FindAnyWidget("SquadRollButton"));
+
+		return button;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	ButtonWidget GetSettingsButton()
+	{
+		return ButtonWidget.Cast(m_wRoot.FindAnyWidget("SettingsButton"));
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] shown
+	//! \param[in] enabled false greys it out
+	//! \param[in] joined the local player is signed up
+	//! \param[in] count sign-ups
+	//! \param[in] sideColor
+	//! \param[in] labeled squad or side style
+	void SetRollState(bool shown, bool enabled, bool joined, int count, Color sideColor, bool labeled)
+	{
+		ApplyRollState(GetRollButton(), shown, enabled, joined, count, sideColor, labeled);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Shows a dice button's state. Labeled buttons: outline and count in the side color, solid accent once joined. Small dice: grey, accent once joined.
+	//! \param[in] button any layout's roll button
+	//! \param[in] shown
+	//! \param[in] enabled
+	//! \param[in] joined
+	//! \param[in] count
+	//! \param[in] sideColor
+	//! \param[in] labeled
+	static void ApplyRollState(Widget button, bool shown, bool enabled, bool joined, int count, Color sideColor, bool labeled)
+	{
+		if (!button)
+			return;
+
+		button.SetVisible(shown);
+		if (!shown)
+			return;
+
+		button.SetEnabled(enabled);
+		if (enabled)
+			button.SetOpacity(1);
+		else
+			button.SetOpacity(0.4);
+
+		TextWidget countText = TextWidget.Cast(button.FindAnyWidget("RollCount"));
+		if (countText)
+			countText.SetText(count.ToString());
+
+		Widget background = button.FindAnyWidget("RollBG");
+		Widget outline = button.FindAnyWidget("RollOutline");
+		Widget badge = button.FindAnyWidget("RollBadgeBG");
+		Widget image = button.FindAnyWidget("RollImage");
+
+		if (!labeled)
+		{
+			Color diceColor = ROLL_MUTED;
+			if (joined)
+				diceColor = ROLL_ACCENT;
+
+			if (image)
+				image.SetColor(diceColor);
+			if (countText)
+				countText.SetColor(diceColor);
+			return;
+		}
+
+		Color fillColor = ROLL_TAG;
+		Color edgeColor = sideColor;
+		Color badgeColor = sideColor;
+		if (joined)
+		{
+			fillColor = ROLL_ACCENT;
+			edgeColor = ROLL_ACCENT;
+			badgeColor = ROLL_BASE;
+		}
+
+		if (background)
+			background.SetColor(fillColor);
+		if (outline)
+			outline.SetColor(edgeColor);
+		if (badge)
+			badge.SetColor(badgeColor);
+		if (image)
+			image.SetColor(ROLL_TEXT);
+		if (countText)
+			countText.SetColor(ROLL_TEXT);
+	}
 }

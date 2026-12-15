@@ -213,7 +213,21 @@ class COA_Gamemode : SCR_BaseGameMode
 	int m_GamemodeState = COA_EGamemodeState.BRIEFING;
 
 	[RplProp()]
-	int m_SlottingState = COA_ESlottingState.LEADERSANDMEDICS;
+	int m_SlottingState = COA_ESlottingState.NOBODY;
+
+	// Rolling (COA_ERollMode per side)
+	[RplProp()]
+	int m_iRollModeBLUFOR = COA_ERollMode.CHOSEN;
+	[RplProp()]
+	int m_iRollModeOPFOR = COA_ERollMode.CHOSEN;
+	[RplProp()]
+	int m_iRollModeINDFOR = COA_ERollMode.CHOSEN;
+	[RplProp()]
+	int m_iRollModeCIV = COA_ERollMode.CHOSEN;
+	[RplProp()]
+	bool m_bRollSpecialties = true;		//!< Specialty slots can be rolled on every side
+	[RplProp()]
+	bool m_bRollOnPhaseOpen = true;		//!< Rolled slots roll when their phase opens
 	
 	// Manager References and System Components
 	//------------------------------------------------------------------------------------
@@ -359,11 +373,55 @@ class COA_Gamemode : SCR_BaseGameMode
 //=============================================================================================================================================================================================================================================================================================================================================================
 	
 	//------------------------------------------------------------------------------------------------
+	int GetRollMode(FactionKey factionKey)
+	{
+		if (factionKey == "BLUFOR")
+			return m_iRollModeBLUFOR;
+		if (factionKey == "OPFOR")
+			return m_iRollModeOPFOR;
+		if (factionKey == "INDFOR")
+			return m_iRollModeINDFOR;
+		if (factionKey == "CIV")
+			return m_iRollModeCIV;
+
+		return COA_ERollMode.OFF;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: sets a side's COA_ERollMode
+	void SetRollMode(FactionKey factionKey, int mode)
+	{
+		if (factionKey == "BLUFOR")
+			m_iRollModeBLUFOR = mode;
+		else if (factionKey == "OPFOR")
+			m_iRollModeOPFOR = mode;
+		else if (factionKey == "INDFOR")
+			m_iRollModeINDFOR = mode;
+		else if (factionKey == "CIV")
+			m_iRollModeCIV = mode;
+
+		Replication.BumpMe();
+	}
+
+	//------------------------------------------------------------------------------------------------
 	//! Progress to the next slotting state
 	//! Updates all slotting UI and synchronizes across network
 	void AdvanceSlottingState()
 	{
-		m_SlottingState += 1;
+		if (m_SlottingState >= COA_ESlottingState.EVERYONE)
+			return;
+
+		// Rolled slots the new phase opens are drawn before anyone can take them
+		int newPhase = m_SlottingState + 1;
+		if (m_bRollOnPhaseOpen && m_SlottingManager)
+		{
+			for (int faction = COA_EFactions.BLUFOR; faction <= COA_EFactions.CIV; faction++)
+			{
+				m_SlottingManager.RunRoll(typename.EnumToString(COA_EFactions, faction), newPhase);
+			}
+		}
+
+		m_SlottingState = newPhase;
 		Replication.BumpMe();  // m_SlottingState is [RplProp()] - auto-synced to clients
 		
 		// Notify all clients to refresh their slotting UI
@@ -526,6 +584,9 @@ class COA_Gamemode : SCR_BaseGameMode
 			}
 
 			m_aReconnectingPlayers.RemoveItem(playerId);
+
+			if (m_SlottingManager)
+				m_SlottingManager.OnPlayerLeft(playerId);
 		}
 
 		m_OnPlayerDisconnected.Invoke(playerId, cause, timeout);

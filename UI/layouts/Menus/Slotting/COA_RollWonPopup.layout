@@ -1,0 +1,381 @@
+FrameWidgetClass {
+ Name "RollWonPopup"
+ Slot FrameWidgetSlot "{6B10000700000042}" {
+  Anchor 0.5 0.5 0.5 0.5
+  PositionX -20
+  OffsetLeft -20
+  PositionY 0
+  OffsetTop 0
+  SizeX 480
+  OffsetRight -460
+  SizeY 200
+  OffsetBottom -200
+  Alignment 0.5 0.5
+  SizeToContent 1
+ }
+ "Z Order" 50
+ {
+  SizeLayoutWidgetClass "{6B10000700000041}" {
+   Name "RollWonPopupSize"
+   Slot FrameWidgetSlot "{6B10000700000040}" {
+    Anchor 0 0 0 0
+    PositionX 0
+    OffsetLeft 0
+    PositionY 0
+    OffsetTop 0
+    SizeX 480
+    OffsetRight -480
+    SizeY 200
+    OffsetBottom -200
+    SizeToContent 1
+   }
+   AllowWidthOverride 1
+   WidthOverride 480
+   {
+    OverlayWidgetClass "{6B1000070000003F}" {
+     Name "RollWonPopupOverlay"
+     Slot AlignableSlot "{6B1000070000003A}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     {
+      ImageWidgetClass "{6B1000070000003C}" {
+       Name "RollWonPopupBG"
+       Slot OverlayWidgetSlot "{6B1000070000003B}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Ignore Cursor" 1
+       Color 0.0116 0.0137 0.0212 1
+      }
+      PanelWidgetClass "{6B1000070000003E}" {
+       Name "RollWonPopupBorder"
+       Slot OverlayWidgetSlot "{6B1000070000003D}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Ignore Cursor" 1
+       Color 1 1 1 0.013
+       style outline_1px
+      }
+      VerticalLayoutWidgetClass "{6B10000700000039}" {
+       Name "RollWonPopupContent"
+       Slot OverlayWidgetSlot "{6B10000700000038}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+        Padding 22 22 22 22
+       }
+       {
+        OverlayWidgetClass "{6B10000700000024}" {
+         Name "RollWonPopupTop"
+         Slot LayoutSlot "{6B10000700000023}" {
+          HorizontalAlign 3
+         }
+         "Ignore Cursor" 1
+         {
+          SizeLayoutWidgetClass "{6B1000070000001B}" {
+           Name "RollWonPopupBar"
+           Slot OverlayWidgetSlot "{6B10000700000018}" {
+            HorizontalAlign 0
+            VerticalAlign 1
+           }
+           AllowWidthOverride 1
+           WidthOverride 28
+           AllowHeightOverride 1
+           HeightOverride 3
+           {
+            ImageWidgetClass "{6B1000070000001A}" {
+             Name "RollWonPopupBarImage"
+             Slot AlignableSlot "{6B10000700000019}" {
+              HorizontalAlign 3
+              VerticalAlign 3
+             }
+             "Ignore Cursor" 1
+             Color 0.5841 0.0369 0.0369 1
+            }
+           }
+          }
+          ButtonWidgetClass "{6B10000700000022}" {
+           Name "RollWonPopupCloseButton"
+           Slot OverlayWidgetSlot "{6B1000070000001C}" {
+            HorizontalAlign 2
+            VerticalAlign 1
+           }
+           Color 1 1 1 0
+           "no focus" 1
+           components {
+            SCR_ButtonTextComponent "{6B1000070000001D}" {
+             m_bUseColorization 0
+             m_sTextWidgetName ""
+            }
+           }
+           {
+            SizeLayoutWidgetClass "{6B10000700000021}" {
+             Name "RollWonPopupCloseSize"
+             Slot ButtonWidgetSlot "{6B1000070000001E}" {
+              HorizontalAlign 3
+              VerticalAlign 3
+             }
+             AllowWidthOverride 1
+             WidthOverride 32
+             AllowHeightOverride 1
+             HeightOverride 32
+             {
+              ImageWidgetClass "{6B10000700000020}" {
+               Name "RollWonPopupCloseImage"
+               Slot AlignableSlot "{6B1000070000001F}" {
+                HorizontalAlign 1
+                VerticalAlign 1
+               }
+               "Ignore Cursor" 1
+               Color 0.8632 0.8879 0.9301 1
+               Texture "{BA29CA05FF6FE474}UI/Images/LobbyImages/cross.edds"
+               Size 16 16
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+        HorizontalLayoutWidgetClass "{6B10000700000029}" {
+         Name "RollWonFromRow"
+         Slot LayoutSlot "{6B10000700000025}" {
+          HorizontalAlign 3
+          Padding 0 12 0 0
+         }
+         "Ignore Cursor" 1
+         {
+          OverlayWidgetClass "{6B1000070000000B}" {
+           Name "RollWonChip"
+           Slot LayoutSlot "{6B10000700000001}" {
+            VerticalAlign 1
+           }
+           "Ignore Cursor" 1
+           {
+            ImageWidgetClass "{6B10000700000003}" {
+             Name "RollWonChipBG"
+             Slot OverlayWidgetSlot "{6B10000700000002}" {
+              HorizontalAlign 3
+              VerticalAlign 3
+             }
+             "Ignore Cursor" 1
+             Color 0.5841 0.0369 0.0369 1
+            }
+            HorizontalLayoutWidgetClass "{6B1000070000000A}" {
+             Name "RollWonChipContent"
+             Slot OverlayWidgetSlot "{6B10000700000004}" {
+              HorizontalAlign 1
+              VerticalAlign 1
+              Padding 10 5 10 5
+             }
+             "Ignore Cursor" 1
+             {
+              ImageWidgetClass "{6B10000700000006}" {
+               Name "RollWonChipImage"
+               Slot LayoutSlot "{6B10000700000005}" {
+                VerticalAlign 1
+               }
+               "Ignore Cursor" 1
+               Color 0.8632 0.8879 0.9301 1
+               Texture "{549C1EB0595A2F88}UI/Textures/Editor/ContentBrowser/ContentBrowser_Trait_Random.edds"
+               Size 20 20
+              }
+              TextWidgetClass "{6B10000700000008}" {
+               Name "RollWonChipText"
+               Slot LayoutSlot "{6B10000700000007}" {
+                VerticalAlign 1
+                Padding 8 0 0 0
+               }
+               "Ignore Cursor" 1
+               Color 0.8632 0.8879 0.9301 1
+               Text "ROLL WON"
+               "Font Size" 15
+               "Min Font Size" 9
+               "Vertical Alignment" Center
+               Wrap 0
+               FontProperties FontProperties "{6B10000700000009}" {
+                Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+                OutlineSize 0
+               }
+              }
+             }
+            }
+           }
+          }
+          TextWidgetClass "{6B10000700000027}" {
+           Name "RollWonFrom"
+           Slot LayoutSlot "{6B10000700000026}" {
+            VerticalAlign 1
+            Padding 12 0 0 0
+           }
+           "Ignore Cursor" 1
+           Color 0.3968 0.4564 0.6038 1
+           Text "Won from 3 sign-ups for this slot"
+           "Font Size" 16
+           "Min Font Size" 9
+           "Vertical Alignment" Center
+           Wrap 0
+           FontProperties FontProperties "{6B10000700000028}" {
+            Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+            OutlineSize 0
+           }
+          }
+         }
+        }
+        TextWidgetClass "{6B1000070000002B}" {
+         Name "RollWonRole"
+         Slot LayoutSlot "{6B1000070000002A}" {
+          HorizontalAlign 3
+          Padding 0 12 0 0
+         }
+         "Ignore Cursor" 1
+         Color 0.8632 0.8879 0.9301 1
+         Text "MACHINE GUNNER"
+         "Font Size" 24
+         "Min Font Size" 9
+         "Vertical Alignment" Center
+         Wrap 0
+         FontProperties FontProperties "{6B1000070000002C}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+          OutlineSize 0
+         }
+        }
+        HorizontalLayoutWidgetClass "{6B10000700000034}" {
+         Name "RollWonWhereRow"
+         Slot LayoutSlot "{6B1000070000002D}" {
+          HorizontalAlign 3
+          Padding 0 12 0 0
+         }
+         "Ignore Cursor" 1
+         {
+          TextWidgetClass "{6B1000070000002F}" {
+           Name "RollWonSide"
+           Slot LayoutSlot "{6B1000070000002E}" {
+            VerticalAlign 1
+           }
+           "Ignore Cursor" 1
+           Color 0.0513 0.3050 1.0000 1
+           Text "BLUFOR"
+           "Font Size" 19
+           "Min Font Size" 9
+           "Vertical Alignment" Center
+           Wrap 0
+           FontProperties FontProperties "{6B10000700000030}" {
+            Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+            OutlineSize 0
+           }
+          }
+          TextWidgetClass "{6B10000700000032}" {
+           Name "RollWonSquad"
+           Slot LayoutSlot "{6B10000700000031}" {
+            VerticalAlign 1
+           }
+           "Ignore Cursor" 1
+           Color 0.8632 0.8879 0.9301 1
+           Text "  ·  MMG team"
+           "Font Size" 19
+           "Min Font Size" 9
+           "Vertical Alignment" Center
+           Wrap 0
+           FontProperties FontProperties "{6B10000700000033}" {
+            Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+            OutlineSize 0
+           }
+          }
+         }
+        }
+        TextWidgetClass "{6B10000700000036}" {
+         Name "RollWonNote"
+         Slot LayoutSlot "{6B10000700000035}" {
+          HorizontalAlign 3
+          Padding 0 12 0 0
+         }
+         "Ignore Cursor" 1
+         Color 0.3968 0.4564 0.6038 1
+         Text "Your slot sign-up is used up."
+         "Font Size" 16
+         "Min Font Size" 9
+         "Vertical Alignment" Center
+         Wrap 1
+         FontProperties FontProperties "{6B10000700000037}" {
+          Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+          OutlineSize 0
+         }
+        }
+        ButtonWidgetClass "{6B10000700000017}" {
+         Name "RollWonOkButton"
+         Slot LayoutSlot "{6B1000070000000C}" {
+          HorizontalAlign 2
+          Padding 0 12 0 0
+         }
+         Color 1 1 1 0
+         "no focus" 1
+         components {
+          SCR_ButtonTextComponent "{6B1000070000000D}" {
+           m_bUseColorization 0
+           m_sTextWidgetName ""
+          }
+         }
+         {
+          SizeLayoutWidgetClass "{6B10000700000016}" {
+           Name "RollWonOkSize"
+           Slot ButtonWidgetSlot "{6B1000070000000E}" {
+            HorizontalAlign 3
+            VerticalAlign 3
+           }
+           AllowWidthOverride 1
+           WidthOverride 160
+           AllowHeightOverride 1
+           HeightOverride 44
+           {
+            OverlayWidgetClass "{6B10000700000015}" {
+             Name "RollWonOkOverlay"
+             Slot AlignableSlot "{6B1000070000000F}" {
+              HorizontalAlign 3
+              VerticalAlign 3
+             }
+             "Ignore Cursor" 1
+             {
+              ImageWidgetClass "{6B10000700000011}" {
+               Name "RollWonOkBG"
+               Slot OverlayWidgetSlot "{6B10000700000010}" {
+                HorizontalAlign 3
+                VerticalAlign 3
+               }
+               "Ignore Cursor" 1
+               Color 0.5841 0.0369 0.0369 1
+              }
+              TextWidgetClass "{6B10000700000013}" {
+               Name "RollWonOkText"
+               Slot OverlayWidgetSlot "{6B10000700000012}" {
+                HorizontalAlign 1
+                VerticalAlign 1
+               }
+               "Ignore Cursor" 1
+               Color 0.8632 0.8879 0.9301 1
+               Text "Got it"
+               "Font Size" 18
+               "Min Font Size" 9
+               "Horizontal Alignment" Center
+               "Vertical Alignment" Center
+               Wrap 0
+               FontProperties FontProperties "{6B10000700000014}" {
+                Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+                OutlineSize 0
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}
