@@ -7,10 +7,7 @@ modded class SCR_AIGroup
 		// See GetCustomName - skip vanilla's SocialComponent.IsRestricted check for script-named groups
 		if (m_iNameAuthorID <= 0)
 		{
-			string company, platoon, squad, character, format;
-			GetCallsigns(company, platoon, squad, character, format);
-			string originalName = string.Format(format, company, platoon, squad, character);
-
+			string originalName = COA_GetMissionCallsign();
 			if (m_sCustomName.IsEmpty())
 				return originalName;
 
@@ -18,6 +15,15 @@ modded class SCR_AIGroup
 		}
 
 		return super.GetCustomNameWithOriginal();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \return the mission callsign alone, without a custom name (radios and spawn points key on it)
+	string COA_GetMissionCallsign()
+	{
+		string company, platoon, squad, character, format;
+		GetCallsigns(company, platoon, squad, character, format);
+		return string.Format(format, company, platoon, squad, character);
 	}
 
 	//------------------------------------------------------------------------------------------------

@@ -404,6 +404,17 @@ class COA_Gamemode : SCR_BaseGameMode
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! Server: sets the roll options that apply to every side
+	//! \param[in] rollSpecialties
+	//! \param[in] rollOnPhaseOpen
+	void SetRollOptions(bool rollSpecialties, bool rollOnPhaseOpen)
+	{
+		m_bRollSpecialties = rollSpecialties;
+		m_bRollOnPhaseOpen = rollOnPhaseOpen;
+		Replication.BumpMe();
+	}
+
+	//------------------------------------------------------------------------------------------------
 	//! Progress to the next slotting state
 	//! Updates all slotting UI and synchronizes across network
 	void AdvanceSlottingState()

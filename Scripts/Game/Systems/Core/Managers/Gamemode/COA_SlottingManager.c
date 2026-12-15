@@ -33,6 +33,15 @@ class COA_SlottingManager : ScriptComponent
 	protected ref map<int, ref COA_RollSignUp> m_mRollSignUps = new map<int, ref COA_RollSignUp>();	//!< Player ID -> sign-up
 	protected ref set<int> m_RolledSquads = new set<int>();											//!< Group IDs rolled as a whole
 	protected ref map<int, ref array<int>> m_mSquadOrder = new map<int, ref array<int>>();			//!< COA_EFactions -> group IDs, top first
+	protected ref array<int> m_aAddedCallsignFactions = {};												//!< COA_EFactions of each squad callsign added after init
+	protected ref array<int> m_aAddedCallsignIndexes = {};												//!< Squad array index of each added callsign
+	protected ref array<string> m_aAddedCallsigns = {};													//!< Each added callsign
+
+	[Attribute("{6B10A1C0D2E3F403}Configs/SlottingGroups/COA_SquadTemplates.conf", params: "conf class=COA_SquadTemplateList", desc: "Squad configs admins can add from the Slot options popup")]
+	protected ResourceName m_sSquadTemplateList;
+
+	protected ref array<ref COA_SlottingGroup> m_aSquadTemplates;										//!< Loaded on first use
+	protected ref array<string> m_aSquadTemplateNames;
 	
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 MANAGER INITIALIZATION
@@ -822,68 +831,217 @@ class COA_SlottingManager : ScriptComponent
 		if (RplSession.Mode() == RplMode.Client)
 			return;
 		
-		Faction faction = GetGame().GetFactionManager().GetFactionByKey(factionKey);
-		SCR_Faction scrFaction = SCR_Faction.Cast(faction);
+		foreach (int i, COA_SlottingGroup slotGroup : factionSlots)
+		{
+			CreateSquad(factionKey, slotGroup, i);
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: creates a squad and its slots from a template, at the bottom of its side
+	//! \param[in] factionKey
+	//! \param[in] slotGroup template
+	//! \param[in] callsignIndex squad callsign index; -1 adds the template's callsign after every used one
+	//! \return the new group, or null
+	SCR_AIGroup CreateSquad(FactionKey factionKey, COA_SlottingGroup slotGroup, int callsignIndex = -1)
+	{
+		if (RplSession.Mode() == RplMode.Client || !slotGroup)
+			return null;
+
+		SCR_Faction scrFaction = SCR_Faction.Cast(GetGame().GetFactionManager().GetFactionByKey(factionKey));
+		if (!scrFaction)
+			return null;
+
+		int factionEnum = GetFactionEnum(factionKey);
+		if (callsignIndex < 0)
+		{
+			callsignIndex = GetNextSquadCallsignIndex(scrFaction);
+			ApplySquadCallsign(factionEnum, callsignIndex, slotGroup.m_sCallsign);
+			m_RplBroadcastManager.AddSquadCallsign(factionEnum, callsignIndex, slotGroup.m_sCallsign);
+		}
+
+		COA_EFlagType flagType = slotGroup.m_FlagType;
 		
-		foreach (ref COA_SlottingGroup slotGroup : factionSlots)
-		{	
-			COA_EFlagType flagType = slotGroup.m_FlagType;
-			
-			if(scrFaction && scrFaction.GetFlagName(0))
-			{
-				TStringArray flagArray = {};
-				scrFaction.GetFlagNames(flagArray);
-				if((flagArray.Count() - 1) < flagType)
-					flagType = COA_EFlagType.INFANTRY;
-			};
-			
-			SCR_AIGroup group = SCR_GroupsManagerComponent.GetInstance().CreateNewPlayableGroup(scrFaction);
-			group.SetFaction(scrFaction);
-			group.SetGroupFlag(flagType, true);
-			group.SetCanDeleteIfNoPlayer(false);
-			group.SetDeleteWhenEmpty(false);
-			group.SetMaxMembers(16);
-			AddToSquadOrder(GetFactionEnum(factionKey), group.GetGroupID());
-			
-			foreach(COA_EGearRole role : slotGroup.m_aSlots)
-			{
-				COA_RolesConfig rolesConfig = COA_GearscriptManager.GetRolesConfig();
-				COA_RoleConfig roleConfig = rolesConfig.FindRoleConfig(role);
-				
-				if (!roleConfig || !rolesConfig)
-					return;
-					
-				// Create and configure new slot data
-				COA_SlotData slotData = new COA_SlotData;
-				
-				// Set group and faction
-				RplComponent groupRplComp = RplComponent.Cast(group.FindComponent(RplComponent));
-				slotData.SetSlotCurrentGroup(groupRplComp.Id());
-				slotData.SetSlotFactionKey(factionKey);
-				
-				// Set resource and character ID
-				slotData.SetSlotRole(role);
+		if(scrFaction && scrFaction.GetFlagName(0))
+		{
+			TStringArray flagArray = {};
+			scrFaction.GetFlagNames(flagArray);
+			if((flagArray.Count() - 1) < flagType)
+				flagType = COA_EFlagType.INFANTRY;
+		};
+		
+		SCR_AIGroup group = SCR_GroupsManagerComponent.GetInstance().CreateNewPlayableGroup(scrFaction);
+		group.SetFaction(scrFaction);
+		group.SetGroupFlag(flagType, true);
+		group.SetCanDeleteIfNoPlayer(false);
+		group.SetDeleteWhenEmpty(false);
+		group.SetMaxMembers(16);
+		AssignSquadCallsign(group, scrFaction, callsignIndex);
+		AddToSquadOrder(factionEnum, group.GetGroupID());
+		
+		foreach(COA_EGearRole role : slotGroup.m_aSlots)
+		{
+			int respawns = slotGroup.GetRoleRespawnCount(role);
+			if (slotGroup.m_eRespawnPoolType == COA_ERespawnPoolType.PER_GROUP)
+				respawns = slotGroup.m_iGroupRespawns;
 
-				// Seed the slot/group respawn pool when the mission is using Slot-Based respawns
-				if (COA_Gamemode.GetInstance().m_eRespawnMode == COA_ERespawnMode.SLOT)
-				{
-					slotData.SetRespawnPoolType(slotGroup.m_eRespawnPoolType);
+			AddSquadSlot(group, factionKey, role, slotGroup.m_eRespawnPoolType, respawns);
+		}
 
-					if (slotGroup.m_eRespawnPoolType == COA_ERespawnPoolType.PER_GROUP)
-						slotData.SetSlotRespawnsRemaining(slotGroup.m_iGroupRespawns);
-					else
-						slotData.SetSlotRespawnsRemaining(slotGroup.GetRoleRespawnCount(role));
-				}
+		return group;
+	}
 
-				// Add to slots map
-				m_iLatestSlotID++;
-				slotData.SetSlotId(m_iLatestSlotID);
-				slotData.SetSlotOrder(m_iLatestSlotID);
-				m_mSlotsMap.Set(m_iLatestSlotID, slotData);
-				
-				// Broadcast new slot to all clients
-				m_RplBroadcastManager.UpdateSlotData(slotData);
-			}
+	//------------------------------------------------------------------------------------------------
+	//! Server: adds a slot to the bottom of a squad and tells clients
+	//! \param[in] group
+	//! \param[in] factionKey
+	//! \param[in] role
+	//! \param[in] respawnPoolType COA_ERespawnPoolType, used with Slot-Based respawns
+	//! \param[in] respawns the slot's (or squad's shared) respawn count, -1 = unlimited
+	//! \return the new slot ID, or 0 when the role isn't in the roles config
+	protected int AddSquadSlot(SCR_AIGroup group, FactionKey factionKey, COA_EGearRole role, int respawnPoolType, int respawns)
+	{
+		COA_RolesConfig rolesConfig = COA_GearscriptManager.GetRolesConfig();
+		if (!rolesConfig || !rolesConfig.FindRoleConfig(role))
+			return 0;
+
+		COA_SlotData slotData = new COA_SlotData;
+		RplComponent groupRplComp = RplComponent.Cast(group.FindComponent(RplComponent));
+		slotData.SetSlotCurrentGroup(groupRplComp.Id());
+		slotData.SetSlotFactionKey(factionKey);
+		slotData.SetSlotRole(role);
+
+		// Seed the slot/group respawn pool when the mission is using Slot-Based respawns
+		if (COA_Gamemode.GetInstance().m_eRespawnMode == COA_ERespawnMode.SLOT)
+		{
+			slotData.SetRespawnPoolType(respawnPoolType);
+			slotData.SetSlotRespawnsRemaining(respawns);
+		}
+
+		m_iLatestSlotID++;
+		slotData.SetSlotId(m_iLatestSlotID);
+		slotData.SetSlotOrder(m_iLatestSlotID);
+		m_mSlotsMap.Set(m_iLatestSlotID, slotData);
+		m_RplBroadcastManager.UpdateSlotData(slotData);
+		return m_iLatestSlotID;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: sets a group's squad callsign index and keeps vanilla from giving it out again
+	//! \param[in] group
+	//! \param[in] faction
+	//! \param[in] squadIndex
+	protected void AssignSquadCallsign(SCR_AIGroup group, SCR_Faction faction, int squadIndex)
+	{
+		SCR_CallsignGroupComponent callsignComp = SCR_CallsignGroupComponent.Cast(group.FindComponent(SCR_CallsignGroupComponent));
+		if (!callsignComp)
+			return;
+
+		callsignComp.DoAssignCallsign(0, 0, squadIndex);
+
+		SCR_CallsignManagerComponent callsignManager = SCR_CallsignManagerComponent.Cast(GetGame().GetGameMode().FindComponent(SCR_CallsignManagerComponent));
+		if (callsignManager)
+			callsignManager.COA_ClaimGroupCallsign(faction, 0, 0, squadIndex);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] faction
+	//! \return a squad callsign index past the side's callsign names and every index its groups hold
+	protected int GetNextSquadCallsignIndex(SCR_Faction faction)
+	{
+		array<ref SCR_CallsignInfo> squadNames = {};
+		faction.GetCallsignInfo().GetSquadArray(squadNames);
+		int next = squadNames.Count();
+
+		foreach (SCR_AIGroup group : SCR_GroupsManagerComponent.GetInstance().GetPlayableGroupsByFaction(faction))
+		{
+			SCR_CallsignGroupComponent callsignComp = SCR_CallsignGroupComponent.Cast(group.FindComponent(SCR_CallsignGroupComponent));
+			int company, platoon, squad;
+			if (callsignComp && callsignComp.GetCallsignIndexes(company, platoon, squad) && squad >= next)
+				next = squad + 1;
+		}
+
+		return next;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! All machines: names a squad callsign index of a side (kept for late joiners and re-init)
+	//! \param[in] faction
+	//! \param[in] index
+	//! \param[in] callsign
+	void ApplySquadCallsign(int faction, int index, string callsign)
+	{
+		bool known;
+		foreach (int i, int addedIndex : m_aAddedCallsignIndexes)
+		{
+			if (addedIndex != index || m_aAddedCallsignFactions[i] != faction)
+				continue;
+
+			m_aAddedCallsigns[i] = callsign;
+			known = true;
+		}
+
+		if (!known)
+		{
+			m_aAddedCallsignFactions.Insert(faction);
+			m_aAddedCallsignIndexes.Insert(index);
+			m_aAddedCallsigns.Insert(callsign);
+		}
+
+		SetSquadCallsignName(faction, index, callsign);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Sets one squad callsign name, padding the array with vanilla's index-number names
+	//! \param[in] faction
+	//! \param[in] index
+	//! \param[in] callsign
+	protected void SetSquadCallsignName(int faction, int index, string callsign)
+	{
+		SCR_Faction scrFaction = SCR_Faction.Cast(GetGame().GetFactionManager().GetFactionByKey(typename.EnumToString(COA_EFactions, faction)));
+		if (!scrFaction || !scrFaction.GetCallsignInfo())
+			return;
+
+		array<ref SCR_CallsignInfo> squadNames = {};
+		scrFaction.GetCallsignInfo().GetSquadArray(squadNames);
+		while (squadNames.Count() <= index)
+		{
+			SCR_CallsignInfo filler = new SCR_CallsignInfo();
+			filler.SetCallsign(squadNames.Count().ToString());
+			squadNames.Insert(filler);
+		}
+
+		SCR_CallsignInfo info = new SCR_CallsignInfo();
+		info.SetCallsign(callsign);
+		squadNames[index] = info;
+		scrFaction.GetCallsignInfo().SetSquadArray(squadNames);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void SaveAddedCallsigns(ScriptBitWriter writer)
+	{
+		writer.WriteInt(m_aAddedCallsigns.Count());
+		foreach (int i, string callsign : m_aAddedCallsigns)
+		{
+			writer.WriteInt(m_aAddedCallsignFactions[i]);
+			writer.WriteInt(m_aAddedCallsignIndexes[i]);
+			writer.WriteString(callsign);
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void LoadAddedCallsigns(ScriptBitReader reader)
+	{
+		int count;
+		reader.ReadInt(count);
+		for (int i = 0; i < count; i++)
+		{
+			int faction, index;
+			string callsign;
+			reader.ReadInt(faction);
+			reader.ReadInt(index);
+			reader.ReadString(callsign);
+			ApplySquadCallsign(faction, index, callsign);
 		}
 	}
 	
@@ -914,6 +1072,13 @@ class COA_SlottingManager : ScriptComponent
 		SCR_Faction scrFaction = SCR_Faction.Cast(faction);
 		
 		scrFaction.GetCallsignInfo().SetSquadArray(callsignArray);
+
+		int factionEnum = GetFactionEnum(factionKey);
+		foreach (int i, string callsign : m_aAddedCallsigns)
+		{
+			if (m_aAddedCallsignFactions[i] == factionEnum)
+				SetSquadCallsignName(factionEnum, m_aAddedCallsignIndexes[i], callsign);
+		}
 	}
 
 //=============================================================================================================================================================================================================================================================================================================================================================
@@ -1005,6 +1170,466 @@ class COA_SlottingManager : ScriptComponent
 		
 		Print(string.Format("[COA_SlottingManager] Client removed slot %1", slotId), LogLevel.VERBOSE);
 	}
+
+//=============================================================================================================================================================================================================================================================================================================================================================
+//	 SQUAD EDITING
+//=============================================================================================================================================================================================================================================================================================================================================================
+
+	//------------------------------------------------------------------------------------------------
+	protected void LoadSquadTemplates()
+	{
+		if (m_aSquadTemplates)
+			return;
+
+		m_aSquadTemplates = {};
+		m_aSquadTemplateNames = {};
+
+		Resource listResource = BaseContainerTools.LoadContainer(m_sSquadTemplateList);
+		if (!listResource || !listResource.IsValid())
+			return;
+
+		COA_SquadTemplateList list = COA_SquadTemplateList.Cast(BaseContainerTools.CreateInstanceFromContainer(listResource.GetResource().ToBaseContainer()));
+		if (!list || !list.m_aTemplates)
+			return;
+
+		foreach (ResourceName templateName : list.m_aTemplates)
+		{
+			Resource resource = BaseContainerTools.LoadContainer(templateName);
+			if (!resource || !resource.IsValid())
+				continue;
+
+			COA_SlottingGroup template = COA_SlottingGroup.Cast(BaseContainerTools.CreateInstanceFromContainer(resource.GetResource().ToBaseContainer()));
+			if (!template)
+				continue;
+
+			m_aSquadTemplates.Insert(template);
+			m_aSquadTemplateNames.Insert(GetTemplateDisplayName(templateName));
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] templateName
+	//! \return "Rifle Squad" for ".../COA_RifleSquad.conf"
+	protected static string GetTemplateDisplayName(ResourceName templateName)
+	{
+		string file = FilePath.StripExtension(FilePath.StripPath(templateName.GetPath()));
+		if (file.StartsWith("COA_"))
+			file = file.Substring(4, file.Length() - 4);
+
+		string upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+		string lower = "abcdefghijklmnopqrstuvwxyz";
+		string name;
+		for (int i = 0; i < file.Length(); i++)
+		{
+			string c = file.Get(i);
+			if (i > 0 && upper.Contains(c) && lower.Contains(file.Get(i - 1)))
+				name += " ";
+
+			name += c;
+		}
+
+		return name;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	int GetSquadTemplateCount()
+	{
+		LoadSquadTemplates();
+		return m_aSquadTemplates.Count();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	string GetSquadTemplateName(int index)
+	{
+		LoadSquadTemplates();
+		if (!m_aSquadTemplateNames.IsIndexValid(index))
+			return string.Empty;
+
+		return m_aSquadTemplateNames[index];
+	}
+
+	//------------------------------------------------------------------------------------------------
+	int GetSquadTemplateSlotCount(int index)
+	{
+		LoadSquadTemplates();
+		if (!m_aSquadTemplates.IsIndexValid(index) || !m_aSquadTemplates[index].m_aSlots)
+			return 0;
+
+		return m_aSquadTemplates[index].m_aSlots.Count();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: adds a squad to the bottom of a side, before the game starts
+	//! \param[in] factionKey
+	//! \param[in] templateIndex index in the template list; -1 = a squad with one Rifleman slot
+	//! \return the new group, or null when refused
+	SCR_AIGroup AddSquad(FactionKey factionKey, int templateIndex)
+	{
+		if (!Replication.IsServer() || !IsBeforeGame() || GetFactionEnum(factionKey) < 0)
+			return null;
+
+		COA_SlottingGroup source;
+		if (templateIndex >= 0)
+		{
+			LoadSquadTemplates();
+			if (!m_aSquadTemplates.IsIndexValid(templateIndex))
+				return null;
+
+			source = m_aSquadTemplates[templateIndex];
+		}
+		else
+		{
+			source = new COA_SlottingGroup();
+			source.m_sCallsign = "SQUAD";
+			source.m_FlagType = COA_EFlagType.INFANTRY;
+			source.m_aSlots = {COA_EGearRole.RIFLEMAN};
+			source.m_iGroupRespawns = -1;
+		}
+
+		SCR_Faction faction = SCR_Faction.Cast(GetGame().GetFactionManager().GetFactionByKey(factionKey));
+		if (!faction)
+			return null;
+
+		COA_SlottingGroup template = new COA_SlottingGroup();
+		template.m_sCallsign = GetUniqueSquadCallsign(faction, source.m_sCallsign);
+		template.m_FlagType = source.m_FlagType;
+		template.m_aSlots = source.m_aSlots;
+		template.m_eRespawnPoolType = source.m_eRespawnPoolType;
+		template.m_iGroupRespawns = source.m_iGroupRespawns;
+		template.m_aRoleRespawns = source.m_aRoleRespawns;
+
+		return CreateSquad(factionKey, template);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] faction
+	//! \param[in] callsign
+	//! \return callsign, or "callsign (N)" when a group of the side already uses it
+	protected string GetUniqueSquadCallsign(SCR_Faction faction, string callsign)
+	{
+		set<string> used = new set<string>();
+		foreach (SCR_AIGroup group : SCR_GroupsManagerComponent.GetInstance().GetPlayableGroupsByFaction(faction))
+		{
+			string company, platoon, squad, character, format;
+			group.GetCallsigns(company, platoon, squad, character, format);
+			used.Insert(squad);
+		}
+
+		string result = callsign;
+		for (int n = 2; used.Contains(result); n++)
+		{
+			result = string.Format("%1 (%2)", callsign, n);
+		}
+
+		return result;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: applies the Slot options popup for one side, before the game starts
+	//! \param[in] factionKey
+	//! \param[in] squadOrder every group ID of the side, top first
+	//! \param[in] rollMode COA_ERollMode for the side
+	//! \param[in] rollSpecialties all sides
+	//! \param[in] rollOnPhaseOpen all sides
+	//! \return false when refused (game running, unknown side or order not matching the side's squads)
+	bool ApplySlotOptions(FactionKey factionKey, notnull array<int> squadOrder, int rollMode, bool rollSpecialties, bool rollOnPhaseOpen)
+	{
+		int faction = GetFactionEnum(factionKey);
+		if (!Replication.IsServer() || !IsBeforeGame() || faction < 0)
+			return false;
+
+		if (rollMode < COA_ERollMode.OFF || rollMode > COA_ERollMode.CHOSEN)
+			return false;
+
+		array<int> current = GetSquadOrder(faction);
+		if (squadOrder.Count() != current.Count())
+			return false;
+
+		set<int> seen = new set<int>();
+		foreach (int groupId : squadOrder)
+		{
+			if (current.Find(groupId) < 0 || seen.Contains(groupId))
+				return false;
+
+			seen.Insert(groupId);
+		}
+
+		SetSquadOrder(faction, squadOrder);
+
+		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
+		gamemode.SetRollMode(factionKey, rollMode);
+		gamemode.SetRollOptions(rollSpecialties, rollOnPhaseOpen);
+		return true;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected bool IsBeforeGame()
+	{
+		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
+		return gamemode && gamemode.m_GamemodeState < COA_EGamemodeState.GAME;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] playerId
+	//! \param[in] groupId
+	//! \return true when the player holds a Squad Leader slot in that group
+	bool IsSquadLeaderOf(int playerId, int groupId)
+	{
+		COA_SlotData slotData = GetSlotData(GetPlayerSlotID(playerId));
+		return slotData && slotData.GetSlotType() == COA_ESlotType.SQUAD_LEADER && GetSlotGroupId(slotData) == groupId;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] playerId
+	//! \param[in] isAdmin
+	//! \param[in] groupId
+	//! \return true when the player may change a squad's color teams (admins, or that squad's Squad Leader)
+	bool CanSetSquadColors(int playerId, bool isAdmin, int groupId)
+	{
+		return isAdmin || IsSquadLeaderOf(playerId, groupId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: called after a squad's slots, their order or their colors change
+	//! \param[in] groupId
+	protected void OnSquadSlotsChanged(int groupId)
+	{
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: removes every sign-up of a kind for one target
+	//! \param[in] kind
+	//! \param[in] target
+	protected void ClearSignUpsFor(int kind, int target)
+	{
+		array<int> players = {};
+		foreach (int playerId, COA_RollSignUp signUp : m_mRollSignUps)
+		{
+			if (signUp.m_eKind == kind && signUp.m_iTarget == target)
+				players.Insert(playerId);
+		}
+
+		foreach (int playerId : players)
+		{
+			SetRollSignUp(playerId, COA_ERollSignUpKind.NONE, 0);
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: empties a slot, drops its sign-ups and removes it
+	//! \param[in] slotId
+	protected void DeleteSlot(int slotId)
+	{
+		COA_SlotData slotData = GetSlotData(slotId);
+		if (!slotData)
+			return;
+
+		if (slotData.GetSlotCurrentPlayerId() > 0)
+			UpdateSlotPlayerID(slotId, 0);
+
+		ClearSignUpsFor(COA_ERollSignUpKind.SLOT, slotId);
+		RemoveSlot(slotId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: deletes a squad and its slots before the game starts; its players go back to unslotted
+	//! \param[in] group
+	//! \return false when refused
+	bool DeleteSquad(SCR_AIGroup group)
+	{
+		if (!Replication.IsServer() || !group || !IsBeforeGame())
+			return false;
+
+		RplComponent rpl = RplComponent.Cast(group.FindComponent(RplComponent));
+		if (!rpl)
+			return false;
+
+		int groupId = group.GetGroupID();
+		foreach (int slotId : GetAllSlotIDsForGroup(rpl.Id()))
+		{
+			DeleteSlot(slotId);
+		}
+
+		ClearSignUpsFor(COA_ERollSignUpKind.SQUAD, groupId);
+		if (IsSquadRolled(groupId))
+			SetSquadRolled(groupId, false);
+
+		Faction faction = group.GetFaction();
+		if (faction)
+		{
+			int factionEnum = GetFactionEnum(faction.GetFactionKey());
+			array<int> order = GetSquadOrder(factionEnum);
+			if (order.RemoveItemOrdered(groupId))
+				SetSquadOrder(factionEnum, order);
+		}
+
+		SCR_GroupsManagerComponent.GetInstance().DeleteGroupDelayed(group);
+		return true;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: applies the admin Squad settings popup before the game starts
+	//! \param[in] group
+	//! \param[in] callsign display name; empty or the mission callsign clears the custom name
+	//! \param[in] flagType COA_EFlagType, -1 keeps the flag
+	//! \param[in] respawnPoolType COA_ERespawnPoolType
+	//! \param[in] sharedRespawns the squad's shared respawns (PER_GROUP), -1 = unlimited
+	//! \param[in] locked every slot locked
+	//! \param[in] hidden squad hidden from players (private group)
+	//! \param[in] squadRolled the squad rolls as a whole
+	//! \param[in] slotIds the squad's slots top first; 0 = a new slot
+	//! \param[in] roles COA_EGearRole per entry
+	//! \param[in] rolled 1 = the slot is chosen for rolling
+	//! \param[in] colors color override per entry, -1 = default
+	//! \return false when refused (nothing changes)
+	bool ApplySquadSettings(SCR_AIGroup group, string callsign, int flagType, int respawnPoolType, int sharedRespawns, bool locked, bool hidden, bool squadRolled, notnull array<int> slotIds, notnull array<int> roles, notnull array<int> rolled, notnull array<int> colors)
+	{
+		if (!Replication.IsServer() || !group || !IsBeforeGame())
+			return false;
+
+		int count = slotIds.Count();
+		if (count == 0 || roles.Count() != count || rolled.Count() != count || colors.Count() != count)
+			return false;
+
+		RplComponent rpl = RplComponent.Cast(group.FindComponent(RplComponent));
+		Faction faction = group.GetFaction();
+		COA_RolesConfig rolesConfig = COA_GearscriptManager.GetRolesConfig();
+		if (!rpl || !faction || !rolesConfig)
+			return false;
+
+		array<int> current = GetAllSlotIDsForGroup(rpl.Id());
+		set<int> listed = new set<int>();
+		foreach (int i, int slotId : slotIds)
+		{
+			if (!rolesConfig.FindRoleConfig(roles[i]))
+				return false;
+
+			if (slotId == 0)
+				continue;
+
+			if (!current.Contains(slotId) || listed.Contains(slotId))
+				return false;
+
+			listed.Insert(slotId);
+		}
+
+		// Name and flag
+		callsign.TrimInPlace();
+		if (callsign == group.COA_GetMissionCallsign())
+			callsign = string.Empty;
+
+		if (callsign != group.GetCustomName())
+			group.SetCustomName(callsign, 0);
+
+		SCR_Faction scrFaction = SCR_Faction.Cast(faction);
+		array<string> flagNames = {};
+		if (scrFaction)
+			scrFaction.GetFlagNames(flagNames);
+
+		if (flagType >= 0 && flagType < flagNames.Count())
+			group.SetGroupFlag(flagType, true);
+
+		if (group.IsPrivate() != hidden)
+			group.SetPrivate(hidden);
+
+		// Slots left out are removed, new ones added at the bottom
+		foreach (int slotId : current)
+		{
+			if (!listed.Contains(slotId))
+				DeleteSlot(slotId);
+		}
+
+		FactionKey factionKey = faction.GetFactionKey();
+		bool slotRespawns = COA_Gamemode.GetInstance().m_eRespawnMode == COA_ERespawnMode.SLOT;
+		foreach (int i, int slotId : slotIds)
+		{
+			if (slotId == 0)
+			{
+				slotId = AddSquadSlot(group, factionKey, roles[i], respawnPoolType, sharedRespawns);
+				if (slotId == 0)
+					continue;
+			}
+
+			COA_SlotData slotData = GetSlotData(slotId);
+			if (slotData.GetSlotRole() != roles[i])
+				UpdateSlotRole(slotId, roles[i]);
+
+			if (slotData.GetSlotOrder() != i + 1)
+				UpdateSlotOrder(slotId, i + 1);
+
+			int flags = slotData.GetRollFlags() & ~COA_SlotData.ROLL_CHOSEN;
+			if (rolled[i] != 0)
+				flags |= COA_SlotData.ROLL_CHOSEN;
+
+			if (flags != slotData.GetRollFlags())
+				UpdateSlotRollFlags(slotId, flags);
+
+			if (slotData.GetColorOverride() != colors[i])
+				UpdateSlotColorOverride(slotId, colors[i]);
+
+			if (slotRespawns && (slotData.GetRespawnPoolType() != respawnPoolType || (respawnPoolType == COA_ERespawnPoolType.PER_GROUP && slotData.GetSlotRespawnsRemaining() != sharedRespawns)))
+			{
+				slotData.SetRespawnPoolType(respawnPoolType);
+				if (respawnPoolType == COA_ERespawnPoolType.PER_GROUP)
+					slotData.SetSlotRespawnsRemaining(sharedRespawns);
+
+				m_RplBroadcastManager.UpdateSlotData(slotData);
+			}
+		}
+
+		array<int> finalSlots = GetAllSlotIDsForGroup(rpl.Id());
+		bool allLocked = true;
+		foreach (int slotId : finalSlots)
+		{
+			if (!GetSlotData(slotId).GetIsLockedSlot())
+				allLocked = false;
+		}
+
+		if (locked != allLocked)
+		{
+			foreach (int slotId : finalSlots)
+			{
+				UpdateSlotLockedState(slotId, locked);
+			}
+		}
+
+		int groupId = group.GetGroupID();
+		if (IsSquadRolled(groupId) != squadRolled)
+			SetSquadRolled(groupId, squadRolled);
+
+		OnSquadSlotsChanged(groupId);
+		return true;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: sets color overrides on a squad's slots (-1 = default)
+	//! \param[in] group
+	//! \param[in] slotIds
+	//! \param[in] colors
+	//! \return false when refused
+	bool ApplySquadColors(SCR_AIGroup group, notnull array<int> slotIds, notnull array<int> colors)
+	{
+		if (!Replication.IsServer() || !group || slotIds.Count() != colors.Count())
+			return false;
+
+		RplComponent rpl = RplComponent.Cast(group.FindComponent(RplComponent));
+		if (!rpl)
+			return false;
+
+		array<int> current = GetAllSlotIDsForGroup(rpl.Id());
+		foreach (int i, int slotId : slotIds)
+		{
+			if (!current.Contains(slotId))
+				continue;
+
+			if (GetSlotData(slotId).GetColorOverride() != colors[i])
+				UpdateSlotColorOverride(slotId, colors[i]);
+		}
+
+		OnSquadSlotsChanged(group.GetGroupID());
+		return true;
+	}
+
 
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 ROLLING
@@ -1299,6 +1924,7 @@ class COA_SlottingManager : ScriptComponent
 		}
 
 		SaveRollState(writer);
+		SaveAddedCallsigns(writer);
 		return true;
 	}
 
@@ -1316,6 +1942,7 @@ class COA_SlottingManager : ScriptComponent
 		}
 
 		LoadRollState(reader);
+		LoadAddedCallsigns(reader);
 		return true;
 	}
 

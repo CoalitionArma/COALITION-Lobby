@@ -1,0 +1,164 @@
+SizeLayoutWidgetClass {
+ Name "SquadRow"
+ Slot AlignableSlot "{6B1100020000001E}" {
+  HorizontalAlign 3
+ }
+ AllowHeightOverride 1
+ HeightOverride 34
+ {
+  OverlayWidgetClass "{6B1100020000001C}" {
+   Name "RowOverlay"
+   Slot AlignableSlot "{6B1100020000001D}" {
+    HorizontalAlign 3
+    VerticalAlign 3
+   }
+   {
+    ImageWidgetClass "{6B11000200000002}" {
+     Name "RowBG"
+     Slot OverlayWidgetSlot "{6B11000200000001}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     Color 0.0075 0.0086 0.0123 1
+    }
+    TextWidgetClass "{6B11000200000004}" {
+     Name "NumText"
+     Slot OverlayWidgetSlot "{6B11000200000003}" {
+      HorizontalAlign 0
+      VerticalAlign 1
+      Padding 10 0 0 0
+     }
+     Color 0.3968 0.4564 0.6038 1
+     Text "1"
+     "Font Size" 15
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B11000200000005}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    TextWidgetClass "{6B11000200000007}" {
+     Name "NameText"
+     Slot OverlayWidgetSlot "{6B11000200000006}" {
+      HorizontalAlign 3
+      VerticalAlign 1
+      Padding 44 0 260 0
+     }
+     Color 0.8632 0.8879 0.9301 1
+     Text "Squad"
+     "Font Size" 16
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B11000200000008}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    TextWidgetClass "{6B1100020000000A}" {
+     Name "SlotsText"
+     Slot OverlayWidgetSlot "{6B11000200000009}" {
+      HorizontalAlign 2
+      VerticalAlign 1
+      Padding 0 0 156 0
+     }
+     Color 0.3968 0.4564 0.6038 1
+     Text "9 slots"
+     "Font Size" 14
+     "Min Font Size" 10
+     "Horizontal Alignment" Right
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B1100020000000B}" {
+      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+     }
+    }
+    ButtonWidgetClass "{6B11000200000012}" {
+     Name "Up"
+     Slot OverlayWidgetSlot "{6B11000200000011}" {
+      HorizontalAlign 2
+      VerticalAlign 1
+      Padding 0 0 80 0
+     }
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B11000200000013}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      SizeLayoutWidgetClass "{6B1100020000000C}" {
+       Name "UpSize"
+       Slot ButtonWidgetSlot "{6B1100020000000D}" {
+       }
+       AllowWidthOverride 1
+       WidthOverride 64
+       AllowHeightOverride 1
+       HeightOverride 28
+       {
+        TextWidgetClass "{6B1100020000000F}" {
+         Name "UpText"
+         Slot AlignableSlot "{6B1100020000000E}" {
+         }
+         "Ignore Cursor" 1
+         Color 0.8632 0.8879 0.9301 1
+         Text "Up"
+         "Font Size" 14
+         "Min Font Size" 10
+         "Horizontal Alignment" Center
+         "Vertical Alignment" Center
+         FontProperties FontProperties "{6B11000200000010}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+         }
+        }
+       }
+      }
+     }
+    }
+    ButtonWidgetClass "{6B1100020000001A}" {
+     Name "Down"
+     Slot OverlayWidgetSlot "{6B11000200000019}" {
+      HorizontalAlign 2
+      VerticalAlign 1
+      Padding 0 0 8 0
+     }
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B1100020000001B}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      SizeLayoutWidgetClass "{6B11000200000014}" {
+       Name "DownSize"
+       Slot ButtonWidgetSlot "{6B11000200000015}" {
+       }
+       AllowWidthOverride 1
+       WidthOverride 64
+       AllowHeightOverride 1
+       HeightOverride 28
+       {
+        TextWidgetClass "{6B11000200000017}" {
+         Name "DownText"
+         Slot AlignableSlot "{6B11000200000016}" {
+         }
+         "Ignore Cursor" 1
+         Color 0.8632 0.8879 0.9301 1
+         Text "Down"
+         "Font Size" 14
+         "Min Font Size" 10
+         "Horizontal Alignment" Center
+         "Vertical Alignment" Center
+         FontProperties FontProperties "{6B11000200000018}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

@@ -788,6 +788,16 @@ class COA_RespawnManager : ScriptComponent
 	}
 	
 	//------------------------------------------------------------------------------------------------
+	//! \param[in] spawnPointData
+	//! \param[in] group
+	//! \return true when the spawn point isn't restricted or is restricted to the group's mission callsign
+	static bool IsSpawnPointAllowedForGroup(notnull COA_SpawnPointData spawnPointData, notnull SCR_AIGroup group)
+	{
+		string restrictedTo = spawnPointData.GetRestrictedToGroup();
+		return restrictedTo.IsEmpty() || restrictedTo == group.COA_GetMissionCallsign();
+	}
+
+	//------------------------------------------------------------------------------------------------
 	array<COA_SpawnPointData> GetFactionSpawnpoints(FactionKey factionKey, SCR_AIGroup group = null)
 	{
 		array<COA_SpawnPointData> sideSpawnPoints = {};
@@ -802,8 +812,8 @@ class COA_RespawnManager : ScriptComponent
 				continue;
 			
 			// Filter out group specific spawns
-			if (group && (spawnPointData.GetRestrictedToGroup() != "" && spawnPointData.GetRestrictedToGroup() != group.GetCustomNameWithOriginal()))
-					continue;
+			if (group && !IsSpawnPointAllowedForGroup(spawnPointData, group))
+				continue;
 
 			if (IsDefaultSpawn(spawnPointData))
 				sideSpawnPoints.InsertAt(spawnPointData, 0);

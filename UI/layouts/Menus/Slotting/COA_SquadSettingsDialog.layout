@@ -1,0 +1,1465 @@
+FrameWidgetClass {
+ Name "rootFrame"
+ {
+  ImageWidgetClass "{6B11000300000002}" {
+   Name "Scrim"
+   Slot FrameWidgetSlot "{6B11000300000001}" {
+    Anchor 0 0 1 1
+    PositionX 0
+    OffsetLeft 0
+    PositionY 0
+    OffsetTop 0
+    SizeX 0
+    OffsetRight 0
+    SizeY 0
+    OffsetBottom 0
+   }
+   Color 0 0 0 0.55
+  }
+  ImageWidgetClass "{6B11000300000004}" {
+   Name "PanelBG"
+   Slot FrameWidgetSlot "{6B11000300000003}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -380
+    OffsetLeft -380
+    PositionY -440
+    OffsetTop -440
+    SizeX 760
+    OffsetRight -380
+    SizeY 880
+    OffsetBottom -440
+   }
+   Color 0.013 0.0152 0.0176 1
+  }
+  ImageWidgetClass "{6B11000300000006}" {
+   Name "AccentBar"
+   Slot FrameWidgetSlot "{6B11000300000005}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -380
+    OffsetLeft -380
+    PositionY -440
+    OffsetTop -440
+    SizeX 760
+    OffsetRight -380
+    SizeY 3
+    OffsetBottom 437
+   }
+   Color 0.5841 0.0369 0.0369 1
+  }
+  TextWidgetClass "{6B11000300000008}" {
+   Name "Title"
+   Slot FrameWidgetSlot "{6B11000300000007}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -356
+    OffsetLeft -356
+    PositionY -424
+    OffsetTop -424
+    SizeX 712
+    OffsetRight -356
+    SizeY 34
+    OffsetBottom 390
+   }
+   "Z Order" 1
+   Color 0.8632 0.8879 0.9301 1
+   Text "SQUAD SETTINGS"
+   "Font Size" 22
+   "Min Font Size" 10
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{6B11000300000009}" {
+    Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+   }
+  }
+  TextWidgetClass "{6B1100030000000B}" {
+   Name "Subtitle"
+   Slot FrameWidgetSlot "{6B1100030000000A}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -356
+    OffsetLeft -356
+    PositionY -390
+    OffsetTop -390
+    SizeX 712
+    OffsetRight -356
+    SizeY 22
+    OffsetBottom 368
+   }
+   "Z Order" 1
+   Color 0.3968 0.4564 0.6038 1
+   Text "Squad"
+   "Font Size" 15
+   "Min Font Size" 10
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{6B1100030000000C}" {
+    Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+   }
+  }
+  FrameWidgetClass "{6B11000300000085}" {
+   Name "AdminFields"
+   Slot FrameWidgetSlot "{6B11000300000084}" {
+    Anchor 0 0 1 1
+    PositionX 0
+    OffsetLeft 0
+    PositionY 0
+    OffsetTop 0
+    SizeX 0
+    OffsetRight 0
+    SizeY 0
+    OffsetBottom 0
+   }
+   "Z Order" 1
+   {
+    TextWidgetClass "{6B1100030000000E}" {
+     Name "CallsignLabel"
+     Slot FrameWidgetSlot "{6B1100030000000D}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -356
+      OffsetLeft -356
+      PositionY -356
+      OffsetTop -356
+      SizeX 340
+      OffsetRight 16
+      SizeY 20
+      OffsetBottom 336
+     }
+     "Z Order" 1
+     Color 0.3968 0.4564 0.6038 1
+     Text "Callsign"
+     "Font Size" 14
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B1100030000000F}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    ImageWidgetClass "{6B11000300000011}" {
+     Name "CallsignBG"
+     Slot FrameWidgetSlot "{6B11000300000010}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -356
+      OffsetLeft -356
+      PositionY -334
+      OffsetTop -334
+      SizeX 340
+      OffsetRight 16
+      SizeY 34
+      OffsetBottom 300
+     }
+     Color 0.0033 0.0037 0.0052 1
+    }
+    EditBoxWidgetClass "{6B11000300000013}" {
+     Name "CallsignEdit"
+     Slot FrameWidgetSlot "{6B11000300000012}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -346
+      OffsetLeft -346
+      PositionY -334
+      OffsetTop -334
+      SizeX 324
+      OffsetRight 22
+      SizeY 34
+      OffsetBottom 300
+     }
+     "Z Order" 1
+     Color 0.8632 0.8879 0.9301 1
+     "Font Size" 16
+     "Use placeholder text" 1
+     "Placeholder text" "Mission callsign"
+     FontProperties FontProperties "{6B11000300000014}" {
+      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+     }
+    }
+    TextWidgetClass "{6B11000300000016}" {
+     Name "MapLabel"
+     Slot FrameWidgetSlot "{6B11000300000015}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX 16
+      OffsetLeft 16
+      PositionY -356
+      OffsetTop -356
+      SizeX 340
+      OffsetRight -356
+      SizeY 20
+      OffsetBottom 336
+     }
+     "Z Order" 1
+     Color 0.3968 0.4564 0.6038 1
+     Text "Map symbol"
+     "Font Size" 14
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B11000300000017}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    ButtonWidgetClass "{6B11000300000019}" {
+     Name "FlagPrev"
+     Slot FrameWidgetSlot "{6B11000300000018}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX 16
+      OffsetLeft 16
+      PositionY -334
+      OffsetTop -334
+      SizeX 34
+      OffsetRight -50
+      SizeY 34
+      OffsetBottom 300
+     }
+     "Z Order" 1
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B1100030000001A}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      TextWidgetClass "{6B1100030000001C}" {
+       Name "FlagPrevText"
+       Slot ButtonWidgetSlot "{6B1100030000001B}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Ignore Cursor" 1
+       Color 0.8632 0.8879 0.9301 1
+       Text "‹"
+       "Font Size" 20
+       "Min Font Size" 10
+       "Horizontal Alignment" Center
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6B1100030000001D}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+     }
+    }
+    ImageWidgetClass "{6B1100030000001F}" {
+     Name "FlagBG"
+     Slot FrameWidgetSlot "{6B1100030000001E}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX 54
+      OffsetLeft 54
+      PositionY -334
+      OffsetTop -334
+      SizeX 264
+      OffsetRight -318
+      SizeY 34
+      OffsetBottom 300
+     }
+     Color 0.0033 0.0037 0.0052 1
+    }
+    ImageWidgetClass "{6B11000300000021}" {
+     Name "FlagImage"
+     Slot FrameWidgetSlot "{6B11000300000020}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX 60
+      OffsetLeft 60
+      PositionY -331
+      OffsetTop -331
+      SizeX 28
+      OffsetRight -88
+      SizeY 28
+      OffsetBottom 303
+     }
+     Color 1 1 1 1
+    }
+    TextWidgetClass "{6B11000300000023}" {
+     Name "FlagName"
+     Slot FrameWidgetSlot "{6B11000300000022}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX 96
+      OffsetLeft 96
+      PositionY -334
+      OffsetTop -334
+      SizeX 218
+      OffsetRight -314
+      SizeY 34
+      OffsetBottom 300
+     }
+     "Z Order" 1
+     Color 0.8632 0.8879 0.9301 1
+     Text "Infantry"
+     "Font Size" 15
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B11000300000024}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    ButtonWidgetClass "{6B11000300000026}" {
+     Name "FlagNext"
+     Slot FrameWidgetSlot "{6B11000300000025}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX 322
+      OffsetLeft 322
+      PositionY -334
+      OffsetTop -334
+      SizeX 34
+      OffsetRight -356
+      SizeY 34
+      OffsetBottom 300
+     }
+     "Z Order" 1
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B11000300000027}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      TextWidgetClass "{6B11000300000029}" {
+       Name "FlagNextText"
+       Slot ButtonWidgetSlot "{6B11000300000028}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Ignore Cursor" 1
+       Color 0.8632 0.8879 0.9301 1
+       Text "›"
+       "Font Size" 20
+       "Min Font Size" 10
+       "Horizontal Alignment" Center
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6B1100030000002A}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+     }
+    }
+    TextWidgetClass "{6B1100030000002C}" {
+     Name "CallsignHint"
+     Slot FrameWidgetSlot "{6B1100030000002B}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -356
+      OffsetLeft -356
+      PositionY -296
+      OffsetTop -296
+      SizeX 712
+      OffsetRight -356
+      SizeY 20
+      OffsetBottom 276
+     }
+     "Z Order" 1
+     Color 0.3968 0.4564 0.6038 1
+     Text "Shown as the squad's name in slotting. Radios and spawn points keep the mission callsign."
+     "Font Size" 13
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B1100030000002D}" {
+      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+     }
+    }
+    TextWidgetClass "{6B1100030000002F}" {
+     Name "RespawnLabel"
+     Slot FrameWidgetSlot "{6B1100030000002E}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -356
+      OffsetLeft -356
+      PositionY -266
+      OffsetTop -266
+      SizeX 340
+      OffsetRight 16
+      SizeY 20
+      OffsetBottom 246
+     }
+     "Z Order" 1
+     Color 0.3968 0.4564 0.6038 1
+     Text "Respawns"
+     "Font Size" 14
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B11000300000030}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    ButtonWidgetClass "{6B11000300000032}" {
+     Name "RespawnPrev"
+     Slot FrameWidgetSlot "{6B11000300000031}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -356
+      OffsetLeft -356
+      PositionY -244
+      OffsetTop -244
+      SizeX 34
+      OffsetRight 322
+      SizeY 34
+      OffsetBottom 210
+     }
+     "Z Order" 1
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B11000300000033}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      TextWidgetClass "{6B11000300000035}" {
+       Name "RespawnPrevText"
+       Slot ButtonWidgetSlot "{6B11000300000034}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Ignore Cursor" 1
+       Color 0.8632 0.8879 0.9301 1
+       Text "‹"
+       "Font Size" 20
+       "Min Font Size" 10
+       "Horizontal Alignment" Center
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6B11000300000036}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+     }
+    }
+    ImageWidgetClass "{6B11000300000038}" {
+     Name "RespawnBG"
+     Slot FrameWidgetSlot "{6B11000300000037}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -318
+      OffsetLeft -318
+      PositionY -244
+      OffsetTop -244
+      SizeX 264
+      OffsetRight 54
+      SizeY 34
+      OffsetBottom 210
+     }
+     Color 0.0033 0.0037 0.0052 1
+    }
+    TextWidgetClass "{6B1100030000003A}" {
+     Name "RespawnText"
+     Slot FrameWidgetSlot "{6B11000300000039}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -310
+      OffsetLeft -310
+      PositionY -244
+      OffsetTop -244
+      SizeX 248
+      OffsetRight 62
+      SizeY 34
+      OffsetBottom 210
+     }
+     "Z Order" 1
+     Color 0.8632 0.8879 0.9301 1
+     Text "Per slot"
+     "Font Size" 15
+     "Min Font Size" 10
+     "Horizontal Alignment" Center
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B1100030000003B}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    ButtonWidgetClass "{6B1100030000003D}" {
+     Name "RespawnNext"
+     Slot FrameWidgetSlot "{6B1100030000003C}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -50
+      OffsetLeft -50
+      PositionY -244
+      OffsetTop -244
+      SizeX 34
+      OffsetRight 16
+      SizeY 34
+      OffsetBottom 210
+     }
+     "Z Order" 1
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B1100030000003E}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      TextWidgetClass "{6B11000300000040}" {
+       Name "RespawnNextText"
+       Slot ButtonWidgetSlot "{6B1100030000003F}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Ignore Cursor" 1
+       Color 0.8632 0.8879 0.9301 1
+       Text "›"
+       "Font Size" 20
+       "Min Font Size" 10
+       "Horizontal Alignment" Center
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6B11000300000041}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+     }
+    }
+    ButtonWidgetClass "{6B11000300000043}" {
+     Name "SharedMinus"
+     Slot FrameWidgetSlot "{6B11000300000042}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX 0
+      OffsetLeft 0
+      PositionY -244
+      OffsetTop -244
+      SizeX 34
+      OffsetRight -34
+      SizeY 34
+      OffsetBottom 210
+     }
+     "Z Order" 1
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B11000300000044}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      TextWidgetClass "{6B11000300000046}" {
+       Name "SharedMinusText"
+       Slot ButtonWidgetSlot "{6B11000300000045}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Ignore Cursor" 1
+       Color 0.8632 0.8879 0.9301 1
+       Text "-"
+       "Font Size" 20
+       "Min Font Size" 10
+       "Horizontal Alignment" Center
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6B11000300000047}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+     }
+    }
+    ImageWidgetClass "{6B11000300000049}" {
+     Name "SharedBG"
+     Slot FrameWidgetSlot "{6B11000300000048}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX 38
+      OffsetLeft 38
+      PositionY -244
+      OffsetTop -244
+      SizeX 64
+      OffsetRight -102
+      SizeY 34
+      OffsetBottom 210
+     }
+     Color 0.0033 0.0037 0.0052 1
+    }
+    TextWidgetClass "{6B1100030000004B}" {
+     Name "SharedCount"
+     Slot FrameWidgetSlot "{6B1100030000004A}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX 38
+      OffsetLeft 38
+      PositionY -244
+      OffsetTop -244
+      SizeX 64
+      OffsetRight -102
+      SizeY 34
+      OffsetBottom 210
+     }
+     "Z Order" 1
+     Color 0.8632 0.8879 0.9301 1
+     Text "6"
+     "Font Size" 15
+     "Min Font Size" 10
+     "Horizontal Alignment" Center
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B1100030000004C}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    ButtonWidgetClass "{6B1100030000004E}" {
+     Name "SharedPlus"
+     Slot FrameWidgetSlot "{6B1100030000004D}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX 106
+      OffsetLeft 106
+      PositionY -244
+      OffsetTop -244
+      SizeX 34
+      OffsetRight -140
+      SizeY 34
+      OffsetBottom 210
+     }
+     "Z Order" 1
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B1100030000004F}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      TextWidgetClass "{6B11000300000051}" {
+       Name "SharedPlusText"
+       Slot ButtonWidgetSlot "{6B11000300000050}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Ignore Cursor" 1
+       Color 0.8632 0.8879 0.9301 1
+       Text "+"
+       "Font Size" 20
+       "Min Font Size" 10
+       "Horizontal Alignment" Center
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6B11000300000052}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+     }
+    }
+    TextWidgetClass "{6B11000300000054}" {
+     Name "RespawnFixed"
+     Slot FrameWidgetSlot "{6B11000300000053}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -356
+      OffsetLeft -356
+      PositionY -244
+      OffsetTop -244
+      SizeX 712
+      OffsetRight -356
+      SizeY 34
+      OffsetBottom 210
+     }
+     "Z Order" 1
+     Color 0.3968 0.4564 0.6038 1
+     Text "Set by the mission's respawn mode"
+     "Font Size" 15
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B11000300000055}" {
+      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+     }
+    }
+    FrameWidgetClass "{6B11000300000066}" {
+     Name "HiddenFrame"
+     Slot FrameWidgetSlot "{6B11000300000065}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -356
+      OffsetLeft -356
+      PositionY -192
+      OffsetTop -192
+      SizeX 346
+      OffsetRight 10
+      SizeY 44
+      OffsetBottom 148
+     }
+     "Z Order" 1
+     {
+      ImageWidgetClass "{6B11000300000057}" {
+       Name "HiddenBox"
+       Slot FrameWidgetSlot "{6B11000300000056}" {
+        Anchor 0 0 0 0
+        PositionX 0
+        OffsetLeft 0
+        PositionY 12
+        OffsetTop 12
+        SizeX 20
+        OffsetRight -20
+        SizeY 20
+        OffsetBottom -32
+       }
+       Color 0.3968 0.4564 0.6038 1
+      }
+      ImageWidgetClass "{6B11000300000059}" {
+       Name "HiddenBoxInner"
+       Slot FrameWidgetSlot "{6B11000300000058}" {
+        Anchor 0 0 0 0
+        PositionX 2
+        OffsetLeft 2
+        PositionY 14
+        OffsetTop 14
+        SizeX 16
+        OffsetRight -18
+        SizeY 16
+        OffsetBottom -30
+       }
+       Color 0.0033 0.0037 0.0052 1
+      }
+      ImageWidgetClass "{6B1100030000005B}" {
+       Name "HiddenCheck"
+       Slot FrameWidgetSlot "{6B1100030000005A}" {
+        Anchor 0 0 0 0
+        PositionX 5
+        OffsetLeft 5
+        PositionY 17
+        OffsetTop 17
+        SizeX 10
+        OffsetRight -15
+        SizeY 10
+        OffsetBottom -27
+       }
+       Color 0.8632 0.8879 0.9301 1
+      }
+      TextWidgetClass "{6B1100030000005D}" {
+       Name "HiddenText"
+       Slot FrameWidgetSlot "{6B1100030000005C}" {
+        Anchor 0 0 0 0
+        PositionX 32
+        OffsetLeft 32
+        PositionY 0
+        OffsetTop 0
+        SizeX 306
+        OffsetRight -338
+        SizeY 24
+        OffsetBottom -24
+       }
+       "Z Order" 1
+       Color 0.8632 0.8879 0.9301 1
+       Text "Locked"
+       "Font Size" 16
+       "Min Font Size" 10
+       "Horizontal Alignment" Left
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6B1100030000005E}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+      TextWidgetClass "{6B11000300000060}" {
+       Name "HiddenHint"
+       Slot FrameWidgetSlot "{6B1100030000005F}" {
+        Anchor 0 0 0 0
+        PositionX 32
+        OffsetLeft 32
+        PositionY 22
+        OffsetTop 22
+        SizeX 306
+        OffsetRight -338
+        SizeY 20
+        OffsetBottom -42
+       }
+       "Z Order" 1
+       Color 0.3968 0.4564 0.6038 1
+       Text "Hidden from players"
+       "Font Size" 13
+       "Min Font Size" 10
+       "Horizontal Alignment" Left
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6B11000300000061}" {
+        Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+       }
+      }
+      ButtonWidgetClass "{6B11000300000063}" {
+       Name "Hidden"
+       Slot FrameWidgetSlot "{6B11000300000062}" {
+        Anchor 0 0 1 1
+        PositionX 0
+        OffsetLeft 0
+        PositionY 0
+        OffsetTop 0
+        SizeX 0
+        OffsetRight 0
+        SizeY 0
+        OffsetBottom 0
+       }
+       "Z Order" 2
+       Color 1 1 1 0
+       components {
+        SCR_ButtonTextComponent "{6B11000300000064}" {
+         m_bUseColorization 0
+         m_sTextWidgetName ""
+        }
+       }
+      }
+     }
+    }
+    FrameWidgetClass "{6B11000300000077}" {
+     Name "SquadDiceFrame"
+     Slot FrameWidgetSlot "{6B11000300000076}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX 10
+      OffsetLeft 10
+      PositionY -192
+      OffsetTop -192
+      SizeX 346
+      OffsetRight -356
+      SizeY 44
+      OffsetBottom 148
+     }
+     "Z Order" 1
+     {
+      ImageWidgetClass "{6B11000300000068}" {
+       Name "SquadDiceBox"
+       Slot FrameWidgetSlot "{6B11000300000067}" {
+        Anchor 0 0 0 0
+        PositionX 0
+        OffsetLeft 0
+        PositionY 12
+        OffsetTop 12
+        SizeX 20
+        OffsetRight -20
+        SizeY 20
+        OffsetBottom -32
+       }
+       Color 0.3968 0.4564 0.6038 1
+      }
+      ImageWidgetClass "{6B1100030000006A}" {
+       Name "SquadDiceBoxInner"
+       Slot FrameWidgetSlot "{6B11000300000069}" {
+        Anchor 0 0 0 0
+        PositionX 2
+        OffsetLeft 2
+        PositionY 14
+        OffsetTop 14
+        SizeX 16
+        OffsetRight -18
+        SizeY 16
+        OffsetBottom -30
+       }
+       Color 0.0033 0.0037 0.0052 1
+      }
+      ImageWidgetClass "{6B1100030000006C}" {
+       Name "SquadDiceCheck"
+       Slot FrameWidgetSlot "{6B1100030000006B}" {
+        Anchor 0 0 0 0
+        PositionX 5
+        OffsetLeft 5
+        PositionY 17
+        OffsetTop 17
+        SizeX 10
+        OffsetRight -15
+        SizeY 10
+        OffsetBottom -27
+       }
+       Color 0.8632 0.8879 0.9301 1
+      }
+      TextWidgetClass "{6B1100030000006E}" {
+       Name "SquadDiceText"
+       Slot FrameWidgetSlot "{6B1100030000006D}" {
+        Anchor 0 0 0 0
+        PositionX 32
+        OffsetLeft 32
+        PositionY 0
+        OffsetTop 0
+        SizeX 306
+        OffsetRight -338
+        SizeY 24
+        OffsetBottom -24
+       }
+       "Z Order" 1
+       Color 0.8632 0.8879 0.9301 1
+       Text "Squad dice"
+       "Font Size" 16
+       "Min Font Size" 10
+       "Horizontal Alignment" Left
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6B1100030000006F}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+      TextWidgetClass "{6B11000300000071}" {
+       Name "SquadDiceHint"
+       Slot FrameWidgetSlot "{6B11000300000070}" {
+        Anchor 0 0 0 0
+        PositionX 32
+        OffsetLeft 32
+        PositionY 22
+        OffsetTop 22
+        SizeX 306
+        OffsetRight -338
+        SizeY 20
+        OffsetBottom -42
+       }
+       "Z Order" 1
+       Color 0.3968 0.4564 0.6038 1
+       Text "Every open slot is filled by the roll"
+       "Font Size" 13
+       "Min Font Size" 10
+       "Horizontal Alignment" Left
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6B11000300000072}" {
+        Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+       }
+      }
+      ButtonWidgetClass "{6B11000300000074}" {
+       Name "SquadDice"
+       Slot FrameWidgetSlot "{6B11000300000073}" {
+        Anchor 0 0 1 1
+        PositionX 0
+        OffsetLeft 0
+        PositionY 0
+        OffsetTop 0
+        SizeX 0
+        OffsetRight 0
+        SizeY 0
+        OffsetBottom 0
+       }
+       "Z Order" 2
+       Color 1 1 1 0
+       components {
+        SCR_ButtonTextComponent "{6B11000300000075}" {
+         m_bUseColorization 0
+         m_sTextWidgetName ""
+        }
+       }
+      }
+     }
+    }
+    ButtonWidgetClass "{6B11000300000079}" {
+     Name "AddSlot"
+     Slot FrameWidgetSlot "{6B11000300000078}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -356
+      OffsetLeft -356
+      PositionY 342
+      OffsetTop 342
+      SizeX 140
+      OffsetRight 216
+      SizeY 34
+      OffsetBottom -376
+     }
+     "Z Order" 1
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B1100030000007A}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      TextWidgetClass "{6B1100030000007C}" {
+       Name "AddSlotText"
+       Slot ButtonWidgetSlot "{6B1100030000007B}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Ignore Cursor" 1
+       Color 0.8632 0.8879 0.9301 1
+       Text "+ Add slot"
+       "Font Size" 15
+       "Min Font Size" 10
+       "Horizontal Alignment" Center
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6B1100030000007D}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+     }
+    }
+    ButtonWidgetClass "{6B11000300000082}" {
+     Name "DeleteSquad"
+     Slot FrameWidgetSlot "{6B1100030000007E}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -356
+      OffsetLeft -356
+      PositionY 386
+      OffsetTop 386
+      SizeX 150
+      OffsetRight 206
+      SizeY 34
+      OffsetBottom -420
+     }
+     "Z Order" 1
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B11000300000083}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      TextWidgetClass "{6B11000300000080}" {
+       Name "DeleteSquadText"
+       Slot ButtonWidgetSlot "{6B1100030000007F}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Ignore Cursor" 1
+       Color 0.807 0.117 0.117 1
+       Text "Delete squad"
+       "Font Size" 15
+       "Min Font Size" 10
+       "Horizontal Alignment" Center
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6B11000300000081}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+     }
+    }
+   }
+  }
+  FrameWidgetClass "{6B11000300000096}" {
+   Name "ColorFields"
+   Slot FrameWidgetSlot "{6B11000300000095}" {
+    Anchor 0 0 1 1
+    PositionX 0
+    OffsetLeft 0
+    PositionY 0
+    OffsetTop 0
+    SizeX 0
+    OffsetRight 0
+    SizeY 0
+    OffsetBottom 0
+   }
+   "Z Order" 1
+   {
+    TextWidgetClass "{6B11000300000087}" {
+     Name "InfoText"
+     Slot FrameWidgetSlot "{6B11000300000086}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -356
+      OffsetLeft -356
+      PositionY -356
+      OffsetTop -356
+      SizeX 712
+      OffsetRight -356
+      SizeY 22
+      OffsetBottom 334
+     }
+     "Z Order" 1
+     Color 0.3968 0.4564 0.6038 1
+     Text "Map symbol: Infantry"
+     "Font Size" 15
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B11000300000088}" {
+      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+     }
+    }
+    TextWidgetClass "{6B1100030000008A}" {
+     Name "ColorHint"
+     Slot FrameWidgetSlot "{6B11000300000089}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -356
+      OffsetLeft -356
+      PositionY -322
+      OffsetTop -322
+      SizeX 712
+      OffsetRight -356
+      SizeY 22
+      OffsetBottom 300
+     }
+     "Z Order" 1
+     Color 0.3968 0.4564 0.6038 1
+     Text "Click a color to change it"
+     "Font Size" 13
+     "Min Font Size" 10
+     "Horizontal Alignment" Right
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B1100030000008B}" {
+      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+     }
+    }
+    TextWidgetClass "{6B1100030000008D}" {
+     Name "ColorNote"
+     Slot FrameWidgetSlot "{6B1100030000008C}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -356
+      OffsetLeft -356
+      PositionY 300
+      OffsetTop 300
+      SizeX 712
+      OffsetRight -356
+      SizeY 22
+      OffsetBottom -322
+     }
+     "Z Order" 1
+     Color 0.3968 0.4564 0.6038 1
+     Text ""
+     "Font Size" 13
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B1100030000008E}" {
+      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+     }
+    }
+    ButtonWidgetClass "{6B11000300000090}" {
+     Name "ResetColors"
+     Slot FrameWidgetSlot "{6B1100030000008F}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -356
+      OffsetLeft -356
+      PositionY 386
+      OffsetTop 386
+      SizeX 170
+      OffsetRight 186
+      SizeY 34
+      OffsetBottom -420
+     }
+     "Z Order" 1
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B11000300000091}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      TextWidgetClass "{6B11000300000093}" {
+       Name "ResetColorsText"
+       Slot ButtonWidgetSlot "{6B11000300000092}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Ignore Cursor" 1
+       Color 0.8632 0.8879 0.9301 1
+       Text "Reset to defaults"
+       "Font Size" 15
+       "Min Font Size" 10
+       "Horizontal Alignment" Center
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6B11000300000094}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+     }
+    }
+   }
+  }
+  TextWidgetClass "{6B11000300000098}" {
+   Name "SlotsHeader"
+   Slot FrameWidgetSlot "{6B11000300000097}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -356
+    OffsetLeft -356
+    PositionY -132
+    OffsetTop -132
+    SizeX 500
+    OffsetRight -144
+    SizeY 22
+    OffsetBottom 110
+   }
+   "Z Order" 1
+   Color 0.3968 0.4564 0.6038 1
+   Text "SLOTS"
+   "Font Size" 14
+   "Min Font Size" 10
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{6B11000300000099}" {
+    Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+   }
+  }
+  ImageWidgetClass "{6B1100030000009B}" {
+   Name "SlotListBG"
+   Slot FrameWidgetSlot "{6B1100030000009A}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -356
+    OffsetLeft -356
+    PositionY -106
+    OffsetTop -106
+    SizeX 712
+    OffsetRight -356
+    SizeY 440
+    OffsetBottom -334
+   }
+   Color 0.0033 0.0037 0.0052 1
+  }
+  ScrollLayoutWidgetClass "{6B1100030000009E}" {
+   Name "SlotScroll"
+   Slot FrameWidgetSlot "{6B1100030000009F}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -356
+    OffsetLeft -356
+    PositionY -106
+    OffsetTop -106
+    SizeX 712
+    OffsetRight -356
+    SizeY 440
+    OffsetBottom -334
+   }
+   "Z Order" 1
+   {
+    VerticalLayoutWidgetClass "{6B1100030000009C}" {
+     Name "SlotRows"
+     Slot AlignableSlot "{6B1100030000009D}" {
+      HorizontalAlign 3
+      VerticalAlign 0
+     }
+    }
+   }
+  }
+  ButtonWidgetClass "{6B110003000000A1}" {
+   Name "Cancel"
+   Slot FrameWidgetSlot "{6B110003000000A0}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 116
+    OffsetLeft 116
+    PositionY 386
+    OffsetTop 386
+    SizeX 110
+    OffsetRight -226
+    SizeY 34
+    OffsetBottom -420
+   }
+   "Z Order" 1
+   Color 0.03 0.035 0.045 1
+   components {
+    SCR_ButtonTextComponent "{6B110003000000A2}" {
+     m_bUseColorization 0
+     m_sTextWidgetName ""
+    }
+   }
+   {
+    TextWidgetClass "{6B110003000000A4}" {
+     Name "CancelText"
+     Slot ButtonWidgetSlot "{6B110003000000A3}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     "Ignore Cursor" 1
+     Color 0.8632 0.8879 0.9301 1
+     Text "Cancel"
+     "Font Size" 15
+     "Min Font Size" 10
+     "Horizontal Alignment" Center
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B110003000000A5}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+   }
+  }
+  ButtonWidgetClass "{6B110003000000A7}" {
+   Name "Apply"
+   Slot FrameWidgetSlot "{6B110003000000A6}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 236
+    OffsetLeft 236
+    PositionY 386
+    OffsetTop 386
+    SizeX 120
+    OffsetRight -356
+    SizeY 34
+    OffsetBottom -420
+   }
+   "Z Order" 1
+   Color 0.5841 0.0369 0.0369 1
+   components {
+    SCR_ButtonTextComponent "{6B110003000000A8}" {
+     m_bUseColorization 0
+     m_sTextWidgetName ""
+    }
+   }
+   {
+    TextWidgetClass "{6B110003000000AA}" {
+     Name "ApplyText"
+     Slot ButtonWidgetSlot "{6B110003000000A9}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     "Ignore Cursor" 1
+     Color 0.8632 0.8879 0.9301 1
+     Text "Apply"
+     "Font Size" 15
+     "Min Font Size" 10
+     "Horizontal Alignment" Center
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B110003000000AB}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+   }
+  }
+  FrameWidgetClass "{6B110003000000C5}" {
+   Name "ConfirmFrame"
+   Slot FrameWidgetSlot "{6B110003000000C4}" {
+    Anchor 0 0 1 1
+    PositionX 0
+    OffsetLeft 0
+    PositionY 0
+    OffsetTop 0
+    SizeX 0
+    OffsetRight 0
+    SizeY 0
+    OffsetBottom 0
+   }
+   "Z Order" 5
+   "Is Visible" 0
+   {
+    ImageWidgetClass "{6B110003000000AD}" {
+     Name "ConfirmScrim"
+     Slot FrameWidgetSlot "{6B110003000000AC}" {
+      Anchor 0 0 1 1
+      PositionX 0
+      OffsetLeft 0
+      PositionY 0
+      OffsetTop 0
+      SizeX 0
+      OffsetRight 0
+      SizeY 0
+      OffsetBottom 0
+     }
+     Color 0 0 0 0.55
+    }
+    ImageWidgetClass "{6B110003000000AF}" {
+     Name "ConfirmBG"
+     Slot FrameWidgetSlot "{6B110003000000AE}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -300
+      OffsetLeft -300
+      PositionY -110
+      OffsetTop -110
+      SizeX 600
+      OffsetRight -300
+      SizeY 220
+      OffsetBottom -110
+     }
+     Color 0.013 0.0152 0.0176 1
+    }
+    ImageWidgetClass "{6B110003000000B1}" {
+     Name "ConfirmBar"
+     Slot FrameWidgetSlot "{6B110003000000B0}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -300
+      OffsetLeft -300
+      PositionY -110
+      OffsetTop -110
+      SizeX 600
+      OffsetRight -300
+      SizeY 3
+      OffsetBottom 107
+     }
+     Color 0.5841 0.0369 0.0369 1
+    }
+    TextWidgetClass "{6B110003000000B3}" {
+     Name "ConfirmTitle"
+     Slot FrameWidgetSlot "{6B110003000000B2}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -276
+      OffsetLeft -276
+      PositionY -94
+      OffsetTop -94
+      SizeX 552
+      OffsetRight -276
+      SizeY 34
+      OffsetBottom 60
+     }
+     "Z Order" 1
+     Color 0.8632 0.8879 0.9301 1
+     Text "DELETE SQUAD?"
+     "Font Size" 22
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B110003000000B4}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    TextWidgetClass "{6B110003000000B6}" {
+     Name "ConfirmText"
+     Slot FrameWidgetSlot "{6B110003000000B5}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX -276
+      OffsetLeft -276
+      PositionY -52
+      OffsetTop -52
+      SizeX 552
+      OffsetRight -276
+      SizeY 90
+      OffsetBottom -38
+     }
+     "Z Order" 1
+     Color 0.8632 0.8879 0.9301 1
+     Text ""
+     "Font Size" 15
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     Wrap 1
+     FontProperties FontProperties "{6B110003000000B7}" {
+      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+     }
+    }
+    ButtonWidgetClass "{6B110003000000B9}" {
+     Name "KeepSquad"
+     Slot FrameWidgetSlot "{6B110003000000B8}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX 16
+      OffsetLeft 16
+      PositionY 58
+      OffsetTop 58
+      SizeX 124
+      OffsetRight -140
+      SizeY 34
+      OffsetBottom -92
+     }
+     "Z Order" 1
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B110003000000BA}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      TextWidgetClass "{6B110003000000BC}" {
+       Name "KeepSquadText"
+       Slot ButtonWidgetSlot "{6B110003000000BB}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Ignore Cursor" 1
+       Color 0.8632 0.8879 0.9301 1
+       Text "Keep squad"
+       "Font Size" 15
+       "Min Font Size" 10
+       "Horizontal Alignment" Center
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6B110003000000BD}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+     }
+    }
+    ButtonWidgetClass "{6B110003000000C2}" {
+     Name "ConfirmDelete"
+     Slot FrameWidgetSlot "{6B110003000000BE}" {
+      Anchor 0.5 0.5 0.5 0.5
+      PositionX 148
+      OffsetLeft 148
+      PositionY 58
+      OffsetTop 58
+      SizeX 128
+      OffsetRight -276
+      SizeY 34
+      OffsetBottom -92
+     }
+     "Z Order" 1
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B110003000000C3}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      TextWidgetClass "{6B110003000000C0}" {
+       Name "ConfirmDeleteText"
+       Slot ButtonWidgetSlot "{6B110003000000BF}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Ignore Cursor" 1
+       Color 0.807 0.117 0.117 1
+       Text "Delete squad"
+       "Font Size" 15
+       "Min Font Size" 10
+       "Horizontal Alignment" Center
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{6B110003000000C1}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

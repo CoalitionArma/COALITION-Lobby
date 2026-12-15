@@ -3153,6 +3153,67 @@ FrameWidgetClass {
       }
      }
     }
+    OverlayWidgetClass "{6B10000600000001}" {
+     Name "SlotOptionsFrame"
+     Slot FrameWidgetSlot "{6B10000600000002}" {
+      Anchor 1 0.5 1 0.5
+      PositionX -860
+      OffsetLeft -860
+      PositionY -22
+      OffsetTop -22
+      SizeX 156
+      OffsetRight 704
+      SizeY 44
+      OffsetBottom -22
+     }
+     {
+      ImageWidgetClass "{6B10000600000003}" {
+       Name "ButtonBG"
+       Slot OverlayWidgetSlot "{6B10000600000004}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       Color 0.0075 0.0086 0.0123 1
+      }
+      ButtonWidgetClass "{6B10000600000005}" {
+       Name "SlotOptionsButton"
+       Slot OverlayWidgetSlot "{6B10000600000006}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       components {
+        ButtonComponent "{6B10000600000007}" {
+         m_ColorButtonDefault 0.042 0.042 0.042 0
+         m_ColorButtonFocused 1 1 1 0
+         m_ColorButtonHovered 1 1 1 0.012
+         m_ColorButtonHoveredFocused 1 1 1 0.025
+        }
+        SCR_ButtonTextComponent "{6B10000600000008}" {
+         m_BackgroundHovered 1 1 1 0.02
+         m_sTextWidgetName ""
+        }
+       }
+       {
+        TextWidgetClass "{6B10000600000009}" {
+         Name "SlotOptionsButtonText"
+         Slot ButtonWidgetSlot "{6B1000060000000A}" {
+          HorizontalAlign 3
+          VerticalAlign 3
+         }
+         Color 0.8632 0.8879 0.9301 1
+         Text "SLOT OPTIONS"
+         "Font Size" 17
+         "Min Font Size" 9
+         "Horizontal Alignment" Center
+         "Vertical Alignment" Center
+         FontProperties FontProperties "{6B1000060000000B}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+         }
+        }
+       }
+      }
+     }
+    }
     TextWidgetClass "{6B1000050000001D}" {
      Name "NextRollHint"
      Slot FrameWidgetSlot "{6B1000050000001E}" {

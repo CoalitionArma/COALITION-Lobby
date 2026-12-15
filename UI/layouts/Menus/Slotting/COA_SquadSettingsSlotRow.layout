@@ -1,0 +1,402 @@
+SizeLayoutWidgetClass {
+ Name "SlotRow"
+ Slot AlignableSlot "{6B1100040000004A}" {
+  HorizontalAlign 3
+ }
+ AllowHeightOverride 1
+ HeightOverride 36
+ {
+  OverlayWidgetClass "{6B11000400000048}" {
+   Name "RowOverlay"
+   Slot AlignableSlot "{6B11000400000049}" {
+    HorizontalAlign 3
+    VerticalAlign 3
+   }
+   {
+    ImageWidgetClass "{6B11000400000006}" {
+     Name "RowBG"
+     Slot OverlayWidgetSlot "{6B11000400000005}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     Color 0.0075 0.0086 0.0123 1
+    }
+    TextWidgetClass "{6B11000400000008}" {
+     Name "NumText"
+     Slot OverlayWidgetSlot "{6B11000400000007}" {
+      HorizontalAlign 0
+      VerticalAlign 1
+      Padding 10 0 0 0
+     }
+     Color 0.3968 0.4564 0.6038 1
+     Text "1"
+     "Font Size" 15
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B11000400000009}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    SizeLayoutWidgetClass "{6B11000400000001}" {
+     Name "ColorChipSize"
+     Slot OverlayWidgetSlot "{6B11000400000002}" {
+      HorizontalAlign 0
+      VerticalAlign 1
+      Padding 34 0 0 0
+     }
+     "Ignore Cursor" 1
+     AllowWidthOverride 1
+     WidthOverride 6
+     AllowHeightOverride 1
+     HeightOverride 22
+     {
+      ImageWidgetClass "{6B11000400000004}" {
+       Name "ColorChip"
+       Slot AlignableSlot "{6B11000400000003}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       Color 0.8632 0.8879 0.9301 1
+      }
+     }
+    }
+    ButtonWidgetClass "{6B11000400000010}" {
+     Name "Color"
+     Slot OverlayWidgetSlot "{6B1100040000000F}" {
+      HorizontalAlign 0
+      VerticalAlign 1
+      Padding 44 0 0 0
+     }
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B11000400000011}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      SizeLayoutWidgetClass "{6B1100040000000A}" {
+       Name "ColorSize"
+       Slot ButtonWidgetSlot "{6B1100040000000B}" {
+       }
+       AllowWidthOverride 1
+       WidthOverride 76
+       AllowHeightOverride 1
+       HeightOverride 28
+       {
+        TextWidgetClass "{6B1100040000000D}" {
+         Name "ColorText"
+         Slot AlignableSlot "{6B1100040000000C}" {
+         }
+         "Ignore Cursor" 1
+         Color 0.8632 0.8879 0.9301 1
+         Text "Red"
+         "Font Size" 14
+         "Min Font Size" 10
+         "Horizontal Alignment" Center
+         "Vertical Alignment" Center
+         FontProperties FontProperties "{6B1100040000000E}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+         }
+        }
+       }
+      }
+     }
+    }
+    ButtonWidgetClass "{6B11000400000018}" {
+     Name "RolePrev"
+     Slot OverlayWidgetSlot "{6B11000400000017}" {
+      HorizontalAlign 0
+      VerticalAlign 1
+      Padding 126 0 0 0
+     }
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B11000400000019}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      SizeLayoutWidgetClass "{6B11000400000012}" {
+       Name "RolePrevSize"
+       Slot ButtonWidgetSlot "{6B11000400000013}" {
+       }
+       AllowWidthOverride 1
+       WidthOverride 26
+       AllowHeightOverride 1
+       HeightOverride 28
+       {
+        TextWidgetClass "{6B11000400000015}" {
+         Name "RolePrevText"
+         Slot AlignableSlot "{6B11000400000014}" {
+         }
+         "Ignore Cursor" 1
+         Color 0.8632 0.8879 0.9301 1
+         Text "‹"
+         "Font Size" 18
+         "Min Font Size" 10
+         "Horizontal Alignment" Center
+         "Vertical Alignment" Center
+         FontProperties FontProperties "{6B11000400000016}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+         }
+        }
+       }
+      }
+     }
+    }
+    TextWidgetClass "{6B1100040000001B}" {
+     Name "RoleText"
+     Slot OverlayWidgetSlot "{6B1100040000001A}" {
+      HorizontalAlign 3
+      VerticalAlign 1
+      Padding 156 0 384 0
+     }
+     Color 0.8632 0.8879 0.9301 1
+     Text "Rifleman"
+     "Font Size" 15
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B1100040000001C}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    ButtonWidgetClass "{6B11000400000023}" {
+     Name "RoleNext"
+     Slot OverlayWidgetSlot "{6B11000400000022}" {
+      HorizontalAlign 0
+      VerticalAlign 1
+      Padding 332 0 0 0
+     }
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B11000400000024}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      SizeLayoutWidgetClass "{6B1100040000001D}" {
+       Name "RoleNextSize"
+       Slot ButtonWidgetSlot "{6B1100040000001E}" {
+       }
+       AllowWidthOverride 1
+       WidthOverride 26
+       AllowHeightOverride 1
+       HeightOverride 28
+       {
+        TextWidgetClass "{6B11000400000020}" {
+         Name "RoleNextText"
+         Slot AlignableSlot "{6B1100040000001F}" {
+         }
+         "Ignore Cursor" 1
+         Color 0.8632 0.8879 0.9301 1
+         Text "›"
+         "Font Size" 18
+         "Min Font Size" 10
+         "Horizontal Alignment" Center
+         "Vertical Alignment" Center
+         FontProperties FontProperties "{6B11000400000021}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+         }
+        }
+       }
+      }
+     }
+    }
+    TextWidgetClass "{6B11000400000026}" {
+     Name "PlayerText"
+     Slot OverlayWidgetSlot "{6B11000400000025}" {
+      HorizontalAlign 3
+      VerticalAlign 1
+      Padding 366 0 222 0
+     }
+     Color 0.3968 0.4564 0.6038 1
+     Text "(Empty)"
+     "Font Size" 14
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B11000400000027}" {
+      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+     }
+    }
+    ButtonWidgetClass "{6B1100040000002E}" {
+     Name "Dice"
+     Slot OverlayWidgetSlot "{6B1100040000002D}" {
+      HorizontalAlign 2
+      VerticalAlign 1
+      Padding 0 0 132 0
+     }
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B1100040000002F}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      SizeLayoutWidgetClass "{6B11000400000028}" {
+       Name "DiceSize"
+       Slot ButtonWidgetSlot "{6B11000400000029}" {
+       }
+       AllowWidthOverride 1
+       WidthOverride 84
+       AllowHeightOverride 1
+       HeightOverride 28
+       {
+        TextWidgetClass "{6B1100040000002B}" {
+         Name "DiceText"
+         Slot AlignableSlot "{6B1100040000002A}" {
+         }
+         "Ignore Cursor" 1
+         Color 0.8632 0.8879 0.9301 1
+         Text "Not rolled"
+         "Font Size" 14
+         "Min Font Size" 10
+         "Horizontal Alignment" Center
+         "Vertical Alignment" Center
+         FontProperties FontProperties "{6B1100040000002C}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+         }
+        }
+       }
+      }
+     }
+    }
+    ButtonWidgetClass "{6B11000400000036}" {
+     Name "Up"
+     Slot OverlayWidgetSlot "{6B11000400000035}" {
+      HorizontalAlign 2
+      VerticalAlign 1
+      Padding 0 0 90 0
+     }
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B11000400000037}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      SizeLayoutWidgetClass "{6B11000400000030}" {
+       Name "UpSize"
+       Slot ButtonWidgetSlot "{6B11000400000031}" {
+       }
+       AllowWidthOverride 1
+       WidthOverride 36
+       AllowHeightOverride 1
+       HeightOverride 28
+       {
+        TextWidgetClass "{6B11000400000033}" {
+         Name "UpText"
+         Slot AlignableSlot "{6B11000400000032}" {
+         }
+         "Ignore Cursor" 1
+         Color 0.8632 0.8879 0.9301 1
+         Text "Up"
+         "Font Size" 14
+         "Min Font Size" 10
+         "Horizontal Alignment" Center
+         "Vertical Alignment" Center
+         FontProperties FontProperties "{6B11000400000034}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+         }
+        }
+       }
+      }
+     }
+    }
+    ButtonWidgetClass "{6B1100040000003E}" {
+     Name "Down"
+     Slot OverlayWidgetSlot "{6B1100040000003D}" {
+      HorizontalAlign 2
+      VerticalAlign 1
+      Padding 0 0 40 0
+     }
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B1100040000003F}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      SizeLayoutWidgetClass "{6B11000400000038}" {
+       Name "DownSize"
+       Slot ButtonWidgetSlot "{6B11000400000039}" {
+       }
+       AllowWidthOverride 1
+       WidthOverride 44
+       AllowHeightOverride 1
+       HeightOverride 28
+       {
+        TextWidgetClass "{6B1100040000003B}" {
+         Name "DownText"
+         Slot AlignableSlot "{6B1100040000003A}" {
+         }
+         "Ignore Cursor" 1
+         Color 0.8632 0.8879 0.9301 1
+         Text "Down"
+         "Font Size" 14
+         "Min Font Size" 10
+         "Horizontal Alignment" Center
+         "Vertical Alignment" Center
+         FontProperties FontProperties "{6B1100040000003C}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+         }
+        }
+       }
+      }
+     }
+    }
+    ButtonWidgetClass "{6B11000400000046}" {
+     Name "Remove"
+     Slot OverlayWidgetSlot "{6B11000400000045}" {
+      HorizontalAlign 2
+      VerticalAlign 1
+      Padding 0 0 6 0
+     }
+     Color 0.03 0.035 0.045 1
+     components {
+      SCR_ButtonTextComponent "{6B11000400000047}" {
+       m_bUseColorization 0
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      SizeLayoutWidgetClass "{6B11000400000040}" {
+       Name "RemoveSize"
+       Slot ButtonWidgetSlot "{6B11000400000041}" {
+       }
+       AllowWidthOverride 1
+       WidthOverride 28
+       AllowHeightOverride 1
+       HeightOverride 28
+       {
+        TextWidgetClass "{6B11000400000043}" {
+         Name "RemoveText"
+         Slot AlignableSlot "{6B11000400000042}" {
+         }
+         "Ignore Cursor" 1
+         Color 0.8632 0.8879 0.9301 1
+         Text "×"
+         "Font Size" 16
+         "Min Font Size" 10
+         "Horizontal Alignment" Center
+         "Vertical Alignment" Center
+         FontProperties FontProperties "{6B11000400000044}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

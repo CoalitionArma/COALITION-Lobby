@@ -76,6 +76,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 	protected int m_iSelectedplayerId = 0;      // Currently selected player ID
 	protected string m_sPlayerListSignature;    // Player list state last rendered by UpdatePlayerLists()
 	protected int m_LocalSlottingState;         // Local copy of slotting state
+	protected int m_iLocalRollSettings = -1;	//!< GetRollSettingsKey() last applied to the list
 
 	//---------------------------------------------------------------------
 	// Layout (UI/Phases/Slotting.layout)
@@ -417,6 +418,9 @@ class COA_SlottingMenu: ChimeraMenuBase
 		SCR_ButtonTextComponent.Cast(gameButton.FindHandler(SCR_ButtonTextComponent)).m_OnClicked.Insert(InitilizePlayer);
 		SCR_ButtonTextComponent.Cast(previewButton.FindHandler(SCR_ButtonTextComponent)).m_OnClicked.Insert(OpenSlottingMenu);
 		SCR_ButtonTextComponent.Cast(ButtonWidget.Cast(m_wRoot.FindAnyWidget("SlotPhaseButton")).FindHandler(SCR_ButtonTextComponent)).m_OnClicked.Insert(AdvanceSlottingPhase);
+		SCR_ButtonTextComponent slotOptions = SCR_ButtonTextComponent.GetButtonText("SlotOptionsButton", m_wRoot);
+		if (slotOptions)
+			slotOptions.m_OnClicked.Insert(OpenSlotOptions);
 		SCR_ButtonTextComponent.Cast(advanceButton.FindHandler(SCR_ButtonTextComponent)).m_OnClicked.Insert(AdvanceMenu);
 		SCR_ButtonTextComponent.Cast(ButtonWidget.Cast(m_wRoot.FindAnyWidget("TabButtonPlayers")).FindHandler(SCR_ButtonTextComponent)).m_OnClicked.Insert(ShowPlayersTab);
 		SCR_ButtonTextComponent.Cast(ButtonWidget.Cast(m_wRoot.FindAnyWidget("TabButtonUnslotted")).FindHandler(SCR_ButtonTextComponent)).m_OnClicked.Insert(ShowUnslottedTab);
@@ -1483,6 +1487,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 			m_cSlotListBoxComponent.GetCRFElementComponent(groupIndex).GetGroupIcon().LoadImageFromSet(0, SCR_Faction.Cast(group.GetFaction()).GetGroupFlagImageSet(), group.GetGroupFlag());
 			
 			ApplySquadRollState(groupIndex, group);
+			ApplySquadSettingsButton(groupIndex, group, isAdmin);
 
 			// Add slots to this group
 			AddSlotsToGroup(group, slotMap, groupIndex, orbatGroupIndex, leadersInGroup, playersInGroup, deadPlayersInGroup, isAdmin, isGroupFull);
@@ -1789,6 +1794,67 @@ class COA_SlottingMenu: ChimeraMenuBase
 			rollButton.m_OnClicked.Remove(OnSquadRollClicked);
 			rollButton.m_OnClicked.Insert(OnSquadRollClicked);
 		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Settings button on a squad header: admins and the squad's own Squad Leader
+	//! \param[in] groupIndex
+	//! \param[in] group
+	//! \param[in] isAdmin
+	protected void ApplySquadSettingsButton(int groupIndex, SCR_AIGroup group, bool isAdmin)
+	{
+		COA_ListBoxElementComponent elem = m_cSlotListBoxComponent.GetCRFElementComponent(groupIndex);
+		if (!elem || !group)
+			return;
+
+		ButtonWidget button = elem.GetSettingsButton();
+		if (!button)
+			return;
+
+		bool shown = isAdmin || COA_SlottingManager.GetInstance().IsSquadLeaderOf(SCR_PlayerController.GetLocalPlayerId(), group.GetGroupID());
+		button.SetVisible(shown);
+
+		SCR_ButtonTextComponent settingsButton = GetButtonComponent(button);
+		if (settingsButton)
+		{
+			settingsButton.m_OnClicked.Remove(OnSquadSettingsClicked);
+			if (shown)
+				settingsButton.m_OnClicked.Insert(OnSquadSettingsClicked);
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admins get every setting before the mission starts; Squad Leaders, and admins after that, color teams only
+	//! \param[in] button
+	protected void OnSquadSettingsClicked(SCR_ButtonBaseComponent button)
+	{
+		COA_ListBoxElementComponent elem = FindRowComponent(button);
+		if (!elem || !elem.group)
+			return;
+
+		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
+		bool fullSettings = SCR_Global.IsAdmin() && gamemode && gamemode.m_GamemodeState < COA_EGamemodeState.GAME;
+		COA_SquadSettingsDialog.Open(elem.group, !fullSettings);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void OpenSlotOptions()
+	{
+		COA_SlotOptionsDialog.Open();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \return one number for every side's roll mode and both all-side options
+	protected int GetRollSettingsKey()
+	{
+		int key = m_Gamemode.GetRollMode("BLUFOR") + m_Gamemode.GetRollMode("OPFOR") * 3 + m_Gamemode.GetRollMode("INDFOR") * 9 + m_Gamemode.GetRollMode("CIV") * 27;
+		if (m_Gamemode.m_bRollSpecialties)
+			key += 81;
+
+		if (m_Gamemode.m_bRollOnPhaseOpen)
+			key += 162;
+
+		return key;
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -2111,6 +2177,10 @@ class COA_SlottingMenu: ChimeraMenuBase
 		SCR_ButtonTextComponent kickBtn = m_cSlotListBoxComponent.GetCRFElementComponent(slotIndex).GetKickButton();
 		if (kickBtn)
 			kickBtn.m_OnClicked.Insert(KickSlotDelay);
+
+		// Kick only on slots with a player
+		if (slotData.GetSlotCurrentPlayerId() <= 0)
+			m_cSlotListBoxComponent.GetCRFElementComponent(slotIndex).DisableKickButton();
 		
 		if (slotData.GetIsLockedSlot())
 			m_cSlotListBoxComponent.GetCRFElementComponent(slotIndex).SetLockImage(
@@ -2921,6 +2991,15 @@ class COA_SlottingMenu: ChimeraMenuBase
 			// Update local state and play notification sound
 			m_LocalSlottingState = m_Gamemode.m_SlottingState;
 			AudioSystem.PlaySound("{A4D15A2A486BD70A}Sounds/UI/Samples/Editor/UI_E_Notification_Default.wav");
+			UpdateRollHints();
+		}
+
+		int rollSettings = GetRollSettingsKey();
+		if (rollSettings != m_iLocalRollSettings)
+		{
+			m_iLocalRollSettings = rollSettings;
+			RefreshRollStates();
+			UpdateSideRoll();
 			UpdateRollHints();
 		}
 		

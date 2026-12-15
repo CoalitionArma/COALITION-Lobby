@@ -905,6 +905,24 @@ class COA_RplBroadcastManager : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! SlottingManager: a squad callsign name was added to a side
+	//! \param[in] faction
+	//! \param[in] index
+	//! \param[in] callsign
+	void AddSquadCallsign(int faction, int index, string callsign)
+	{
+		if (!Replication.IsServer())
+			return;
+
+		LogTelemetry("AddSquadCallsign", 8 + callsign.Length());
+		#ifdef WORKBENCH
+		RpcDo_AddSquadCallsign(faction, index, callsign);
+		#else
+		Rpc(RpcDo_AddSquadCallsign, faction, index, callsign);
+		#endif
+	}
+
+	//------------------------------------------------------------------------------------------------
 	//! SlottingManager: a side's squad order changed
 	void UpdateSquadOrder(int faction, array<int> groupIds)
 	{
@@ -1863,6 +1881,15 @@ class COA_RplBroadcastManager : ScriptComponent
 		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
 		if (slottingManager)
 			slottingManager.SetSquadRolledLocal(groupId, rolled);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Broadcast)]
+	void RpcDo_AddSquadCallsign(int faction, int index, string callsign)
+	{
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		if (slottingManager)
+			slottingManager.ApplySquadCallsign(faction, index, callsign);
 	}
 
 	//------------------------------------------------------------------------------------------------

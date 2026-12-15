@@ -216,6 +216,8 @@ modded enum ChimeraMenuPreset : ScriptMenuPresetEnum
 	COA_Outro,
 	COA_AARMenu,
 	COA_ArsenalContentsDialog,
+	COA_SlotOptionsDialog,
+	COA_SquadSettingsDialog,
 }
 
 //------------------------------------------------------------------------------------
