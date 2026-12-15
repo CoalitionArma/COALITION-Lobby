@@ -1,6 +1,10 @@
 //! Popup for one squad: every setting for admins before the mission, color teams only for its Squad Leader
 class COA_SquadSettingsDialog : ChimeraMenuBase
 {
+//====================================================================================================================
+//	 RUNTIME VARIABLES
+//====================================================================================================================
+
 	protected static const ResourceName SLOT_ROW_LAYOUT = "{6B10A1C0D2E3F407}UI/layouts/Menus/Slotting/COA_SquadSettingsSlotRow.layout";
 	protected static const int RESPAWN_PER_SLOT = 0;
 	protected static const int RESPAWN_SHARED = 1;
@@ -21,8 +25,9 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 	protected ref array<int> m_aRolled = {};				//!< 1 = chosen for rolling
 	protected ref array<int> m_aColors = {};				//!< COA_EColorTeam override, COLOR_DEFAULT = none
 	protected ref array<COA_EGearRole> m_aRoleChoices = {};
+	protected ref array<string> m_aRoleNames = {};			//!< Display name per role choice
+	protected ref array<COA_ComboBoxComponent> m_aComboBoxes = {};	//!< Every dropdown shown, rows included
 	protected ref array<string> m_aFlagNames = {};
-	protected ref map<Widget, int> m_mRowIndexes = new map<Widget, int>();	//!< Slot row -> pending index
 
 	protected int m_iFlag;
 	protected int m_iRespawnMode;
@@ -31,6 +36,13 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 	protected bool m_bHidden;
 	protected bool m_bSquadRolled;
 	protected bool m_bLocked;		//!< Every slot locked; sent back unchanged
+	protected bool m_bRefreshQueued;	//!< Refresh once no dropdown is open
+	protected COA_ComboBoxComponent m_FlagCombo;
+	protected COA_ComboBoxComponent m_RespawnCombo;
+
+//====================================================================================================================
+//	 MENU LIFECYCLE
+//====================================================================================================================
 
 	//------------------------------------------------------------------------------------------------
 	//! \param[in] group
@@ -55,10 +67,6 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 		m_wSlotRows = root.FindAnyWidget("SlotRows");
 		m_SlottingManager = COA_SlottingManager.GetInstance();
 
-		GetButtonClicked("FlagPrev").Insert(OnFlagPrev);
-		GetButtonClicked("FlagNext").Insert(OnFlagNext);
-		GetButtonClicked("RespawnPrev").Insert(OnRespawnPrev);
-		GetButtonClicked("RespawnNext").Insert(OnRespawnNext);
 		GetButtonClicked("SharedMinus").Insert(OnSharedMinus);
 		GetButtonClicked("SharedPlus").Insert(OnSharedPlus);
 		GetButtonClicked("Hidden").Insert(OnHidden);
@@ -70,6 +78,7 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 		GetButtonClicked("ResetColors").Insert(OnResetColors);
 		GetButtonClicked("Cancel").Insert(Close);
 		GetButtonClicked("Apply").Insert(OnApply);
+		SetVisible("ConfirmFrame", false);
 
 		m_UIPolish = new COA_MenuPolish(root, true);
 	}
@@ -81,10 +90,9 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 		if (m_UIPolish)
 			m_UIPolish.Update(tDelta);
 
-		// Squads can't be edited once the mission runs; color teams still can
-		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
-		if (!m_bColorOnly && gamemode && gamemode.m_GamemodeState >= COA_EGamemodeState.GAME)
-			Close();
+		// A refresh rebuilds the rows, which would close an open dropdown
+		if (m_bRefreshQueued && !COA_ComboBoxComponent.IsAnyOpen(m_aComboBoxes))
+			Refresh();
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -101,6 +109,10 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 			m_UIPolish = null;
 		}
 	}
+
+//====================================================================================================================
+//	 INITIALIZATION
+//====================================================================================================================
 
 	//------------------------------------------------------------------------------------------------
 	//! \param[in] groupRplId
@@ -134,6 +146,7 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 			foreach (COA_RoleConfig roleConfig : rolesConfig.GetRoleConfigArray())
 			{
 				m_aRoleChoices.Insert(roleConfig.m_Role);
+				m_aRoleNames.Insert(GetRoleName(roleConfig.m_Role));
 			}
 		}
 
@@ -180,8 +193,45 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 			MoveWidget("SlotScroll", -296, 588);
 		}
 
+		InitFlagCombo();
+		InitRespawnCombo();
+
 		m_SlottingManager.GetOnSlottingUpdate().Insert(OnSlottingUpdate);
 		Refresh();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void InitFlagCombo()
+	{
+		m_FlagCombo = COA_ComboBoxComponent.GetComboBox("FlagCombo", GetRootWidget());
+		if (!m_FlagCombo)
+			return;
+
+		foreach (string flagName : m_aFlagNames)
+		{
+			flagName.Replace("_", " ");
+			m_FlagCombo.AddItem(flagName);
+		}
+
+		if (m_aFlagNames.IsIndexValid(m_iFlag))
+			m_FlagCombo.SetCurrentItem(m_iFlag);
+
+		m_FlagCombo.m_OnChanged.Insert(OnFlagChanged);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Items follow the RESPAWN_ values
+	protected void InitRespawnCombo()
+	{
+		m_RespawnCombo = COA_ComboBoxComponent.GetComboBox("RespawnCombo", GetRootWidget());
+		if (!m_RespawnCombo)
+			return;
+
+		m_RespawnCombo.AddItem("Per slot");
+		m_RespawnCombo.AddItem("Shared by the squad");
+		m_RespawnCombo.AddItem("Unlimited");
+		m_RespawnCombo.SetCurrentItem(m_iRespawnMode);
+		m_RespawnCombo.m_OnChanged.Insert(OnRespawnChanged);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -201,6 +251,10 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 		m_iRespawnMode = RESPAWN_SHARED;
 		m_iShared = Math.Max(remaining, 0);
 	}
+
+//====================================================================================================================
+//	 HELPERS
+//====================================================================================================================
 
 	//------------------------------------------------------------------------------------------------
 	protected SCR_AIGroup GetGroup()
@@ -291,7 +345,7 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 	//! \return click invoker of the named button, m_Unbound when the layout lacks it
 	protected ScriptInvoker GetButtonClicked(string name)
 	{
-		SCR_ButtonTextComponent button = SCR_ButtonTextComponent.GetButtonText(name, GetRootWidget());
+		SCR_ButtonBaseComponent button = SCR_ButtonBaseComponent.Cast(SCR_WLibComponentBase.GetComponent(SCR_ButtonBaseComponent, name, GetRootWidget()));
 		if (button)
 			return button.m_OnClicked;
 
@@ -327,19 +381,19 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 	}
 
 	//------------------------------------------------------------------------------------------------
-	protected static void SetRowText(Widget row, string name, string value)
+	protected void SetChecked(string name, bool checked)
 	{
-		TextWidget text = TextWidget.Cast(row.FindAnyWidget(name));
-		if (text)
-			text.SetText(value);
+		COA_OptionComponent option = COA_OptionComponent.GetOption(name, GetRootWidget());
+		if (option)
+			option.SetChecked(checked);
 	}
 
 	//------------------------------------------------------------------------------------------------
-	protected static void SetRowVisible(Widget row, string name, bool visible)
+	//! \return true until the mission starts
+	protected static bool IsRollingOpen()
 	{
-		Widget widget = row.FindAnyWidget(name);
-		if (widget)
-			widget.SetVisible(visible);
+		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
+		return gamemode && gamemode.m_GamemodeState < COA_EGamemodeState.GAME;
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -372,9 +426,14 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 		return gamemode && gamemode.m_eRespawnMode == COA_ERespawnMode.SLOT;
 	}
 
+//====================================================================================================================
+//	 UPDATE METHODS
+//====================================================================================================================
+
 	//------------------------------------------------------------------------------------------------
 	protected void Refresh()
 	{
+		m_bRefreshQueued = false;
 		SCR_AIGroup group = GetGroup();
 		if (!group)
 			return;
@@ -418,7 +477,6 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 			SetText("Title", "SQUAD SETTINGS");
 			SetText("Subtitle", squadName + "  ·  " + m_sFactionKey);
 			SetText("SlotsHeader", "SLOTS");
-			SetText("FlagName", GetFlagDisplayName());
 
 			ImageWidget flagImage = ImageWidget.Cast(GetRootWidget().FindAnyWidget("FlagImage"));
 			SCR_Faction faction = SCR_Faction.Cast(group.GetFaction());
@@ -426,21 +484,18 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 				flagImage.LoadImageFromSet(0, faction.GetGroupFlagImageSet(), m_aFlagNames[m_iFlag]);
 
 			bool slotRespawns = HasSlotRespawns();
-			SetVisible("RespawnPrev", slotRespawns);
-			SetVisible("RespawnBG", slotRespawns);
-			SetVisible("RespawnText", slotRespawns);
-			SetVisible("RespawnNext", slotRespawns);
+			SetVisible("RespawnComboSize", slotRespawns);
 			SetVisible("RespawnFixed", !slotRespawns);
 			bool shared = slotRespawns && m_iRespawnMode == RESPAWN_SHARED;
 			SetVisible("SharedMinus", shared);
 			SetVisible("SharedBG", shared);
 			SetVisible("SharedCount", shared);
 			SetVisible("SharedPlus", shared);
-			SetText("RespawnText", GetRespawnText());
 			SetText("SharedCount", m_iShared.ToString());
 
-			SetVisible("HiddenCheck", m_bHidden);
-			SetVisible("SquadDiceCheck", m_bSquadRolled);
+			SetChecked("Hidden", m_bHidden);
+			SetVisible("SquadDice", !m_bHidden && IsRollingOpen());
+			SetChecked("SquadDice", m_bSquadRolled);
 		}
 
 		RefreshSlotRows();
@@ -460,86 +515,97 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 			row = next;
 		}
 
-		m_mRowIndexes.Clear();
+		m_aComboBoxes.Clear();
+		if (m_FlagCombo)
+			m_aComboBoxes.Insert(m_FlagCombo);
+
+		if (m_RespawnCombo)
+			m_aComboBoxes.Insert(m_RespawnCombo);
 
 		WorkspaceWidget workspace = GetGame().GetWorkspace();
 		PlayerManager playerManager = GetGame().GetPlayerManager();
+		bool squadRollable = !m_bHidden && IsRollingOpen();
 		foreach (int i, int slotId : m_aSlotIds)
 		{
 			Widget newRow = workspace.CreateWidgets(SLOT_ROW_LAYOUT, m_wSlotRows);
-			if (!newRow)
+			COA_SquadSettingsSlotRowComponent slotRow = COA_SquadSettingsSlotRowComponent.FindRow(newRow);
+			if (!slotRow)
 				break;
 
-			m_mRowIndexes.Set(newRow, i);
-			SetRowText(newRow, "NumText", (i + 1).ToString());
-			SetRowText(newRow, "RoleText", GetRoleName(m_aRoles[i]));
+			slotRow.SetIndex(i);
+			slotRow.SetRole(GetRoleName(m_aRoles[i]), !m_bColorOnly);
+			if (!m_bColorOnly)
+				InitRoleCombo(slotRow.GetRoleCombo(), i);
 
 			int playerId;
 			COA_SlotData slotData = m_SlottingManager.GetSlotData(slotId);
 			if (slotId != 0 && slotData)
 				playerId = slotData.GetSlotCurrentPlayerId();
 
+			bool rollable = squadRollable && m_aRoles[i] != COA_EGearRole.ZEUS && !(slotData && slotData.GetIsLockedSlot());
 			if (playerId > 0)
-				SetRowText(newRow, "PlayerText", playerManager.GetPlayerName(playerId));
-			else if (m_bSquadRolled || m_aRolled[i] != 0)
-				SetRowText(newRow, "PlayerText", "Rolling…");
+				slotRow.SetPlayerText(playerManager.GetPlayerName(playerId));
+			else if (rollable && (m_bSquadRolled || m_aRolled[i] != 0))
+				slotRow.SetPlayerText("Rolling…");
 			else
-				SetRowText(newRow, "PlayerText", "(Empty)");
+				slotRow.SetPlayerText("(Empty)");
 
 			int color = GetShownColor(i);
-			SetRowText(newRow, "ColorText", GetColorName(color));
-			ImageWidget chip = ImageWidget.Cast(newRow.FindAnyWidget("ColorChip"));
-			if (chip)
-				chip.SetColor(GetColorTint(color));
+			slotRow.SetColor(GetColorName(color), GetColorTint(color));
+			slotRow.SetEditable(!m_bColorOnly);
+			slotRow.SetDice(!m_bColorOnly && !m_bSquadRolled && rollable, m_aRolled[i] != 0);
 
-			SetRowVisible(newRow, "RolePrev", !m_bColorOnly);
-			SetRowVisible(newRow, "RoleNext", !m_bColorOnly);
-			SetRowVisible(newRow, "Up", !m_bColorOnly);
-			SetRowVisible(newRow, "Down", !m_bColorOnly);
-			SetRowVisible(newRow, "Remove", !m_bColorOnly);
-			SetRowVisible(newRow, "Dice", !m_bColorOnly && !m_bSquadRolled);
-			if (m_aRolled[i] != 0)
-				SetRowText(newRow, "DiceText", "Rolled");
-			else
-				SetRowText(newRow, "DiceText", "Not rolled");
+			if (slotRow.GetColorButton())
+				slotRow.GetColorButton().m_OnClicked.Insert(OnColorClicked);
 
-			GetRowClicked(newRow, "Color").Insert(OnColorClicked);
-			GetRowClicked(newRow, "RolePrev").Insert(OnRolePrev);
-			GetRowClicked(newRow, "RoleNext").Insert(OnRoleNext);
-			GetRowClicked(newRow, "Dice").Insert(OnDiceClicked);
-			GetRowClicked(newRow, "Up").Insert(OnMoveUp);
-			GetRowClicked(newRow, "Down").Insert(OnMoveDown);
-			GetRowClicked(newRow, "Remove").Insert(OnRemoveSlot);
+			if (slotRow.GetDiceButton())
+				slotRow.GetDiceButton().m_OnClicked.Insert(OnDiceClicked);
+
+			if (slotRow.GetUpButton())
+				slotRow.GetUpButton().m_OnClicked.Insert(OnMoveUp);
+
+			if (slotRow.GetDownButton())
+				slotRow.GetDownButton().m_OnClicked.Insert(OnMoveDown);
+
+			if (slotRow.GetRemoveButton())
+				slotRow.GetRemoveButton().m_OnClicked.Insert(OnRemoveSlot);
 		}
 	}
 
 	//------------------------------------------------------------------------------------------------
-	//! \param[in] row
-	//! \param[in] name
-	//! \return click invoker of a row's button, m_Unbound when the row lacks it
-	protected ScriptInvoker GetRowClicked(Widget row, string name)
+	//! Role choices in config order; a role missing from the config shows last
+	//! \param[in] comboBox
+	//! \param[in] index pending slot index
+	protected void InitRoleCombo(COA_ComboBoxComponent comboBox, int index)
 	{
-		SCR_ButtonTextComponent button = SCR_ButtonTextComponent.GetButtonText(name, row);
-		if (button)
-			return button.m_OnClicked;
+		if (!comboBox)
+			return;
 
-		return m_Unbound;
+		foreach (string roleName : m_aRoleNames)
+		{
+			comboBox.AddItem(roleName);
+		}
+
+		int choice = m_aRoleChoices.Find(m_aRoles[index]);
+		if (choice < 0)
+		{
+			comboBox.AddItem(GetRoleName(m_aRoles[index]));
+			choice = comboBox.GetNumItems() - 1;
+		}
+
+		comboBox.SetCurrentItem(choice);
+		comboBox.m_OnChanged.Insert(OnRoleChanged);
+		m_aComboBoxes.Insert(comboBox);
 	}
 
 	//------------------------------------------------------------------------------------------------
 	//! \param[in] button
 	//! \return the pending index of the slot row holding the button, or -1
-	protected int GetRowIndex(SCR_ButtonBaseComponent button)
+	protected int GetRowIndex(SCR_ScriptedWidgetComponent button)
 	{
-		Widget widget = button.GetRootWidget();
-		while (widget)
-		{
-			int index;
-			if (m_mRowIndexes.Find(widget, index))
-				return index;
-
-			widget = widget.GetParent();
-		}
+		COA_SquadSettingsSlotRowComponent row = COA_SquadSettingsSlotRowComponent.FindRow(button.GetRootWidget());
+		if (row)
+			return row.GetIndex();
 
 		return -1;
 	}
@@ -561,8 +627,12 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 				RemovePending(i);
 		}
 
-		Refresh();
+		m_bRefreshQueued = true;
 	}
+
+//====================================================================================================================
+//	 BUTTON HANDLERS
+//====================================================================================================================
 
 	//------------------------------------------------------------------------------------------------
 	protected void RemovePending(int index)
@@ -585,29 +655,14 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 	}
 
 	//------------------------------------------------------------------------------------------------
-	protected void CycleRole(SCR_ButtonBaseComponent button, int step)
+	protected void OnRoleChanged(SCR_ComboBoxComponent comboBox, int index)
 	{
-		int index = GetRowIndex(button);
-		int count = m_aRoleChoices.Count();
-		if (index < 0 || count == 0)
+		int row = GetRowIndex(comboBox);
+		if (row < 0 || !m_aRoleChoices.IsIndexValid(index))
 			return;
 
-		int choice = m_aRoleChoices.Find(m_aRoles[index]);
-		choice = (choice + step + count) % count;
-		m_aRoles[index] = m_aRoleChoices[choice];
-		Refresh();
-	}
-
-	//------------------------------------------------------------------------------------------------
-	protected void OnRolePrev(SCR_ButtonBaseComponent button)
-	{
-		CycleRole(button, -1);
-	}
-
-	//------------------------------------------------------------------------------------------------
-	protected void OnRoleNext(SCR_ButtonBaseComponent button)
-	{
-		CycleRole(button, 1);
+		m_aRoles[row] = m_aRoleChoices[index];
+		m_bRefreshQueued = true;
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -672,40 +727,17 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 	}
 
 	//------------------------------------------------------------------------------------------------
-	protected void CycleFlag(int step)
+	protected void OnFlagChanged(SCR_ComboBoxComponent comboBox, int index)
 	{
-		int count = m_aFlagNames.Count();
-		if (count == 0)
-			return;
-
-		m_iFlag = (m_iFlag + step + count) % count;
-		Refresh();
+		m_iFlag = index;
+		m_bRefreshQueued = true;
 	}
 
 	//------------------------------------------------------------------------------------------------
-	protected void OnFlagPrev()
+	protected void OnRespawnChanged(SCR_ComboBoxComponent comboBox, int index)
 	{
-		CycleFlag(-1);
-	}
-
-	//------------------------------------------------------------------------------------------------
-	protected void OnFlagNext()
-	{
-		CycleFlag(1);
-	}
-
-	//------------------------------------------------------------------------------------------------
-	protected void OnRespawnPrev()
-	{
-		m_iRespawnMode = (m_iRespawnMode + 2) % 3;
-		Refresh();
-	}
-
-	//------------------------------------------------------------------------------------------------
-	protected void OnRespawnNext()
-	{
-		m_iRespawnMode = (m_iRespawnMode + 1) % 3;
-		Refresh();
+		m_iRespawnMode = index;
+		m_bRefreshQueued = true;
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -823,5 +855,200 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 
 		authority.RequestApplySquadSettings(m_GroupRplId, callsign, m_iFlag, poolType, respawns, m_bLocked, m_bHidden, m_bSquadRolled, m_aSlotIds, m_aRoles, m_aRolled, m_aColors);
 		Close();
+	}
+}
+
+//! Slot row of Squad settings: role, player, color team, roll toggle and edit buttons
+class COA_SquadSettingsSlotRowComponent : SCR_ScriptedWidgetComponent
+{
+//====================================================================================================================
+//	 RUNTIME VARIABLES
+//====================================================================================================================
+
+	protected const string NUMBER_WIDGET_NAME = "NumText";
+	protected const string ROLE_WIDGET_NAME = "RoleText";
+	protected const string ROLE_COMBO_SIZE_NAME = "RoleComboSize";
+	protected const string ROLE_COMBO_NAME = "RoleCombo";
+	protected const string PLAYER_WIDGET_NAME = "PlayerText";
+	protected const string CHIP_WIDGET_NAME = "ColorChip";
+	protected const string COLOR_BUTTON_NAME = "Color";
+	protected const string DICE_BUTTON_NAME = "Dice";
+	protected const string UP_BUTTON_NAME = "Up";
+	protected const string DOWN_BUTTON_NAME = "Down";
+	protected const string REMOVE_BUTTON_NAME = "Remove";
+
+	protected TextWidget m_wNumber;
+	protected TextWidget m_wRole;
+	protected Widget m_wRoleComboSize;
+	protected TextWidget m_wPlayer;
+	protected Widget m_wChip;
+	protected COA_ComboBoxComponent m_RoleCombo;
+	protected COA_ButtonComponent m_ColorButton;
+	protected COA_IconButtonComponent m_DiceButton;
+	protected COA_IconButtonComponent m_UpButton;
+	protected COA_IconButtonComponent m_DownButton;
+	protected COA_ButtonComponent m_RemoveButton;
+	protected int m_iIndex = -1;
+
+//====================================================================================================================
+//	 INITIALIZATION
+//====================================================================================================================
+
+	//------------------------------------------------------------------------------------------------
+	override void HandlerAttached(Widget w)
+	{
+		super.HandlerAttached(w);
+
+		m_wNumber = TextWidget.Cast(w.FindAnyWidget(NUMBER_WIDGET_NAME));
+		m_wRole = TextWidget.Cast(w.FindAnyWidget(ROLE_WIDGET_NAME));
+		m_wRoleComboSize = w.FindAnyWidget(ROLE_COMBO_SIZE_NAME);
+		m_wPlayer = TextWidget.Cast(w.FindAnyWidget(PLAYER_WIDGET_NAME));
+		m_wChip = w.FindAnyWidget(CHIP_WIDGET_NAME);
+		m_RoleCombo = COA_ComboBoxComponent.GetComboBox(ROLE_COMBO_NAME, w);
+		m_ColorButton = COA_ButtonComponent.GetButton(COLOR_BUTTON_NAME, w);
+		m_DiceButton = COA_IconButtonComponent.GetIconButton(DICE_BUTTON_NAME, w);
+		m_UpButton = COA_IconButtonComponent.GetIconButton(UP_BUTTON_NAME, w);
+		m_DownButton = COA_IconButtonComponent.GetIconButton(DOWN_BUTTON_NAME, w);
+		m_RemoveButton = COA_ButtonComponent.GetButton(REMOVE_BUTTON_NAME, w);
+		if (!m_wNumber || !m_wRole || !m_wRoleComboSize || !m_wPlayer || !m_wChip || !m_RoleCombo || !m_ColorButton
+			|| !m_DiceButton || !m_UpButton || !m_DownButton || !m_RemoveButton)
+			Print("COA_SquadSettingsSlotRowComponent: " + w.GetName() + " is missing a widget", LogLevel.WARNING);
+	}
+
+//====================================================================================================================
+//	 PUBLIC METHODS
+//====================================================================================================================
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] index pending slot index; the row shows it from 1
+	void SetIndex(int index)
+	{
+		m_iIndex = index;
+		if (m_wNumber)
+			m_wNumber.SetText((index + 1).ToString());
+	}
+
+	//------------------------------------------------------------------------------------------------
+	int GetIndex()
+	{
+		return m_iIndex;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] name
+	//! \param[in] editable shows the role dropdown instead of the name
+	void SetRole(string name, bool editable)
+	{
+		if (m_wRole)
+		{
+			m_wRole.SetText(name);
+			m_wRole.SetVisible(!editable);
+		}
+
+		if (m_wRoleComboSize)
+			m_wRoleComboSize.SetVisible(editable);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	COA_ComboBoxComponent GetRoleCombo()
+	{
+		return m_RoleCombo;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void SetPlayerText(string text)
+	{
+		if (m_wPlayer)
+			m_wPlayer.SetText(text);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] name color team name on the button
+	//! \param[in] tint chip color
+	void SetColor(string name, Color tint)
+	{
+		if (m_ColorButton)
+			m_ColorButton.SetText(name);
+
+		if (m_wChip)
+			m_wChip.SetColor(tint);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Shows or hides the move and remove buttons
+	//! \param[in] editable
+	void SetEditable(bool editable)
+	{
+		if (m_UpButton)
+			m_UpButton.SetShown(editable);
+
+		if (m_DownButton)
+			m_DownButton.SetShown(editable);
+
+		if (m_RemoveButton)
+			m_RemoveButton.GetRootWidget().SetVisible(editable);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] shown
+	//! \param[in] rolled accent fill and a white dice, else grey
+	void SetDice(bool shown, bool rolled)
+	{
+		if (!m_DiceButton)
+			return;
+
+		m_DiceButton.SetShown(shown);
+		m_DiceButton.SetActive(rolled);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	COA_ButtonComponent GetColorButton()
+	{
+		return m_ColorButton;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	COA_IconButtonComponent GetDiceButton()
+	{
+		return m_DiceButton;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	COA_IconButtonComponent GetUpButton()
+	{
+		return m_UpButton;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	COA_IconButtonComponent GetDownButton()
+	{
+		return m_DownButton;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	COA_ButtonComponent GetRemoveButton()
+	{
+		return m_RemoveButton;
+	}
+
+//====================================================================================================================
+//	 STATIC ACCESSORS
+//====================================================================================================================
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] w a widget in the row, or the row itself
+	//! \return the row holding w, or null
+	static COA_SquadSettingsSlotRowComponent FindRow(Widget w)
+	{
+		while (w)
+		{
+			COA_SquadSettingsSlotRowComponent row = COA_SquadSettingsSlotRowComponent.Cast(w.FindHandler(COA_SquadSettingsSlotRowComponent));
+			if (row)
+				return row;
+
+			w = w.GetParent();
+		}
+
+		return null;
 	}
 }

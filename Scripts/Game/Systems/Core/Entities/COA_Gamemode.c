@@ -67,6 +67,7 @@ class COA_Gamemode : SCR_BaseGameMode
 	int m_iDisconnectedBodyTimeoutMinutes;
 
 	protected static const int DEAD_SLOT_RELEASE_MS = 300000; //!< How long a dead player's slot waits for them after they leave (respawn missions)
+	protected static const int BODILESS_CHECK_MS = 1000; //!< Wait after a player's body is deleted before re-initializing a player left without one
 	
 	[Attribute("45", UIWidgets.Hidden)]
 	int m_iTimeLimitMinutes;
@@ -389,6 +390,8 @@ class COA_Gamemode : SCR_BaseGameMode
 
 	//------------------------------------------------------------------------------------------------
 	//! Server: sets a side's COA_ERollMode
+	//! \param[in] factionKey
+	//! \param[in] mode
 	void SetRollMode(FactionKey factionKey, int mode)
 	{
 		if (factionKey == "BLUFOR")
@@ -434,6 +437,10 @@ class COA_Gamemode : SCR_BaseGameMode
 
 		m_SlottingState = newPhase;
 		Replication.BumpMe();  // m_SlottingState is [RplProp()] - auto-synced to clients
+
+		// Side rolls end when everyone can slot
+		if (newPhase == COA_ESlottingState.EVERYONE && m_SlottingManager)
+			m_SlottingManager.ClearSideSignUps();
 		
 		// Notify all clients to refresh their slotting UI
 		COA_RplBroadcastManager broadcastManager = COA_RplBroadcastManager.GetInstance();
@@ -797,6 +804,23 @@ class COA_Gamemode : SCR_BaseGameMode
 		if (RplSession.Mode() == RplMode.Client)
 			return;
 
+		// Cache the killer's name at death time while GetInstigatorPlayerID() is reliable server-side.
+		// Clients cannot perform this lookup accurately once the killer dies/respawns/disconnects.
+		int killerPlayerId = killer.GetInstigatorPlayerID();
+		string killerName = "";
+		if (killerPlayerId > 0)
+			killerName = GetGame().GetPlayerManager().GetPlayerName(killerPlayerId);
+
+		HandleSlotPlayerDeath(playerId, playerEntity, killerName);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: a slotted player died; respawn or spectator follows
+	//! \param[in] playerId
+	//! \param[in] playerEntity the body that died
+	//! \param[in] killerName shown to spectators
+	protected void HandleSlotPlayerDeath(int playerId, IEntity playerEntity, string killerName)
+	{
 		// Get player faction
 		Faction faction = COA_SlottingManager.GetInstance().GetPlayerSlotFaction(playerId);
 		FactionKey factionKey;
@@ -824,18 +848,59 @@ class COA_Gamemode : SCR_BaseGameMode
 		if (slotID != -1)
 		{
 			m_SlottingManager.UpdateSlotDeathState(slotID, true);
-			
-			// Cache the killer's name at death time while GetInstigatorPlayerID() is reliable server-side.
-			// Clients cannot perform this lookup accurately once the killer dies/respawns/disconnects.
-			int killerPlayerId = killer.GetInstigatorPlayerID();
-			string killerName = "";
-			if (killerPlayerId > 0)
-				killerName = GetGame().GetPlayerManager().GetPlayerName(killerPlayerId);
 			m_SlottingManager.UpdateSlotKillerName(slotID, killerName);
 		}
 		
 		// Move player to spectator
 		QueuePlayerInitialization(playerId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! A living slot body deleted from outside (a Zeus delete) counts as a death; a player left without a body is re-initialized
+	//! \param[in] playerId
+	//! \param[in] player the body being deleted
+	protected override void OnPlayerDeleted(int playerId, IEntity player)
+	{
+		super.OnPlayerDeleted(playerId, player);
+
+		if (RplSession.Mode() == RplMode.Client || !m_SlottingManager || m_GamemodeState != COA_EGamemodeState.GAME)
+			return;
+
+		if (!GetGame().GetPlayerManager().IsPlayerConnected(playerId))
+			return;
+
+		// Still held by its slot's player, so deleted from outside (Zeus)
+		COA_SlotData slotData = m_SlottingManager.GetSlotData(m_SlottingManager.GetCharacterSlotID(player));
+		if (slotData && slotData.GetSlotCurrentPlayerId() == playerId && !slotData.GetIsDeadSlot() && !IsCharacterDead(player))
+		{
+			HandleSlotPlayerDeath(playerId, player, "Zeus");
+			return;
+		}
+
+		GetGame().GetCallqueue().CallLater(InitializeIfBodiless, BODILESS_CHECK_MS, false, playerId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected static bool IsCharacterDead(IEntity entity)
+	{
+		ChimeraCharacter character = ChimeraCharacter.Cast(entity);
+		if (!character)
+			return false;
+
+		CharacterControllerComponent controller = character.GetCharacterController();
+		return controller && controller.IsDead();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: spectator or a new body for a player whose body was deleted, e.g. when their slot or squad was removed
+	//! \param[in] playerId
+	protected void InitializeIfBodiless(int playerId)
+	{
+		PlayerManager playerManager = GetGame().GetPlayerManager();
+		if (!playerManager.IsPlayerConnected(playerId) || playerManager.GetPlayerControlledEntity(playerId))
+			return;
+
+		QueuePlayerInitialization(playerId, false);
 	}
 
 	//------------------------------------------------------------------------------------------------

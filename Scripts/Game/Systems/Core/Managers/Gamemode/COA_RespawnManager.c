@@ -244,6 +244,8 @@ class COA_RespawnManager : ScriptComponent
 
 	//------------------------------------------------------------------------------------------------
 	//! True when a dead slot can still come back: respawns are on and its slot or side has respawns left
+	//! \param[in] slotData
+	//! \return
 	bool CanSlotRespawn(COA_SlotData slotData)
 	{
 		COA_Gamemode gamemode = COA_Gamemode.GetInstance();

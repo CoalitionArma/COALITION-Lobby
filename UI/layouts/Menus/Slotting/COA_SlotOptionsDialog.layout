@@ -17,8 +17,23 @@ FrameWidgetClass {
    Color 0 0 0 0.55
   }
   ImageWidgetClass "{6B11000100000004}" {
-   Name "PanelBG"
+   Name "PanelBorder"
    Slot FrameWidgetSlot "{6B11000100000003}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -382
+    OffsetLeft -382
+    PositionY -432
+    OffsetTop -432
+    SizeX 764
+    OffsetRight -382
+    SizeY 864
+    OffsetBottom -432
+   }
+   Color 0.8632 0.8879 0.9301 1
+  }
+  ImageWidgetClass "{6B11000100000006}" {
+   Name "PanelBG"
+   Slot FrameWidgetSlot "{6B11000100000005}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -380
     OffsetLeft -380
@@ -31,9 +46,9 @@ FrameWidgetClass {
    }
    Color 0.013 0.0152 0.0176 1
   }
-  ImageWidgetClass "{6B11000100000006}" {
+  ImageWidgetClass "{6B11000100000008}" {
    Name "AccentBar"
-   Slot FrameWidgetSlot "{6B11000100000005}" {
+   Slot FrameWidgetSlot "{6B11000100000007}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -380
     OffsetLeft -380
@@ -46,9 +61,9 @@ FrameWidgetClass {
    }
    Color 0.5841 0.0369 0.0369 1
   }
-  TextWidgetClass "{6B11000100000008}" {
+  TextWidgetClass "{6B1100010000000A}" {
    Name "Title"
-   Slot FrameWidgetSlot "{6B11000100000007}" {
+   Slot FrameWidgetSlot "{6B11000100000009}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -356
     OffsetLeft -356
@@ -66,13 +81,13 @@ FrameWidgetClass {
    "Min Font Size" 10
    "Horizontal Alignment" Left
    "Vertical Alignment" Center
-   FontProperties FontProperties "{6B11000100000009}" {
+   FontProperties FontProperties "{6B1100010000000B}" {
     Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
    }
   }
-  TextWidgetClass "{6B1100010000000B}" {
+  TextWidgetClass "{6B1100010000000D}" {
    Name "Subtitle"
-   Slot FrameWidgetSlot "{6B1100010000000A}" {
+   Slot FrameWidgetSlot "{6B1100010000000C}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -356
     OffsetLeft -356
@@ -90,13 +105,13 @@ FrameWidgetClass {
    "Min Font Size" 10
    "Horizontal Alignment" Left
    "Vertical Alignment" Center
-   FontProperties FontProperties "{6B1100010000000C}" {
+   FontProperties FontProperties "{6B1100010000000E}" {
     Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
    }
   }
-  FrameWidgetClass "{6B11000100000018}" {
-   Name "Side0Frame"
-   Slot FrameWidgetSlot "{6B11000100000017}" {
+  ButtonWidgetClass "{6B11000100000010}" : "{6B10A1C0D2E3F417}UI/layouts/WidgetLibrary/COA_SideTab.layout" {
+   Name "Side0"
+   Slot FrameWidgetSlot "{6B10B00800000001}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -356
     OffsetLeft -356
@@ -108,90 +123,15 @@ FrameWidgetClass {
     OffsetBottom 310
    }
    "Z Order" 1
-   {
-    ImageWidgetClass "{6B1100010000000E}" {
-     Name "Side0Active"
-     Slot FrameWidgetSlot "{6B1100010000000D}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Is Visible" 0
-     Color 0.0802 0.0908 0.1144 1
-    }
-    ImageWidgetClass "{6B11000100000010}" {
-     Name "Side0Line"
-     Slot FrameWidgetSlot "{6B1100010000000F}" {
-      Anchor 0 0 0 0
-      PositionX 0
-      OffsetLeft 0
-      PositionY 33
-      OffsetTop 33
-      SizeX 170
-      OffsetRight -170
-      SizeY 3
-      OffsetBottom -36
-     }
-     "Is Visible" 0
-     Color 0.8632 0.8879 0.9301 1
-    }
-    TextWidgetClass "{6B11000100000012}" {
-     Name "Side0Text"
-     Slot FrameWidgetSlot "{6B11000100000011}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Z Order" 1
-     Color 0.8632 0.8879 0.9301 1
-     Text "SIDE"
-     "Font Size" 16
-     "Min Font Size" 10
-     "Horizontal Alignment" Center
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B11000100000013}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-     }
-    }
-    ButtonWidgetClass "{6B11000100000015}" {
-     Name "Side0"
-     Slot FrameWidgetSlot "{6B11000100000014}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Z Order" 2
-     Color 1 1 1 0
-     components {
-      SCR_ButtonTextComponent "{6B11000100000016}" {
-       m_bUseColorization 0
-       m_sTextWidgetName ""
-      }
-     }
+   components {
+    COA_OptionComponent "{6B10B00800000002}" {
+     m_sText "SIDE"
     }
    }
   }
-  FrameWidgetClass "{6B11000100000024}" {
-   Name "Side1Frame"
-   Slot FrameWidgetSlot "{6B11000100000023}" {
+  ButtonWidgetClass "{6B11000100000012}" : "{6B10A1C0D2E3F417}UI/layouts/WidgetLibrary/COA_SideTab.layout" {
+   Name "Side1"
+   Slot FrameWidgetSlot "{6B10B00800000001}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -178
     OffsetLeft -178
@@ -203,90 +143,15 @@ FrameWidgetClass {
     OffsetBottom 310
    }
    "Z Order" 1
-   {
-    ImageWidgetClass "{6B1100010000001A}" {
-     Name "Side1Active"
-     Slot FrameWidgetSlot "{6B11000100000019}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Is Visible" 0
-     Color 0.0802 0.0908 0.1144 1
-    }
-    ImageWidgetClass "{6B1100010000001C}" {
-     Name "Side1Line"
-     Slot FrameWidgetSlot "{6B1100010000001B}" {
-      Anchor 0 0 0 0
-      PositionX 0
-      OffsetLeft 0
-      PositionY 33
-      OffsetTop 33
-      SizeX 170
-      OffsetRight -170
-      SizeY 3
-      OffsetBottom -36
-     }
-     "Is Visible" 0
-     Color 0.8632 0.8879 0.9301 1
-    }
-    TextWidgetClass "{6B1100010000001E}" {
-     Name "Side1Text"
-     Slot FrameWidgetSlot "{6B1100010000001D}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Z Order" 1
-     Color 0.8632 0.8879 0.9301 1
-     Text "SIDE"
-     "Font Size" 16
-     "Min Font Size" 10
-     "Horizontal Alignment" Center
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B1100010000001F}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-     }
-    }
-    ButtonWidgetClass "{6B11000100000021}" {
-     Name "Side1"
-     Slot FrameWidgetSlot "{6B11000100000020}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Z Order" 2
-     Color 1 1 1 0
-     components {
-      SCR_ButtonTextComponent "{6B11000100000022}" {
-       m_bUseColorization 0
-       m_sTextWidgetName ""
-      }
-     }
+   components {
+    COA_OptionComponent "{6B10B00800000002}" {
+     m_sText "SIDE"
     }
    }
   }
-  FrameWidgetClass "{6B11000100000030}" {
-   Name "Side2Frame"
-   Slot FrameWidgetSlot "{6B1100010000002F}" {
+  ButtonWidgetClass "{6B11000100000014}" : "{6B10A1C0D2E3F417}UI/layouts/WidgetLibrary/COA_SideTab.layout" {
+   Name "Side2"
+   Slot FrameWidgetSlot "{6B10B00800000001}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX 0
     OffsetLeft 0
@@ -298,90 +163,15 @@ FrameWidgetClass {
     OffsetBottom 310
    }
    "Z Order" 1
-   {
-    ImageWidgetClass "{6B11000100000026}" {
-     Name "Side2Active"
-     Slot FrameWidgetSlot "{6B11000100000025}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Is Visible" 0
-     Color 0.0802 0.0908 0.1144 1
-    }
-    ImageWidgetClass "{6B11000100000028}" {
-     Name "Side2Line"
-     Slot FrameWidgetSlot "{6B11000100000027}" {
-      Anchor 0 0 0 0
-      PositionX 0
-      OffsetLeft 0
-      PositionY 33
-      OffsetTop 33
-      SizeX 170
-      OffsetRight -170
-      SizeY 3
-      OffsetBottom -36
-     }
-     "Is Visible" 0
-     Color 0.8632 0.8879 0.9301 1
-    }
-    TextWidgetClass "{6B1100010000002A}" {
-     Name "Side2Text"
-     Slot FrameWidgetSlot "{6B11000100000029}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Z Order" 1
-     Color 0.8632 0.8879 0.9301 1
-     Text "SIDE"
-     "Font Size" 16
-     "Min Font Size" 10
-     "Horizontal Alignment" Center
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B1100010000002B}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-     }
-    }
-    ButtonWidgetClass "{6B1100010000002D}" {
-     Name "Side2"
-     Slot FrameWidgetSlot "{6B1100010000002C}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Z Order" 2
-     Color 1 1 1 0
-     components {
-      SCR_ButtonTextComponent "{6B1100010000002E}" {
-       m_bUseColorization 0
-       m_sTextWidgetName ""
-      }
-     }
+   components {
+    COA_OptionComponent "{6B10B00800000002}" {
+     m_sText "SIDE"
     }
    }
   }
-  FrameWidgetClass "{6B1100010000003C}" {
-   Name "Side3Frame"
-   Slot FrameWidgetSlot "{6B1100010000003B}" {
+  ButtonWidgetClass "{6B11000100000016}" : "{6B10A1C0D2E3F417}UI/layouts/WidgetLibrary/COA_SideTab.layout" {
+   Name "Side3"
+   Slot FrameWidgetSlot "{6B10B00800000001}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX 178
     OffsetLeft 178
@@ -393,90 +183,15 @@ FrameWidgetClass {
     OffsetBottom 310
    }
    "Z Order" 1
-   {
-    ImageWidgetClass "{6B11000100000032}" {
-     Name "Side3Active"
-     Slot FrameWidgetSlot "{6B11000100000031}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Is Visible" 0
-     Color 0.0802 0.0908 0.1144 1
-    }
-    ImageWidgetClass "{6B11000100000034}" {
-     Name "Side3Line"
-     Slot FrameWidgetSlot "{6B11000100000033}" {
-      Anchor 0 0 0 0
-      PositionX 0
-      OffsetLeft 0
-      PositionY 33
-      OffsetTop 33
-      SizeX 170
-      OffsetRight -170
-      SizeY 3
-      OffsetBottom -36
-     }
-     "Is Visible" 0
-     Color 0.8632 0.8879 0.9301 1
-    }
-    TextWidgetClass "{6B11000100000036}" {
-     Name "Side3Text"
-     Slot FrameWidgetSlot "{6B11000100000035}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Z Order" 1
-     Color 0.8632 0.8879 0.9301 1
-     Text "SIDE"
-     "Font Size" 16
-     "Min Font Size" 10
-     "Horizontal Alignment" Center
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B11000100000037}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-     }
-    }
-    ButtonWidgetClass "{6B11000100000039}" {
-     Name "Side3"
-     Slot FrameWidgetSlot "{6B11000100000038}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Z Order" 2
-     Color 1 1 1 0
-     components {
-      SCR_ButtonTextComponent "{6B1100010000003A}" {
-       m_bUseColorization 0
-       m_sTextWidgetName ""
-      }
-     }
+   components {
+    COA_OptionComponent "{6B10B00800000002}" {
+     m_sText "SIDE"
     }
    }
   }
-  TextWidgetClass "{6B1100010000003E}" {
+  TextWidgetClass "{6B11000100000018}" {
    Name "SquadsHeader"
-   Slot FrameWidgetSlot "{6B1100010000003D}" {
+   Slot FrameWidgetSlot "{6B11000100000017}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -356
     OffsetLeft -356
@@ -494,13 +209,13 @@ FrameWidgetClass {
    "Min Font Size" 10
    "Horizontal Alignment" Left
    "Vertical Alignment" Center
-   FontProperties FontProperties "{6B1100010000003F}" {
+   FontProperties FontProperties "{6B11000100000019}" {
     Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
    }
   }
-  ImageWidgetClass "{6B11000100000041}" {
+  ImageWidgetClass "{6B1100010000001B}" {
    Name "SquadListBG"
-   Slot FrameWidgetSlot "{6B11000100000040}" {
+   Slot FrameWidgetSlot "{6B1100010000001A}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -356
     OffsetLeft -356
@@ -513,9 +228,9 @@ FrameWidgetClass {
    }
    Color 0.0033 0.0037 0.0052 1
   }
-  ScrollLayoutWidgetClass "{6B11000100000044}" {
+  ScrollLayoutWidgetClass "{6B1100010000001E}" {
    Name "SquadScroll"
-   Slot FrameWidgetSlot "{6B11000100000045}" {
+   Slot FrameWidgetSlot "{6B1100010000001F}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -356
     OffsetLeft -356
@@ -528,18 +243,18 @@ FrameWidgetClass {
    }
    "Z Order" 1
    {
-    VerticalLayoutWidgetClass "{6B11000100000042}" {
+    VerticalLayoutWidgetClass "{6B1100010000001C}" {
      Name "SquadRows"
-     Slot AlignableSlot "{6B11000100000043}" {
+     Slot AlignableSlot "{6B1100010000001D}" {
       HorizontalAlign 3
       VerticalAlign 0
      }
     }
    }
   }
-  TextWidgetClass "{6B11000100000047}" {
+  TextWidgetClass "{6B11000100000021}" {
    Name "NewSquadLabel"
-   Slot FrameWidgetSlot "{6B11000100000046}" {
+   Slot FrameWidgetSlot "{6B11000100000020}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -356
     OffsetLeft -356
@@ -557,134 +272,46 @@ FrameWidgetClass {
    "Min Font Size" 10
    "Horizontal Alignment" Left
    "Vertical Alignment" Center
-   FontProperties FontProperties "{6B11000100000048}" {
+   FontProperties FontProperties "{6B11000100000022}" {
     Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
    }
   }
-  ButtonWidgetClass "{6B1100010000004A}" {
-   Name "TemplatePrev"
-   Slot FrameWidgetSlot "{6B11000100000049}" {
+  SizeLayoutWidgetClass "{6B11000100000024}" {
+   Name "TemplateComboSize"
+   Slot FrameWidgetSlot "{6B11000100000023}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -228
     OffsetLeft -228
     PositionY 44
     OffsetTop 44
-    SizeX 34
-    OffsetRight 194
-    SizeY 34
-    OffsetBottom -78
-   }
-   "Z Order" 1
-   Color 0.03 0.035 0.045 1
-   components {
-    SCR_ButtonTextComponent "{6B1100010000004B}" {
-     m_bUseColorization 0
-     m_sTextWidgetName ""
-    }
-   }
-   {
-    TextWidgetClass "{6B1100010000004D}" {
-     Name "TemplatePrevText"
-     Slot ButtonWidgetSlot "{6B1100010000004C}" {
-      HorizontalAlign 3
-      VerticalAlign 3
-     }
-     "Ignore Cursor" 1
-     Color 0.8632 0.8879 0.9301 1
-     Text "‹"
-     "Font Size" 20
-     "Min Font Size" 10
-     "Horizontal Alignment" Center
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B1100010000004E}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-     }
-    }
-   }
-  }
-  ImageWidgetClass "{6B11000100000050}" {
-   Name "TemplateBG"
-   Slot FrameWidgetSlot "{6B1100010000004F}" {
-    Anchor 0.5 0.5 0.5 0.5
-    PositionX -190
-    OffsetLeft -190
-    PositionY 44
-    OffsetTop 44
-    SizeX 300
-    OffsetRight -110
-    SizeY 34
-    OffsetBottom -78
-   }
-   Color 0.0033 0.0037 0.0052 1
-  }
-  TextWidgetClass "{6B11000100000052}" {
-   Name "TemplateName"
-   Slot FrameWidgetSlot "{6B11000100000051}" {
-    Anchor 0.5 0.5 0.5 0.5
-    PositionX -180
-    OffsetLeft -180
-    PositionY 44
-    OffsetTop 44
-    SizeX 284
-    OffsetRight -104
-    SizeY 34
-    OffsetBottom -78
-   }
-   "Z Order" 1
-   Color 0.8632 0.8879 0.9301 1
-   Text "Rifle Squad (9 slots)"
-   "Font Size" 15
-   "Min Font Size" 10
-   "Horizontal Alignment" Center
-   "Vertical Alignment" Center
-   FontProperties FontProperties "{6B11000100000053}" {
-    Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-   }
-  }
-  ButtonWidgetClass "{6B11000100000055}" {
-   Name "TemplateNext"
-   Slot FrameWidgetSlot "{6B11000100000054}" {
-    Anchor 0.5 0.5 0.5 0.5
-    PositionX 114
-    OffsetLeft 114
-    PositionY 44
-    OffsetTop 44
-    SizeX 34
+    SizeX 376
     OffsetRight -148
     SizeY 34
     OffsetBottom -78
    }
    "Z Order" 1
-   Color 0.03 0.035 0.045 1
-   components {
-    SCR_ButtonTextComponent "{6B11000100000056}" {
-     m_bUseColorization 0
-     m_sTextWidgetName ""
-    }
-   }
+   AllowHeightOverride 1
+   HeightOverride 34
    {
-    TextWidgetClass "{6B11000100000058}" {
-     Name "TemplateNextText"
-     Slot ButtonWidgetSlot "{6B11000100000057}" {
+    ButtonWidgetClass "{6B11000100000025}" : "{6B10A1C0D2E3F412}UI/layouts/WidgetLibrary/COA_ComboBox.layout" {
+     Name "TemplateCombo"
+     Slot AlignableSlot "{553AE28F9DFAE746}" {
       HorizontalAlign 3
       VerticalAlign 3
+      Padding 0 0 0 0
      }
-     "Ignore Cursor" 1
-     Color 0.8632 0.8879 0.9301 1
-     Text "›"
-     "Font Size" 20
-     "Min Font Size" 10
-     "Horizontal Alignment" Center
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B11000100000059}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     components {
+      COA_ComboBoxComponent "{546B1D464BC32853}" {
+       m_fSizeWithoutLabel 34
+       m_fMaxListHeight 320
+      }
      }
     }
    }
   }
-  ButtonWidgetClass "{6B1100010000005B}" {
+  ButtonWidgetClass "{6B11000100000027}" : "{6B10A1C0D2E3F413}UI/layouts/WidgetLibrary/COA_Button.layout" {
    Name "AddSquad"
-   Slot FrameWidgetSlot "{6B1100010000005A}" {
+   Slot FrameWidgetSlot "{6B10B00400000001}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX 160
     OffsetLeft 160
@@ -696,36 +323,15 @@ FrameWidgetClass {
     OffsetBottom -78
    }
    "Z Order" 1
-   Color 0.03 0.035 0.045 1
    components {
-    SCR_ButtonTextComponent "{6B1100010000005C}" {
-     m_bUseColorization 0
-     m_sTextWidgetName ""
-    }
-   }
-   {
-    TextWidgetClass "{6B1100010000005E}" {
-     Name "AddSquadText"
-     Slot ButtonWidgetSlot "{6B1100010000005D}" {
-      HorizontalAlign 3
-      VerticalAlign 3
-     }
-     "Ignore Cursor" 1
-     Color 0.8632 0.8879 0.9301 1
-     Text "Add to bottom"
-     "Font Size" 15
-     "Min Font Size" 10
-     "Horizontal Alignment" Center
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B1100010000005F}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-     }
+    COA_ButtonComponent "{6B10B00400000002}" {
+     m_sText "Add to bottom"
     }
    }
   }
-  TextWidgetClass "{6B11000100000061}" {
+  TextWidgetClass "{6B11000100000029}" {
    Name "AllSidesHeader"
-   Slot FrameWidgetSlot "{6B11000100000060}" {
+   Slot FrameWidgetSlot "{6B11000100000028}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -356
     OffsetLeft -356
@@ -743,13 +349,13 @@ FrameWidgetClass {
    "Min Font Size" 10
    "Horizontal Alignment" Left
    "Vertical Alignment" Center
-   FontProperties FontProperties "{6B11000100000062}" {
+   FontProperties FontProperties "{6B1100010000002A}" {
     Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
    }
   }
-  FrameWidgetClass "{6B11000100000073}" {
-   Name "RollSpecialtiesFrame"
-   Slot FrameWidgetSlot "{6B11000100000072}" {
+  ButtonWidgetClass "{6B1100010000002C}" : "{6B10A1C0D2E3F415}UI/layouts/WidgetLibrary/COA_CheckOption.layout" {
+   Name "RollSpecialties"
+   Slot FrameWidgetSlot "{6B10B00600000001}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -356
     OffsetLeft -356
@@ -761,127 +367,16 @@ FrameWidgetClass {
     OffsetBottom -168
    }
    "Z Order" 1
-   {
-    ImageWidgetClass "{6B11000100000064}" {
-     Name "RollSpecialtiesBox"
-     Slot FrameWidgetSlot "{6B11000100000063}" {
-      Anchor 0 0 0 0
-      PositionX 0
-      OffsetLeft 0
-      PositionY 12
-      OffsetTop 12
-      SizeX 20
-      OffsetRight -20
-      SizeY 20
-      OffsetBottom -32
-     }
-     Color 0.3968 0.4564 0.6038 1
-    }
-    ImageWidgetClass "{6B11000100000066}" {
-     Name "RollSpecialtiesBoxInner"
-     Slot FrameWidgetSlot "{6B11000100000065}" {
-      Anchor 0 0 0 0
-      PositionX 2
-      OffsetLeft 2
-      PositionY 14
-      OffsetTop 14
-      SizeX 16
-      OffsetRight -18
-      SizeY 16
-      OffsetBottom -30
-     }
-     Color 0.0033 0.0037 0.0052 1
-    }
-    ImageWidgetClass "{6B11000100000068}" {
-     Name "RollSpecialtiesCheck"
-     Slot FrameWidgetSlot "{6B11000100000067}" {
-      Anchor 0 0 0 0
-      PositionX 5
-      OffsetLeft 5
-      PositionY 17
-      OffsetTop 17
-      SizeX 10
-      OffsetRight -15
-      SizeY 10
-      OffsetBottom -27
-     }
-     Color 0.8632 0.8879 0.9301 1
-    }
-    TextWidgetClass "{6B1100010000006A}" {
-     Name "RollSpecialtiesText"
-     Slot FrameWidgetSlot "{6B11000100000069}" {
-      Anchor 0 0 0 0
-      PositionX 32
-      OffsetLeft 32
-      PositionY 0
-      OffsetTop 0
-      SizeX 670
-      OffsetRight -702
-      SizeY 24
-      OffsetBottom -24
-     }
-     "Z Order" 1
-     Color 0.8632 0.8879 0.9301 1
-     Text "Specialties can be rolled"
-     "Font Size" 16
-     "Min Font Size" 10
-     "Horizontal Alignment" Left
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B1100010000006B}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-     }
-    }
-    TextWidgetClass "{6B1100010000006D}" {
-     Name "RollSpecialtiesHint"
-     Slot FrameWidgetSlot "{6B1100010000006C}" {
-      Anchor 0 0 0 0
-      PositionX 32
-      OffsetLeft 32
-      PositionY 22
-      OffsetTop 22
-      SizeX 670
-      OffsetRight -702
-      SizeY 20
-      OffsetBottom -42
-     }
-     "Z Order" 1
-     Color 0.3968 0.4564 0.6038 1
-     Text "Every specialty slot gets dice, whatever the side's mode."
-     "Font Size" 13
-     "Min Font Size" 10
-     "Horizontal Alignment" Left
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B1100010000006E}" {
-      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
-     }
-    }
-    ButtonWidgetClass "{6B11000100000070}" {
-     Name "RollSpecialties"
-     Slot FrameWidgetSlot "{6B1100010000006F}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Z Order" 2
-     Color 1 1 1 0
-     components {
-      SCR_ButtonTextComponent "{6B11000100000071}" {
-       m_bUseColorization 0
-       m_sTextWidgetName ""
-      }
-     }
+   components {
+    COA_OptionComponent "{6B10B00600000002}" {
+     m_sText "Specialties can be rolled"
+     m_sHint "Every specialty slot gets dice, whatever the side's mode."
     }
    }
   }
-  FrameWidgetClass "{6B11000100000084}" {
-   Name "RollOnPhaseOpenFrame"
-   Slot FrameWidgetSlot "{6B11000100000083}" {
+  ButtonWidgetClass "{6B1100010000002E}" : "{6B10A1C0D2E3F415}UI/layouts/WidgetLibrary/COA_CheckOption.layout" {
+   Name "RollOnPhaseOpen"
+   Slot FrameWidgetSlot "{6B10B00600000001}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -356
     OffsetLeft -356
@@ -893,127 +388,16 @@ FrameWidgetClass {
     OffsetBottom -216
    }
    "Z Order" 1
-   {
-    ImageWidgetClass "{6B11000100000075}" {
-     Name "RollOnPhaseOpenBox"
-     Slot FrameWidgetSlot "{6B11000100000074}" {
-      Anchor 0 0 0 0
-      PositionX 0
-      OffsetLeft 0
-      PositionY 12
-      OffsetTop 12
-      SizeX 20
-      OffsetRight -20
-      SizeY 20
-      OffsetBottom -32
-     }
-     Color 0.3968 0.4564 0.6038 1
-    }
-    ImageWidgetClass "{6B11000100000077}" {
-     Name "RollOnPhaseOpenBoxInner"
-     Slot FrameWidgetSlot "{6B11000100000076}" {
-      Anchor 0 0 0 0
-      PositionX 2
-      OffsetLeft 2
-      PositionY 14
-      OffsetTop 14
-      SizeX 16
-      OffsetRight -18
-      SizeY 16
-      OffsetBottom -30
-     }
-     Color 0.0033 0.0037 0.0052 1
-    }
-    ImageWidgetClass "{6B11000100000079}" {
-     Name "RollOnPhaseOpenCheck"
-     Slot FrameWidgetSlot "{6B11000100000078}" {
-      Anchor 0 0 0 0
-      PositionX 5
-      OffsetLeft 5
-      PositionY 17
-      OffsetTop 17
-      SizeX 10
-      OffsetRight -15
-      SizeY 10
-      OffsetBottom -27
-     }
-     Color 0.8632 0.8879 0.9301 1
-    }
-    TextWidgetClass "{6B1100010000007B}" {
-     Name "RollOnPhaseOpenText"
-     Slot FrameWidgetSlot "{6B1100010000007A}" {
-      Anchor 0 0 0 0
-      PositionX 32
-      OffsetLeft 32
-      PositionY 0
-      OffsetTop 0
-      SizeX 670
-      OffsetRight -702
-      SizeY 24
-      OffsetBottom -24
-     }
-     "Z Order" 1
-     Color 0.8632 0.8879 0.9301 1
-     Text "Roll every slot as it opens"
-     "Font Size" 16
-     "Min Font Size" 10
-     "Horizontal Alignment" Left
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B1100010000007C}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-     }
-    }
-    TextWidgetClass "{6B1100010000007E}" {
-     Name "RollOnPhaseOpenHint"
-     Slot FrameWidgetSlot "{6B1100010000007D}" {
-      Anchor 0 0 0 0
-      PositionX 32
-      OffsetLeft 32
-      PositionY 22
-      OffsetTop 22
-      SizeX 670
-      OffsetRight -702
-      SizeY 20
-      OffsetBottom -42
-     }
-     "Z Order" 1
-     Color 0.3968 0.4564 0.6038 1
-     Text "Each rolled slot is rolled the moment its phase opens."
-     "Font Size" 13
-     "Min Font Size" 10
-     "Horizontal Alignment" Left
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B1100010000007F}" {
-      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
-     }
-    }
-    ButtonWidgetClass "{6B11000100000081}" {
-     Name "RollOnPhaseOpen"
-     Slot FrameWidgetSlot "{6B11000100000080}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Z Order" 2
-     Color 1 1 1 0
-     components {
-      SCR_ButtonTextComponent "{6B11000100000082}" {
-       m_bUseColorization 0
-       m_sTextWidgetName ""
-      }
-     }
+   components {
+    COA_OptionComponent "{6B10B00600000002}" {
+     m_sText "Roll every slot as it opens"
+     m_sHint "Each rolled slot is rolled the moment its phase opens."
     }
    }
   }
-  TextWidgetClass "{6B11000100000086}" {
+  TextWidgetClass "{6B11000100000030}" {
    Name "SideHeader"
-   Slot FrameWidgetSlot "{6B11000100000085}" {
+   Slot FrameWidgetSlot "{6B1100010000002F}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -356
     OffsetLeft -356
@@ -1031,13 +415,13 @@ FrameWidgetClass {
    "Min Font Size" 10
    "Horizontal Alignment" Left
    "Vertical Alignment" Center
-   FontProperties FontProperties "{6B11000100000087}" {
+   FontProperties FontProperties "{6B11000100000031}" {
     Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
    }
   }
-  FrameWidgetClass "{6B1100010000009C}" {
-   Name "Mode0Frame"
-   Slot FrameWidgetSlot "{6B1100010000009B}" {
+  ButtonWidgetClass "{6B11000100000033}" : "{6B10A1C0D2E3F416}UI/layouts/WidgetLibrary/COA_RadioOption.layout" {
+   Name "Mode0"
+   Slot FrameWidgetSlot "{6B10B00700000001}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -356
     OffsetLeft -356
@@ -1049,160 +433,16 @@ FrameWidgetClass {
     OffsetBottom -320
    }
    "Z Order" 1
-   {
-    ImageWidgetClass "{6B11000100000089}" {
-     Name "Mode0BG"
-     Slot FrameWidgetSlot "{6B11000100000088}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     Color 0.03 0.035 0.045 1
-    }
-    ImageWidgetClass "{6B1100010000008B}" {
-     Name "Mode0Active"
-     Slot FrameWidgetSlot "{6B1100010000008A}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Is Visible" 0
-     Color 0.0802 0.0908 0.1144 1
-    }
-    ImageWidgetClass "{6B1100010000008D}" {
-     Name "Mode0Ring"
-     Slot FrameWidgetSlot "{6B1100010000008C}" {
-      Anchor 0 0 0 0
-      PositionX 10
-      OffsetLeft 10
-      PositionY 10
-      OffsetTop 10
-      SizeX 16
-      OffsetRight -26
-      SizeY 16
-      OffsetBottom -26
-     }
-     Color 0.3968 0.4564 0.6038 1
-    }
-    ImageWidgetClass "{6B1100010000008F}" {
-     Name "Mode0RingInner"
-     Slot FrameWidgetSlot "{6B1100010000008E}" {
-      Anchor 0 0 0 0
-      PositionX 12
-      OffsetLeft 12
-      PositionY 12
-      OffsetTop 12
-      SizeX 12
-      OffsetRight -24
-      SizeY 12
-      OffsetBottom -24
-     }
-     Color 0.0033 0.0037 0.0052 1
-    }
-    ImageWidgetClass "{6B11000100000091}" {
-     Name "Mode0Dot"
-     Slot FrameWidgetSlot "{6B11000100000090}" {
-      Anchor 0 0 0 0
-      PositionX 14
-      OffsetLeft 14
-      PositionY 14
-      OffsetTop 14
-      SizeX 8
-      OffsetRight -22
-      SizeY 8
-      OffsetBottom -22
-     }
-     "Is Visible" 0
-     Color 0.8632 0.8879 0.9301 1
-    }
-    TextWidgetClass "{6B11000100000093}" {
-     Name "Mode0Name"
-     Slot FrameWidgetSlot "{6B11000100000092}" {
-      Anchor 0 0 0 0
-      PositionX 34
-      OffsetLeft 34
-      PositionY 6
-      OffsetTop 6
-      SizeX 190
-      OffsetRight -224
-      SizeY 22
-      OffsetBottom -28
-     }
-     "Z Order" 1
-     Color 0.8632 0.8879 0.9301 1
-     Text "Off"
-     "Font Size" 16
-     "Min Font Size" 10
-     "Horizontal Alignment" Left
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B11000100000094}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-     }
-    }
-    TextWidgetClass "{6B11000100000096}" {
-     Name "Mode0Hint"
-     Slot FrameWidgetSlot "{6B11000100000095}" {
-      Anchor 0 0 0 0
-      PositionX 34
-      OffsetLeft 34
-      PositionY 28
-      OffsetTop 28
-      SizeX 192
-      OffsetRight -226
-      SizeY 32
-      OffsetBottom -60
-     }
-     "Z Order" 1
-     Color 0.3968 0.4564 0.6038 1
-     Text "Only specialties roll, if on above."
-     "Font Size" 13
-     "Min Font Size" 10
-     "Horizontal Alignment" Left
-     "Vertical Alignment" Center
-     Wrap 1
-     FontProperties FontProperties "{6B11000100000097}" {
-      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
-     }
-    }
-    ButtonWidgetClass "{6B11000100000099}" {
-     Name "Mode0"
-     Slot FrameWidgetSlot "{6B11000100000098}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Z Order" 2
-     Color 1 1 1 0
-     components {
-      SCR_ButtonTextComponent "{6B1100010000009A}" {
-       m_bUseColorization 0
-       m_sTextWidgetName ""
-      }
-     }
+   components {
+    COA_OptionComponent "{6B10B00700000002}" {
+     m_sText "Off"
+     m_sHint "Only specialties roll, if on above."
     }
    }
   }
-  FrameWidgetClass "{6B110001000000B1}" {
-   Name "Mode1Frame"
-   Slot FrameWidgetSlot "{6B110001000000B0}" {
+  ButtonWidgetClass "{6B11000100000035}" : "{6B10A1C0D2E3F416}UI/layouts/WidgetLibrary/COA_RadioOption.layout" {
+   Name "Mode1"
+   Slot FrameWidgetSlot "{6B10B00700000001}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -116
     OffsetLeft -116
@@ -1214,160 +454,16 @@ FrameWidgetClass {
     OffsetBottom -320
    }
    "Z Order" 1
-   {
-    ImageWidgetClass "{6B1100010000009E}" {
-     Name "Mode1BG"
-     Slot FrameWidgetSlot "{6B1100010000009D}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     Color 0.03 0.035 0.045 1
-    }
-    ImageWidgetClass "{6B110001000000A0}" {
-     Name "Mode1Active"
-     Slot FrameWidgetSlot "{6B1100010000009F}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Is Visible" 0
-     Color 0.0802 0.0908 0.1144 1
-    }
-    ImageWidgetClass "{6B110001000000A2}" {
-     Name "Mode1Ring"
-     Slot FrameWidgetSlot "{6B110001000000A1}" {
-      Anchor 0 0 0 0
-      PositionX 10
-      OffsetLeft 10
-      PositionY 10
-      OffsetTop 10
-      SizeX 16
-      OffsetRight -26
-      SizeY 16
-      OffsetBottom -26
-     }
-     Color 0.3968 0.4564 0.6038 1
-    }
-    ImageWidgetClass "{6B110001000000A4}" {
-     Name "Mode1RingInner"
-     Slot FrameWidgetSlot "{6B110001000000A3}" {
-      Anchor 0 0 0 0
-      PositionX 12
-      OffsetLeft 12
-      PositionY 12
-      OffsetTop 12
-      SizeX 12
-      OffsetRight -24
-      SizeY 12
-      OffsetBottom -24
-     }
-     Color 0.0033 0.0037 0.0052 1
-    }
-    ImageWidgetClass "{6B110001000000A6}" {
-     Name "Mode1Dot"
-     Slot FrameWidgetSlot "{6B110001000000A5}" {
-      Anchor 0 0 0 0
-      PositionX 14
-      OffsetLeft 14
-      PositionY 14
-      OffsetTop 14
-      SizeX 8
-      OffsetRight -22
-      SizeY 8
-      OffsetBottom -22
-     }
-     "Is Visible" 0
-     Color 0.8632 0.8879 0.9301 1
-    }
-    TextWidgetClass "{6B110001000000A8}" {
-     Name "Mode1Name"
-     Slot FrameWidgetSlot "{6B110001000000A7}" {
-      Anchor 0 0 0 0
-      PositionX 34
-      OffsetLeft 34
-      PositionY 6
-      OffsetTop 6
-      SizeX 190
-      OffsetRight -224
-      SizeY 22
-      OffsetBottom -28
-     }
-     "Z Order" 1
-     Color 0.8632 0.8879 0.9301 1
-     Text "Every slot"
-     "Font Size" 16
-     "Min Font Size" 10
-     "Horizontal Alignment" Left
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B110001000000A9}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-     }
-    }
-    TextWidgetClass "{6B110001000000AB}" {
-     Name "Mode1Hint"
-     Slot FrameWidgetSlot "{6B110001000000AA}" {
-      Anchor 0 0 0 0
-      PositionX 34
-      OffsetLeft 34
-      PositionY 28
-      OffsetTop 28
-      SizeX 192
-      OffsetRight -226
-      SizeY 32
-      OffsetBottom -60
-     }
-     "Z Order" 1
-     Color 0.3968 0.4564 0.6038 1
-     Text "Every open slot on this side is rolled."
-     "Font Size" 13
-     "Min Font Size" 10
-     "Horizontal Alignment" Left
-     "Vertical Alignment" Center
-     Wrap 1
-     FontProperties FontProperties "{6B110001000000AC}" {
-      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
-     }
-    }
-    ButtonWidgetClass "{6B110001000000AE}" {
-     Name "Mode1"
-     Slot FrameWidgetSlot "{6B110001000000AD}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Z Order" 2
-     Color 1 1 1 0
-     components {
-      SCR_ButtonTextComponent "{6B110001000000AF}" {
-       m_bUseColorization 0
-       m_sTextWidgetName ""
-      }
-     }
+   components {
+    COA_OptionComponent "{6B10B00700000002}" {
+     m_sText "Every slot"
+     m_sHint "Every open slot on this side is rolled."
     }
    }
   }
-  FrameWidgetClass "{6B110001000000C6}" {
-   Name "Mode2Frame"
-   Slot FrameWidgetSlot "{6B110001000000C5}" {
+  ButtonWidgetClass "{6B11000100000037}" : "{6B10A1C0D2E3F416}UI/layouts/WidgetLibrary/COA_RadioOption.layout" {
+   Name "Mode2"
+   Slot FrameWidgetSlot "{6B10B00700000001}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX 124
     OffsetLeft 124
@@ -1379,160 +475,16 @@ FrameWidgetClass {
     OffsetBottom -320
    }
    "Z Order" 1
-   {
-    ImageWidgetClass "{6B110001000000B3}" {
-     Name "Mode2BG"
-     Slot FrameWidgetSlot "{6B110001000000B2}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     Color 0.03 0.035 0.045 1
-    }
-    ImageWidgetClass "{6B110001000000B5}" {
-     Name "Mode2Active"
-     Slot FrameWidgetSlot "{6B110001000000B4}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Is Visible" 0
-     Color 0.0802 0.0908 0.1144 1
-    }
-    ImageWidgetClass "{6B110001000000B7}" {
-     Name "Mode2Ring"
-     Slot FrameWidgetSlot "{6B110001000000B6}" {
-      Anchor 0 0 0 0
-      PositionX 10
-      OffsetLeft 10
-      PositionY 10
-      OffsetTop 10
-      SizeX 16
-      OffsetRight -26
-      SizeY 16
-      OffsetBottom -26
-     }
-     Color 0.3968 0.4564 0.6038 1
-    }
-    ImageWidgetClass "{6B110001000000B9}" {
-     Name "Mode2RingInner"
-     Slot FrameWidgetSlot "{6B110001000000B8}" {
-      Anchor 0 0 0 0
-      PositionX 12
-      OffsetLeft 12
-      PositionY 12
-      OffsetTop 12
-      SizeX 12
-      OffsetRight -24
-      SizeY 12
-      OffsetBottom -24
-     }
-     Color 0.0033 0.0037 0.0052 1
-    }
-    ImageWidgetClass "{6B110001000000BB}" {
-     Name "Mode2Dot"
-     Slot FrameWidgetSlot "{6B110001000000BA}" {
-      Anchor 0 0 0 0
-      PositionX 14
-      OffsetLeft 14
-      PositionY 14
-      OffsetTop 14
-      SizeX 8
-      OffsetRight -22
-      SizeY 8
-      OffsetBottom -22
-     }
-     "Is Visible" 0
-     Color 0.8632 0.8879 0.9301 1
-    }
-    TextWidgetClass "{6B110001000000BD}" {
-     Name "Mode2Name"
-     Slot FrameWidgetSlot "{6B110001000000BC}" {
-      Anchor 0 0 0 0
-      PositionX 34
-      OffsetLeft 34
-      PositionY 6
-      OffsetTop 6
-      SizeX 190
-      OffsetRight -224
-      SizeY 22
-      OffsetBottom -28
-     }
-     "Z Order" 1
-     Color 0.8632 0.8879 0.9301 1
-     Text "Chosen slots"
-     "Font Size" 16
-     "Min Font Size" 10
-     "Horizontal Alignment" Left
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B110001000000BE}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-     }
-    }
-    TextWidgetClass "{6B110001000000C0}" {
-     Name "Mode2Hint"
-     Slot FrameWidgetSlot "{6B110001000000BF}" {
-      Anchor 0 0 0 0
-      PositionX 34
-      OffsetLeft 34
-      PositionY 28
-      OffsetTop 28
-      SizeX 192
-      OffsetRight -226
-      SizeY 32
-      OffsetBottom -60
-     }
-     "Z Order" 1
-     Color 0.3968 0.4564 0.6038 1
-     Text "Only slots and squads an admin marks."
-     "Font Size" 13
-     "Min Font Size" 10
-     "Horizontal Alignment" Left
-     "Vertical Alignment" Center
-     Wrap 1
-     FontProperties FontProperties "{6B110001000000C1}" {
-      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
-     }
-    }
-    ButtonWidgetClass "{6B110001000000C3}" {
-     Name "Mode2"
-     Slot FrameWidgetSlot "{6B110001000000C2}" {
-      Anchor 0 0 1 1
-      PositionX 0
-      OffsetLeft 0
-      PositionY 0
-      OffsetTop 0
-      SizeX 0
-      OffsetRight 0
-      SizeY 0
-      OffsetBottom 0
-     }
-     "Z Order" 2
-     Color 1 1 1 0
-     components {
-      SCR_ButtonTextComponent "{6B110001000000C4}" {
-       m_bUseColorization 0
-       m_sTextWidgetName ""
-      }
-     }
+   components {
+    COA_OptionComponent "{6B10B00700000002}" {
+     m_sText "Chosen slots"
+     m_sHint "Only slots and squads an admin marks."
     }
    }
   }
-  TextWidgetClass "{6B110001000000C8}" {
+  TextWidgetClass "{6B11000100000039}" {
    Name "SignUpCount"
-   Slot FrameWidgetSlot "{6B110001000000C7}" {
+   Slot FrameWidgetSlot "{6B11000100000038}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -356
     OffsetLeft -356
@@ -1550,13 +502,13 @@ FrameWidgetClass {
    "Min Font Size" 10
    "Horizontal Alignment" Left
    "Vertical Alignment" Center
-   FontProperties FontProperties "{6B110001000000C9}" {
+   FontProperties FontProperties "{6B1100010000003A}" {
     Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
    }
   }
-  ButtonWidgetClass "{6B110001000000CB}" {
+  ButtonWidgetClass "{6B1100010000003C}" : "{6B10A1C0D2E3F413}UI/layouts/WidgetLibrary/COA_Button.layout" {
    Name "ClearSignUps"
-   Slot FrameWidgetSlot "{6B110001000000CA}" {
+   Slot FrameWidgetSlot "{6B10B00400000001}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX 40
     OffsetLeft 40
@@ -1568,36 +520,15 @@ FrameWidgetClass {
     OffsetBottom -368
    }
    "Z Order" 1
-   Color 0.03 0.035 0.045 1
    components {
-    SCR_ButtonTextComponent "{6B110001000000CC}" {
-     m_bUseColorization 0
-     m_sTextWidgetName ""
-    }
-   }
-   {
-    TextWidgetClass "{6B110001000000CE}" {
-     Name "ClearSignUpsText"
-     Slot ButtonWidgetSlot "{6B110001000000CD}" {
-      HorizontalAlign 3
-      VerticalAlign 3
-     }
-     "Ignore Cursor" 1
-     Color 0.8632 0.8879 0.9301 1
-     Text "Clear sign-ups"
-     "Font Size" 15
-     "Min Font Size" 10
-     "Horizontal Alignment" Center
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B110001000000CF}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-     }
+    COA_ButtonComponent "{6B10B00400000002}" {
+     m_sText "Clear sign-ups"
     }
    }
   }
-  ButtonWidgetClass "{6B110001000000D1}" {
+  ButtonWidgetClass "{6B1100010000003E}" : "{6B10A1C0D2E3F413}UI/layouts/WidgetLibrary/COA_Button.layout" {
    Name "RollNow"
-   Slot FrameWidgetSlot "{6B110001000000D0}" {
+   Slot FrameWidgetSlot "{6B10B00400000001}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX 200
     OffsetLeft 200
@@ -1609,36 +540,15 @@ FrameWidgetClass {
     OffsetBottom -368
    }
    "Z Order" 1
-   Color 0.03 0.035 0.045 1
    components {
-    SCR_ButtonTextComponent "{6B110001000000D2}" {
-     m_bUseColorization 0
-     m_sTextWidgetName ""
-    }
-   }
-   {
-    TextWidgetClass "{6B110001000000D4}" {
-     Name "RollNowText"
-     Slot ButtonWidgetSlot "{6B110001000000D3}" {
-      HorizontalAlign 3
-      VerticalAlign 3
-     }
-     "Ignore Cursor" 1
-     Color 0.8632 0.8879 0.9301 1
-     Text "Roll now"
-     "Font Size" 15
-     "Min Font Size" 10
-     "Horizontal Alignment" Center
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B110001000000D5}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-     }
+    COA_ButtonComponent "{6B10B00400000002}" {
+     m_sText "Roll now"
     }
    }
   }
-  TextWidgetClass "{6B110001000000D7}" {
+  TextWidgetClass "{6B11000100000040}" {
    Name "StatusText"
-   Slot FrameWidgetSlot "{6B110001000000D6}" {
+   Slot FrameWidgetSlot "{6B1100010000003F}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX -356
     OffsetLeft -356
@@ -1656,13 +566,13 @@ FrameWidgetClass {
    "Min Font Size" 10
    "Horizontal Alignment" Left
    "Vertical Alignment" Center
-   FontProperties FontProperties "{6B110001000000D8}" {
+   FontProperties FontProperties "{6B11000100000041}" {
     Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
    }
   }
-  ButtonWidgetClass "{6B110001000000DA}" {
+  ButtonWidgetClass "{6B11000100000043}" : "{6B10A1C0D2E3F413}UI/layouts/WidgetLibrary/COA_Button.layout" {
    Name "Cancel"
-   Slot FrameWidgetSlot "{6B110001000000D9}" {
+   Slot FrameWidgetSlot "{6B10B00400000001}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX 116
     OffsetLeft 116
@@ -1674,36 +584,15 @@ FrameWidgetClass {
     OffsetBottom -420
    }
    "Z Order" 1
-   Color 0.03 0.035 0.045 1
    components {
-    SCR_ButtonTextComponent "{6B110001000000DB}" {
-     m_bUseColorization 0
-     m_sTextWidgetName ""
-    }
-   }
-   {
-    TextWidgetClass "{6B110001000000DD}" {
-     Name "CancelText"
-     Slot ButtonWidgetSlot "{6B110001000000DC}" {
-      HorizontalAlign 3
-      VerticalAlign 3
-     }
-     "Ignore Cursor" 1
-     Color 0.8632 0.8879 0.9301 1
-     Text "Cancel"
-     "Font Size" 15
-     "Min Font Size" 10
-     "Horizontal Alignment" Center
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B110001000000DE}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-     }
+    COA_ButtonComponent "{6B10B00400000002}" {
+     m_sText "Cancel"
     }
    }
   }
-  ButtonWidgetClass "{6B110001000000E0}" {
+  ButtonWidgetClass "{6B11000100000045}" : "{6B10A1C0D2E3F413}UI/layouts/WidgetLibrary/COA_Button.layout" {
    Name "Apply"
-   Slot FrameWidgetSlot "{6B110001000000DF}" {
+   Slot FrameWidgetSlot "{6B10B00400000001}" {
     Anchor 0.5 0.5 0.5 0.5
     PositionX 236
     OffsetLeft 236
@@ -1715,30 +604,10 @@ FrameWidgetClass {
     OffsetBottom -420
    }
    "Z Order" 1
-   Color 0.5841 0.0369 0.0369 1
    components {
-    SCR_ButtonTextComponent "{6B110001000000E1}" {
-     m_bUseColorization 0
-     m_sTextWidgetName ""
-    }
-   }
-   {
-    TextWidgetClass "{6B110001000000E3}" {
-     Name "ApplyText"
-     Slot ButtonWidgetSlot "{6B110001000000E2}" {
-      HorizontalAlign 3
-      VerticalAlign 3
-     }
-     "Ignore Cursor" 1
-     Color 0.8632 0.8879 0.9301 1
-     Text "Apply"
-     "Font Size" 15
-     "Min Font Size" 10
-     "Horizontal Alignment" Center
-     "Vertical Alignment" Center
-     FontProperties FontProperties "{6B110001000000E4}" {
-      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-     }
+    COA_ButtonComponent "{6B10B00400000002}" {
+     m_sText "Apply"
+     m_eStyle 1
     }
    }
   }

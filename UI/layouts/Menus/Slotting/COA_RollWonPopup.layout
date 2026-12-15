@@ -14,6 +14,10 @@ FrameWidgetClass {
   SizeToContent 1
  }
  "Z Order" 50
+ components {
+  COA_RollWonPopupComponent "{6B10000700000043}" {
+  }
+ }
  {
   SizeLayoutWidgetClass "{6B10000700000041}" {
    Name "RollWonPopupSize"
@@ -95,44 +99,20 @@ FrameWidgetClass {
             }
            }
           }
-          ButtonWidgetClass "{6B10000700000022}" {
+          ButtonWidgetClass "{6B10000700000022}" : "{6B10A1C0D2E3F414}UI/layouts/WidgetLibrary/COA_IconButton.layout" {
            Name "RollWonPopupCloseButton"
-           Slot OverlayWidgetSlot "{6B1000070000001C}" {
+           Slot OverlayWidgetSlot "{6B10B00500000001}" {
             HorizontalAlign 2
             VerticalAlign 1
            }
-           Color 1 1 1 0
            "no focus" 1
            components {
-            SCR_ButtonTextComponent "{6B1000070000001D}" {
-             m_bUseColorization 0
-             m_sTextWidgetName ""
-            }
-           }
-           {
-            SizeLayoutWidgetClass "{6B10000700000021}" {
-             Name "RollWonPopupCloseSize"
-             Slot ButtonWidgetSlot "{6B1000070000001E}" {
-              HorizontalAlign 3
-              VerticalAlign 3
-             }
-             AllowWidthOverride 1
-             WidthOverride 32
-             AllowHeightOverride 1
-             HeightOverride 32
-             {
-              ImageWidgetClass "{6B10000700000020}" {
-               Name "RollWonPopupCloseImage"
-               Slot AlignableSlot "{6B1000070000001F}" {
-                HorizontalAlign 1
-                VerticalAlign 1
-               }
-               "Ignore Cursor" 1
-               Color 0.8632 0.8879 0.9301 1
-               Texture "{BA29CA05FF6FE474}UI/Images/LobbyImages/cross.edds"
-               Size 16 16
-              }
-             }
+            COA_IconButtonComponent "{6B10B00500000002}" {
+             m_IdleColor 1 1 1 0
+             m_sTexture "{BA29CA05FF6FE474}UI/Images/LobbyImages/cross.edds"
+             m_fIconSize 16
+             m_fWidth 32
+             m_fHeight 32
             }
            }
           }
@@ -303,71 +283,20 @@ FrameWidgetClass {
           OutlineSize 0
          }
         }
-        ButtonWidgetClass "{6B10000700000017}" {
+        ButtonWidgetClass "{6B10000700000017}" : "{6B10A1C0D2E3F413}UI/layouts/WidgetLibrary/COA_Button.layout" {
          Name "RollWonOkButton"
-         Slot LayoutSlot "{6B1000070000000C}" {
+         Slot LayoutSlot "{6B10B00400000001}" {
           HorizontalAlign 2
           Padding 0 12 0 0
          }
-         Color 1 1 1 0
          "no focus" 1
          components {
-          SCR_ButtonTextComponent "{6B1000070000000D}" {
-           m_bUseColorization 0
-           m_sTextWidgetName ""
-          }
-         }
-         {
-          SizeLayoutWidgetClass "{6B10000700000016}" {
-           Name "RollWonOkSize"
-           Slot ButtonWidgetSlot "{6B1000070000000E}" {
-            HorizontalAlign 3
-            VerticalAlign 3
-           }
-           AllowWidthOverride 1
-           WidthOverride 160
-           AllowHeightOverride 1
-           HeightOverride 44
-           {
-            OverlayWidgetClass "{6B10000700000015}" {
-             Name "RollWonOkOverlay"
-             Slot AlignableSlot "{6B1000070000000F}" {
-              HorizontalAlign 3
-              VerticalAlign 3
-             }
-             "Ignore Cursor" 1
-             {
-              ImageWidgetClass "{6B10000700000011}" {
-               Name "RollWonOkBG"
-               Slot OverlayWidgetSlot "{6B10000700000010}" {
-                HorizontalAlign 3
-                VerticalAlign 3
-               }
-               "Ignore Cursor" 1
-               Color 0.5841 0.0369 0.0369 1
-              }
-              TextWidgetClass "{6B10000700000013}" {
-               Name "RollWonOkText"
-               Slot OverlayWidgetSlot "{6B10000700000012}" {
-                HorizontalAlign 1
-                VerticalAlign 1
-               }
-               "Ignore Cursor" 1
-               Color 0.8632 0.8879 0.9301 1
-               Text "Got it"
-               "Font Size" 18
-               "Min Font Size" 9
-               "Horizontal Alignment" Center
-               "Vertical Alignment" Center
-               Wrap 0
-               FontProperties FontProperties "{6B10000700000014}" {
-                Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-                OutlineSize 0
-               }
-              }
-             }
-            }
-           }
+          COA_ButtonComponent "{6B10B00400000002}" {
+           m_sText "Got it"
+           m_eStyle 1
+           m_iFontSize 18
+           m_fWidth 160
+           m_fHeight 44
           }
          }
         }

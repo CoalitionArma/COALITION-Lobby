@@ -1,14 +1,18 @@
 SizeLayoutWidgetClass {
  Name "SquadRow"
- Slot AlignableSlot "{6B1100020000001E}" {
+ Slot AlignableSlot "{6B11000200000012}" {
   HorizontalAlign 3
  }
  AllowHeightOverride 1
  HeightOverride 34
+ components {
+  COA_SlotOptionsSquadRowComponent "{6B11000200000013}" {
+  }
+ }
  {
-  OverlayWidgetClass "{6B1100020000001C}" {
+  OverlayWidgetClass "{6B11000200000010}" {
    Name "RowOverlay"
-   Slot AlignableSlot "{6B1100020000001D}" {
+   Slot AlignableSlot "{6B11000200000011}" {
     HorizontalAlign 3
     VerticalAlign 3
    }
@@ -28,6 +32,7 @@ SizeLayoutWidgetClass {
       VerticalAlign 1
       Padding 10 0 0 0
      }
+     Clipping Ancestor
      Color 0.3968 0.4564 0.6038 1
      Text "1"
      "Font Size" 15
@@ -43,8 +48,9 @@ SizeLayoutWidgetClass {
      Slot OverlayWidgetSlot "{6B11000200000006}" {
       HorizontalAlign 3
       VerticalAlign 1
-      Padding 44 0 260 0
+      Padding 44 0 200 0
      }
+     Clipping Ancestor
      Color 0.8632 0.8879 0.9301 1
      Text "Squad"
      "Font Size" 16
@@ -60,8 +66,9 @@ SizeLayoutWidgetClass {
      Slot OverlayWidgetSlot "{6B11000200000009}" {
       HorizontalAlign 2
       VerticalAlign 1
-      Padding 0 0 156 0
+      Padding 0 0 86 0
      }
+     Clipping Ancestor
      Color 0.3968 0.4564 0.6038 1
      Text "9 slots"
      "Font Size" 14
@@ -72,89 +79,37 @@ SizeLayoutWidgetClass {
       Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
      }
     }
-    ButtonWidgetClass "{6B11000200000012}" {
+    ButtonWidgetClass "{6B1100020000000D}" : "{6B10A1C0D2E3F414}UI/layouts/WidgetLibrary/COA_IconButton.layout" {
      Name "Up"
-     Slot OverlayWidgetSlot "{6B11000200000011}" {
+     Slot OverlayWidgetSlot "{6B10B00500000001}" {
       HorizontalAlign 2
       VerticalAlign 1
-      Padding 0 0 80 0
+      Padding 0 0 42 0
      }
-     Color 0.03 0.035 0.045 1
      components {
-      SCR_ButtonTextComponent "{6B11000200000013}" {
-       m_bUseColorization 0
-       m_sTextWidgetName ""
-      }
-     }
-     {
-      SizeLayoutWidgetClass "{6B1100020000000C}" {
-       Name "UpSize"
-       Slot ButtonWidgetSlot "{6B1100020000000D}" {
-       }
-       AllowWidthOverride 1
-       WidthOverride 64
-       AllowHeightOverride 1
-       HeightOverride 28
-       {
-        TextWidgetClass "{6B1100020000000F}" {
-         Name "UpText"
-         Slot AlignableSlot "{6B1100020000000E}" {
-         }
-         "Ignore Cursor" 1
-         Color 0.8632 0.8879 0.9301 1
-         Text "Up"
-         "Font Size" 14
-         "Min Font Size" 10
-         "Horizontal Alignment" Center
-         "Vertical Alignment" Center
-         FontProperties FontProperties "{6B11000200000010}" {
-          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-         }
-        }
-       }
+      COA_IconButtonComponent "{6B10B00500000002}" {
+       m_sTexture "{D17288006833490F}UI/Textures/Icons/icons_wrapperUI-32.imageset"
+       m_sImageName "up"
+       m_fIconSize 20
+       m_fWidth 28
+       m_fHeight 28
       }
      }
     }
-    ButtonWidgetClass "{6B1100020000001A}" {
+    ButtonWidgetClass "{6B1100020000000F}" : "{6B10A1C0D2E3F414}UI/layouts/WidgetLibrary/COA_IconButton.layout" {
      Name "Down"
-     Slot OverlayWidgetSlot "{6B11000200000019}" {
+     Slot OverlayWidgetSlot "{6B10B00500000001}" {
       HorizontalAlign 2
       VerticalAlign 1
       Padding 0 0 8 0
      }
-     Color 0.03 0.035 0.045 1
      components {
-      SCR_ButtonTextComponent "{6B1100020000001B}" {
-       m_bUseColorization 0
-       m_sTextWidgetName ""
-      }
-     }
-     {
-      SizeLayoutWidgetClass "{6B11000200000014}" {
-       Name "DownSize"
-       Slot ButtonWidgetSlot "{6B11000200000015}" {
-       }
-       AllowWidthOverride 1
-       WidthOverride 64
-       AllowHeightOverride 1
-       HeightOverride 28
-       {
-        TextWidgetClass "{6B11000200000017}" {
-         Name "DownText"
-         Slot AlignableSlot "{6B11000200000016}" {
-         }
-         "Ignore Cursor" 1
-         Color 0.8632 0.8879 0.9301 1
-         Text "Down"
-         "Font Size" 14
-         "Min Font Size" 10
-         "Horizontal Alignment" Center
-         "Vertical Alignment" Center
-         FontProperties FontProperties "{6B11000200000018}" {
-          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
-         }
-        }
-       }
+      COA_IconButtonComponent "{6B10B00500000002}" {
+       m_sTexture "{D17288006833490F}UI/Textures/Icons/icons_wrapperUI-32.imageset"
+       m_sImageName "down"
+       m_fIconSize 20
+       m_fWidth 28
+       m_fHeight 28
       }
      }
     }

@@ -1,0 +1,44 @@
+ButtonWidgetClass {
+ Name "Button"
+ Slot AlignableSlot "{6B10B00400000001}" {
+  HorizontalAlign 3
+  VerticalAlign 3
+ }
+ Color 0.03 0.035 0.045 1
+ components {
+  COA_ButtonComponent "{6B10B00400000002}" {
+   m_bUseColorization 0
+   m_sText "Button"
+  }
+ }
+ {
+  SizeLayoutWidgetClass "{6B10B00400000006}" {
+   Name "Size"
+   Slot ButtonWidgetSlot "{6B10B00400000007}" {
+    HorizontalAlign 3
+    VerticalAlign 3
+   }
+   "Ignore Cursor" 1
+   {
+    TextWidgetClass "{6B10B00400000005}" {
+     Name "Text"
+     Slot AlignableSlot "{6B10B00400000003}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     Clipping Ancestor
+     "Ignore Cursor" 1
+     Color 0.8632 0.8879 0.9301 1
+     Text "Button"
+     "Font Size" 15
+     "Min Font Size" 10
+     "Horizontal Alignment" Center
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B10B00400000004}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+   }
+  }
+ }
+}

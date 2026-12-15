@@ -875,22 +875,28 @@ class COA_RplBroadcastManager : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
-	//! SlottingManager: a player's roll sign-up changed (kind NONE removes it)
-	void UpdateRollSignUp(int playerId, int kind, int target)
+	//! SlottingManager: a roll sign-up was added or removed (kind NONE removes all of the player's)
+	//! \param[in] playerId
+	//! \param[in] kind
+	//! \param[in] target
+	//! \param[in] joined true when added
+	void UpdateRollSignUp(int playerId, int kind, int target, bool joined)
 	{
 		if (!Replication.IsServer())
 			return;
 
-		LogTelemetry("UpdateRollSignUp", 12);
+		LogTelemetry("UpdateRollSignUp", 13);
 		#ifdef WORKBENCH
-		RpcDo_UpdateRollSignUp(playerId, kind, target);
+		RpcDo_UpdateRollSignUp(playerId, kind, target, joined);
 		#else
-		Rpc(RpcDo_UpdateRollSignUp, playerId, kind, target);
+		Rpc(RpcDo_UpdateRollSignUp, playerId, kind, target, joined);
 		#endif
 	}
 
 	//------------------------------------------------------------------------------------------------
 	//! SlottingManager: a squad's roll flag changed
+	//! \param[in] groupId
+	//! \param[in] rolled
 	void UpdateSquadRolled(int groupId, bool rolled)
 	{
 		if (!Replication.IsServer())
@@ -924,6 +930,8 @@ class COA_RplBroadcastManager : ScriptComponent
 
 	//------------------------------------------------------------------------------------------------
 	//! SlottingManager: a side's squad order changed
+	//! \param[in] faction
+	//! \param[in] groupIds
 	void UpdateSquadOrder(int faction, array<int> groupIds)
 	{
 		if (!Replication.IsServer())
@@ -1867,11 +1875,11 @@ class COA_RplBroadcastManager : ScriptComponent
 
 	//------------------------------------------------------------------------------------------------
 	[RplRpc(RplChannel.Reliable, RplRcver.Broadcast)]
-	void RpcDo_UpdateRollSignUp(int playerId, int kind, int target)
+	void RpcDo_UpdateRollSignUp(int playerId, int kind, int target, bool joined)
 	{
 		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
 		if (slottingManager)
-			slottingManager.SetRollSignUpLocal(playerId, kind, target);
+			slottingManager.SetRollSignUpLocal(playerId, kind, target, joined);
 	}
 
 	//------------------------------------------------------------------------------------------------

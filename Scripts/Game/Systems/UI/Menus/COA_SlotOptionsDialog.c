@@ -1,9 +1,15 @@
 //! Admin popup over the slotting menu: squad order per side, adding squads and the rolling options
 class COA_SlotOptionsDialog : ChimeraMenuBase
 {
+//====================================================================================================================
+//	 RUNTIME VARIABLES
+//====================================================================================================================
+
 	protected static const ResourceName SQUAD_ROW_LAYOUT = "{6B10A1C0D2E3F405}UI/layouts/Menus/Slotting/COA_SlotOptionsSquadRow.layout";
 	protected static const int SIDE_COUNT = 4;			//!< BLUFOR, OPFOR, INDFOR, CIV
 	protected static const int MODE_COUNT = 3;			//!< COA_ERollMode values
+	protected static const ref array<string> ROLLING_WIDGETS = {"AllSidesHeader", "RollSpecialties", "RollOnPhaseOpen", "SideHeader",
+		"Mode0", "Mode1", "Mode2", "SignUpCount", "ClearSignUps", "RollNow"};	//!< Hidden once the mission runs
 
 	protected ref COA_MenuPolish m_UIPolish;
 	protected ref ScriptInvoker m_Unbound = new ScriptInvoker();	//!< Stands in for a button missing from the layout
@@ -18,13 +24,24 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 	protected ref map<int, int> m_mModes = new map<int, int>();						//!< COA_EFactions -> pending COA_ERollMode
 	protected bool m_bRollSpecialties;
 	protected bool m_bRollOnPhaseOpen;
-	protected ref map<Widget, int> m_mRowGroups = new map<Widget, int>();				//!< Squad row -> group ID
+	protected COA_ComboBoxComponent m_TemplateCombo;
+	protected bool m_bRollingShown = true;
+
+	protected static int s_iOpenSide = -1;			//!< Side to show first, -1 = first side with squads
+
+//====================================================================================================================
+//	 MENU LIFECYCLE
+//====================================================================================================================
 
 	//------------------------------------------------------------------------------------------------
-	static void Open()
+	//! \param[in] side COA_EFactions to show first, used when it has squads
+	static void Open(int side = -1)
 	{
-		if (SCR_Global.IsAdmin())
-			GetGame().GetMenuManager().OpenMenu(ChimeraMenuPreset.COA_SlotOptionsDialog, 0, true, false);
+		if (!SCR_Global.IsAdmin())
+			return;
+
+		s_iOpenSide = side;
+		GetGame().GetMenuManager().OpenMenu(ChimeraMenuPreset.COA_SlotOptionsDialog, 0, true, false);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -56,6 +73,9 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 				m_iSide = faction;
 		}
 
+		if (m_mOrders.Contains(s_iOpenSide) && !m_mOrders.Get(s_iOpenSide).IsEmpty())
+			m_iSide = s_iOpenSide;
+
 		for (int i = 0; i < SIDE_COUNT; i++)
 		{
 			GetButtonClicked("Side" + i).Insert(OnSideClicked);
@@ -66,8 +86,7 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 			GetButtonClicked("Mode" + i).Insert(OnModeClicked);
 		}
 
-		GetButtonClicked("TemplatePrev").Insert(OnTemplatePrev);
-		GetButtonClicked("TemplateNext").Insert(OnTemplateNext);
+		InitTemplateCombo();
 		GetButtonClicked("AddSquad").Insert(OnAddSquad);
 		GetButtonClicked("RollSpecialties").Insert(OnRollSpecialties);
 		GetButtonClicked("RollOnPhaseOpen").Insert(OnRollOnPhaseOpen);
@@ -89,9 +108,16 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 		if (m_UIPolish)
 			m_UIPolish.Update(tDelta);
 
-		// Admins can't change slots once the mission runs
-		if (m_Gamemode && m_Gamemode.m_GamemodeState >= COA_EGamemodeState.GAME)
-			Close();
+		// Rolling ends with the last slotting phase
+		bool rollingShown = !m_Gamemode || m_Gamemode.m_GamemodeState < COA_EGamemodeState.GAME;
+		if (rollingShown != m_bRollingShown)
+		{
+			m_bRollingShown = rollingShown;
+			foreach (string name : ROLLING_WIDGETS)
+			{
+				SetVisible(name, rollingShown);
+			}
+		}
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -109,16 +135,55 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 		}
 	}
 
+//====================================================================================================================
+//	 HELPERS
+//====================================================================================================================
+
 	//------------------------------------------------------------------------------------------------
 	//! \param[in] name
 	//! \return click invoker of the named button, m_Unbound when the layout lacks it
 	protected ScriptInvoker GetButtonClicked(string name)
 	{
-		SCR_ButtonTextComponent button = SCR_ButtonTextComponent.GetButtonText(name, GetRootWidget());
+		SCR_ButtonBaseComponent button = SCR_ButtonBaseComponent.Cast(SCR_WLibComponentBase.GetComponent(SCR_ButtonBaseComponent, name, GetRootWidget()));
 		if (button)
 			return button.m_OnClicked;
 
 		return m_Unbound;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Templates in list order, then the empty squad
+	protected void InitTemplateCombo()
+	{
+		m_TemplateCombo = COA_ComboBoxComponent.GetComboBox("TemplateCombo", GetRootWidget());
+		if (!m_TemplateCombo)
+			return;
+
+		int count = m_SlottingManager.GetSquadTemplateCount();
+		for (int i = 0; i < count; i++)
+		{
+			m_TemplateCombo.AddItem(string.Format("%1 (%2 slots)", m_SlottingManager.GetSquadTemplateName(i), m_SlottingManager.GetSquadTemplateSlotCount(i)));
+		}
+
+		m_TemplateCombo.AddItem("Empty squad (1 slot)");
+		if (count == 0)
+			m_iTemplate = -1;
+
+		if (m_iTemplate < 0)
+			m_TemplateCombo.SetCurrentItem(count);
+		else
+			m_TemplateCombo.SetCurrentItem(m_iTemplate);
+
+		m_TemplateCombo.m_OnChanged.Insert(OnTemplateChanged);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void OnTemplateChanged(SCR_ComboBoxComponent comboBox, int index)
+	{
+		if (index >= m_SlottingManager.GetSquadTemplateCount())
+			m_iTemplate = -1;
+		else
+			m_iTemplate = index;
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -136,6 +201,10 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 		string name = button.GetRootWidget().GetName();
 		return name.Substring(prefix.Length(), name.Length() - prefix.Length()).ToInt();
 	}
+
+//====================================================================================================================
+//	 UPDATE METHODS
+//====================================================================================================================
 
 	//------------------------------------------------------------------------------------------------
 	//! Keeps the pending order of known squads; squads added or removed meanwhile follow the server
@@ -168,36 +237,43 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 	{
 		Widget root = GetRootWidget();
 
+		FactionManager factionManager = GetGame().GetFactionManager();
 		for (int i = 0; i < SIDE_COUNT; i++)
 		{
-			SetVisible("Side" + i + "Frame", !m_mOrders.Get(i).IsEmpty());
-			SetVisible("Side" + i + "Active", i == m_iSide);
-			SetVisible("Side" + i + "Line", i == m_iSide);
-			SetText("Side" + i + "Text", GetSideKey(i));
+			COA_OptionComponent tab = COA_OptionComponent.GetOption("Side" + i, root);
+			if (tab)
+			{
+				tab.SetShown(!m_mOrders.Get(i).IsEmpty());
+				tab.SetChecked(i == m_iSide);
+				tab.SetText(GetSideKey(i));
+			}
+
+			// Side names take their side's color; the panel outline takes the selected side's
+			Faction faction;
+			if (factionManager)
+				faction = factionManager.GetFactionByKey(GetSideKey(i));
+
+			if (!faction)
+				continue;
+
+			if (tab)
+				tab.SetTextColor(faction.GetFactionColor());
+
+			Widget border = root.FindAnyWidget("PanelBorder");
+			if (border && i == m_iSide)
+				border.SetColor(faction.GetFactionColor());
 		}
 
 		int mode = m_mModes.Get(m_iSide);
 		for (int i = 0; i < MODE_COUNT; i++)
 		{
-			SetVisible("Mode" + i + "Active", i == mode);
-			SetVisible("Mode" + i + "Dot", i == mode);
+			SetChecked("Mode" + i, i == mode);
 		}
 
-		SetVisible("RollSpecialtiesCheck", m_bRollSpecialties);
-		SetVisible("RollOnPhaseOpenCheck", m_bRollOnPhaseOpen);
+		SetChecked("RollSpecialties", m_bRollSpecialties);
+		SetChecked("RollOnPhaseOpen", m_bRollOnPhaseOpen);
 
-		if (m_iTemplate < 0)
-			SetText("TemplateName", "Empty squad (1 slot)");
-		else
-			SetText("TemplateName", string.Format("%1 (%2 slots)", m_SlottingManager.GetSquadTemplateName(m_iTemplate), m_SlottingManager.GetSquadTemplateSlotCount(m_iTemplate)));
-
-		int signUps;
-		foreach (int playerId, COA_RollSignUp signUp : m_SlottingManager.GetRollSignUps())
-		{
-			if (m_SlottingManager.GetRollTargetFaction(signUp) == m_iSide)
-				signUps++;
-		}
-
+		int signUps = m_SlottingManager.CountRollPlayersOnSide(m_iSide);
 		if (signUps == 1)
 			SetText("SignUpCount", "1 player signed up on this side");
 		else
@@ -220,8 +296,6 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 			row = next;
 		}
 
-		m_mRowGroups.Clear();
-
 		SCR_GroupsManagerComponent groupsManager = SCR_GroupsManagerComponent.GetInstance();
 		WorkspaceWidget workspace = GetGame().GetWorkspace();
 		foreach (int i, int groupId : m_mOrders.Get(m_iSide))
@@ -231,36 +305,22 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 				continue;
 
 			Widget newRow = workspace.CreateWidgets(SQUAD_ROW_LAYOUT, m_wSquadRows);
-			if (!newRow)
+			COA_SlotOptionsSquadRowComponent squadRow = COA_SlotOptionsSquadRowComponent.FindRow(newRow);
+			if (!squadRow)
 				break;
-
-			m_mRowGroups.Set(newRow, groupId);
-			SetRowText(newRow, "NumText", (i + 1).ToString());
-			SetRowText(newRow, "NameText", group.GetCustomNameWithOriginal());
 
 			RplComponent rpl = RplComponent.Cast(group.FindComponent(RplComponent));
 			int slots;
 			if (rpl)
 				slots = m_SlottingManager.GetAllSlotIDsForGroup(rpl.Id()).Count();
 
-			SetRowText(newRow, "SlotsText", string.Format("%1 slots", slots));
+			squadRow.SetSquad(groupId, i + 1, group.GetCustomNameWithOriginal(), slots);
+			if (squadRow.GetUpButton())
+				squadRow.GetUpButton().m_OnClicked.Insert(OnMoveUp);
 
-			SCR_ButtonTextComponent up = SCR_ButtonTextComponent.GetButtonText("Up", newRow);
-			if (up)
-				up.m_OnClicked.Insert(OnMoveUp);
-
-			SCR_ButtonTextComponent down = SCR_ButtonTextComponent.GetButtonText("Down", newRow);
-			if (down)
-				down.m_OnClicked.Insert(OnMoveDown);
+			if (squadRow.GetDownButton())
+				squadRow.GetDownButton().m_OnClicked.Insert(OnMoveDown);
 		}
-	}
-
-	//------------------------------------------------------------------------------------------------
-	protected void SetRowText(Widget row, string name, string value)
-	{
-		TextWidget text = TextWidget.Cast(row.FindAnyWidget(name));
-		if (text)
-			text.SetText(value);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -272,6 +332,14 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 	}
 
 	//------------------------------------------------------------------------------------------------
+	protected void SetChecked(string name, bool checked)
+	{
+		COA_OptionComponent option = COA_OptionComponent.GetOption(name, GetRootWidget());
+		if (option)
+			option.SetChecked(checked);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	protected void SetVisible(string name, bool visible)
 	{
 		Widget widget = GetRootWidget().FindAnyWidget(name);
@@ -279,20 +347,18 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 			widget.SetVisible(visible);
 	}
 
+//====================================================================================================================
+//	 BUTTON HANDLERS
+//====================================================================================================================
+
 	//------------------------------------------------------------------------------------------------
 	//! \param[in] button
 	//! \return the group ID of the squad row holding the button, or -1
 	protected int GetRowGroupId(SCR_ButtonBaseComponent button)
 	{
-		Widget widget = button.GetRootWidget();
-		while (widget)
-		{
-			int groupId;
-			if (m_mRowGroups.Find(widget, groupId))
-				return groupId;
-
-			widget = widget.GetParent();
-		}
+		COA_SlotOptionsSquadRowComponent row = COA_SlotOptionsSquadRowComponent.FindRow(button.GetRootWidget());
+		if (row)
+			return row.GetGroupId();
 
 		return -1;
 	}
@@ -333,28 +399,6 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 	protected void OnModeClicked(SCR_ButtonBaseComponent button)
 	{
 		m_mModes.Set(m_iSide, GetButtonIndex(button, "Mode"));
-		Refresh();
-	}
-
-	//------------------------------------------------------------------------------------------------
-	//! Templates in list order, then the empty squad
-	protected void OnTemplatePrev()
-	{
-		if (m_iTemplate < 0)
-			m_iTemplate = m_SlottingManager.GetSquadTemplateCount() - 1;
-		else
-			m_iTemplate--;
-
-		Refresh();
-	}
-
-	//------------------------------------------------------------------------------------------------
-	protected void OnTemplateNext()
-	{
-		m_iTemplate++;
-		if (m_iTemplate >= m_SlottingManager.GetSquadTemplateCount())
-			m_iTemplate = -1;
-
 		Refresh();
 	}
 
@@ -407,5 +451,105 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 		}
 
 		Close();
+	}
+}
+
+//! Squad row of Slot options: number, name, slot count and move buttons
+class COA_SlotOptionsSquadRowComponent : SCR_ScriptedWidgetComponent
+{
+//====================================================================================================================
+//	 RUNTIME VARIABLES
+//====================================================================================================================
+
+	protected const string NUMBER_WIDGET_NAME = "NumText";
+	protected const string NAME_WIDGET_NAME = "NameText";
+	protected const string SLOTS_WIDGET_NAME = "SlotsText";
+	protected const string UP_BUTTON_NAME = "Up";
+	protected const string DOWN_BUTTON_NAME = "Down";
+
+	protected TextWidget m_wNumber;
+	protected TextWidget m_wName;
+	protected TextWidget m_wSlots;
+	protected COA_IconButtonComponent m_UpButton;
+	protected COA_IconButtonComponent m_DownButton;
+	protected int m_iGroupId = -1;
+
+//====================================================================================================================
+//	 INITIALIZATION
+//====================================================================================================================
+
+	//------------------------------------------------------------------------------------------------
+	override void HandlerAttached(Widget w)
+	{
+		super.HandlerAttached(w);
+
+		m_wNumber = TextWidget.Cast(w.FindAnyWidget(NUMBER_WIDGET_NAME));
+		m_wName = TextWidget.Cast(w.FindAnyWidget(NAME_WIDGET_NAME));
+		m_wSlots = TextWidget.Cast(w.FindAnyWidget(SLOTS_WIDGET_NAME));
+		m_UpButton = COA_IconButtonComponent.GetIconButton(UP_BUTTON_NAME, w);
+		m_DownButton = COA_IconButtonComponent.GetIconButton(DOWN_BUTTON_NAME, w);
+		if (!m_wNumber || !m_wName || !m_wSlots || !m_UpButton || !m_DownButton)
+			Print("COA_SlotOptionsSquadRowComponent: " + w.GetName() + " is missing a widget", LogLevel.WARNING);
+	}
+
+//====================================================================================================================
+//	 PUBLIC METHODS
+//====================================================================================================================
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] groupId
+	//! \param[in] number position shown in the list, from 1
+	//! \param[in] name
+	//! \param[in] slots
+	void SetSquad(int groupId, int number, string name, int slots)
+	{
+		m_iGroupId = groupId;
+		if (m_wNumber)
+			m_wNumber.SetText(number.ToString());
+
+		if (m_wName)
+			m_wName.SetText(name);
+
+		if (m_wSlots)
+			m_wSlots.SetText(string.Format("%1 slots", slots));
+	}
+
+	//------------------------------------------------------------------------------------------------
+	int GetGroupId()
+	{
+		return m_iGroupId;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	COA_IconButtonComponent GetUpButton()
+	{
+		return m_UpButton;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	COA_IconButtonComponent GetDownButton()
+	{
+		return m_DownButton;
+	}
+
+//====================================================================================================================
+//	 STATIC ACCESSORS
+//====================================================================================================================
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] w a widget in the row, or the row itself
+	//! \return the row holding w, or null
+	static COA_SlotOptionsSquadRowComponent FindRow(Widget w)
+	{
+		while (w)
+		{
+			COA_SlotOptionsSquadRowComponent row = COA_SlotOptionsSquadRowComponent.Cast(w.FindHandler(COA_SlotOptionsSquadRowComponent));
+			if (row)
+				return row;
+
+			w = w.GetParent();
+		}
+
+		return null;
 	}
 }

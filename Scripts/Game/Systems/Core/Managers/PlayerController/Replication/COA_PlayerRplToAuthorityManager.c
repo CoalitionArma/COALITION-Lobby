@@ -213,6 +213,7 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 
 	//------------------------------------------------------------------------------------------------
 	//! Admin: draws a side's rollable slots open in the current phase
+	//! \param[in] factionKey
 	void RequestRollNow(FactionKey factionKey)
 	{
 		if (SCR_Global.IsAdmin())
@@ -221,6 +222,7 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 
 	//------------------------------------------------------------------------------------------------
 	//! Admin: removes every sign-up on a side
+	//! \param[in] factionKey
 	void RequestClearRollSignUps(FactionKey factionKey)
 	{
 		if (SCR_Global.IsAdmin())

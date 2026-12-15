@@ -77,6 +77,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 	protected string m_sPlayerListSignature;    // Player list state last rendered by UpdatePlayerLists()
 	protected int m_LocalSlottingState;         // Local copy of slotting state
 	protected int m_iLocalRollSettings = -1;	//!< GetRollSettingsKey() last applied to the list
+	protected bool m_bSlotsDirty;				//!< Slot list rebuilds on the next frame
 
 	//---------------------------------------------------------------------
 	// Layout (UI/Phases/Slotting.layout)
@@ -169,24 +170,17 @@ class COA_SlottingMenu: ChimeraMenuBase
 		if (group)
 			squad = "  ·  " + group.GetCustomNameWithOriginal();
 
-		SetPopupText(m_wRollWonPopup, "RollWonFrom", from);
-		SetPopupText(m_wRollWonPopup, "RollWonRole", role);
-		SetPopupText(m_wRollWonPopup, "RollWonSide", factionKey);
-		SetPopupText(m_wRollWonPopup, "RollWonSquad", squad);
-		SetPopupText(m_wRollWonPopup, "RollWonNote", note);
-
+		Color sideColor;
 		Faction faction = GetGame().GetFactionManager().GetFactionByKey(factionKey);
-		Widget sideText = m_wRollWonPopup.FindAnyWidget("RollWonSide");
-		if (faction && sideText)
-			sideText.SetColor(faction.GetFactionColor());
+		if (faction)
+			sideColor = faction.GetFactionColor();
 
-		SCR_ButtonTextComponent closeButton = GetButtonComponent(m_wRollWonPopup.FindAnyWidget("RollWonPopupCloseButton"));
-		if (closeButton)
-			closeButton.m_OnClicked.Insert(CloseRollWon);
-
-		SCR_ButtonTextComponent okButton = GetButtonComponent(m_wRollWonPopup.FindAnyWidget("RollWonOkButton"));
-		if (okButton)
-			okButton.m_OnClicked.Insert(CloseRollWon);
+		COA_RollWonPopupComponent popup = COA_RollWonPopupComponent.Cast(m_wRollWonPopup.FindHandler(COA_RollWonPopupComponent));
+		if (popup)
+		{
+			popup.SetWin(from, role, factionKey, sideColor, squad, note);
+			popup.GetOnClose().Insert(CloseRollWon);
+		}
 
 		AudioSystem.PlaySound("{A4D15A2A486BD70A}Sounds/UI/Samples/Editor/UI_E_Notification_Default.wav");
 	}
@@ -242,7 +236,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 		}
 		
 		// Register for slot updates
-		COA_SlottingManager.GetInstance().GetOnSlottingUpdate().Insert(UpdateSlots);
+		COA_SlottingManager.GetInstance().GetOnSlottingUpdate().Insert(QueueUpdateSlots);
 		
 		// Register for surgical per-slot player-ID updates (no full rebuild needed)
 		COA_SlottingManager.GetInstance().GetOnSlotChanged().Insert(UpdateSlotInPlace);
@@ -870,7 +864,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 		super.OnMenuClose();
 		
 		// Unregister from slot updates to prevent memory leaks
-		COA_SlottingManager.GetInstance().GetOnSlottingUpdate().Remove(UpdateSlots);
+		COA_SlottingManager.GetInstance().GetOnSlottingUpdate().Remove(QueueUpdateSlots);
 		COA_SlottingManager.GetInstance().GetOnSlotChanged().Remove(UpdateSlotInPlace);
 		
 		// Remove all input action listeners
@@ -1213,6 +1207,13 @@ class COA_SlottingMenu: ChimeraMenuBase
 		UpdateSlots();
 	}
 
+	//------------------------------------------------------------------------------------------------
+	//! Marks the slot list for a rebuild on the next frame
+	protected void QueueUpdateSlots()
+	{
+		m_bSlotsDirty = true;
+	}
+
 	void UpdateSlots()
 	{
 		// Re-initialize slot counts
@@ -1333,6 +1334,13 @@ class COA_SlottingMenu: ChimeraMenuBase
 				elem.GetRoleText().SetColor(Color.White);
 				elem.GetPlayerText().SetOpacity(1.0);
 				elem.GetRoleText().SetOpacity(1.0);
+			}
+
+			if (SCR_Global.IsAdmin(SCR_PlayerController.GetLocalPlayerId()))
+			{
+				elem.SetKickShown(currentPlayerId > 0);
+				if (slotData.GetIsLockedSlot())
+					elem.ShowLocked();
 			}
 
 			ApplySlotRollState(i, slotData);
@@ -1508,8 +1516,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 	private void SetupAdminGroupIcons(SCR_AIGroup group, int groupIndex)
 	{
 		if(group.IsPrivate())
-			m_cSlotListBoxComponent.GetCRFElementComponent(groupIndex).SetLockImage(
-				"{564794579B2DB679}UI/Textures/Editor/Attributes/Attribute_Locked.edds", "lockimage");
+			m_cSlotListBoxComponent.GetCRFElementComponent(groupIndex).ShowLockedIcon();
 	}
 	
 	/**
@@ -1635,6 +1642,8 @@ class COA_SlottingMenu: ChimeraMenuBase
 
 	//------------------------------------------------------------------------------------------------
 	//! True when a dead slot shows as KIA instead of being hidden (it can't respawn)
+	//! \param[in] slotData
+	//! \return
 	protected bool ShowAsKilled(COA_SlotData slotData)
 	{
 		COA_RespawnManager respawnManager = COA_RespawnManager.GetInstance();
@@ -1706,6 +1715,8 @@ class COA_SlottingMenu: ChimeraMenuBase
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! \param[in] playerId
+	//! \param[in] name
 	//! \return the name shown for a player in the player and unslotted lists
 	protected string GetPlayerListName(int playerId, string name)
 	{
@@ -1722,6 +1733,8 @@ class COA_SlottingMenu: ChimeraMenuBase
 
 	//------------------------------------------------------------------------------------------------
 	//! Dice, sign-up count and roll text on a slot row
+	//! \param[in] slotIndex
+	//! \param[in] slotData
 	protected void ApplySlotRollState(int slotIndex, COA_SlotData slotData)
 	{
 		COA_ListBoxElementComponent elem = m_cSlotListBoxComponent.GetCRFElementComponent(slotIndex);
@@ -1744,11 +1757,10 @@ class COA_SlottingMenu: ChimeraMenuBase
 
 		// A rolled squad's slots have no dice of their own
 		bool squadRolled = slottingManager.IsSquadRolled(slottingManager.GetSlotGroupId(slotData));
-		COA_RollSignUp signUp = slottingManager.GetRollSignUp(localPlayerId);
-		bool joined = signUp && signUp.m_eKind == COA_ERollSignUpKind.SLOT && signUp.m_iTarget == slotId;
-		elem.SetRollState(rollable && !squadRolled, !slottingManager.IsPlayerInASlot(localPlayerId), joined, slottingManager.CountRollSignUps(COA_ERollSignUpKind.SLOT, slotId), m_fSelectedFaction.GetFactionColor(), false);
+		bool joined = slottingManager.HasRollSignUp(localPlayerId, COA_ERollSignUpKind.SLOT, slotId);
+		elem.SetRollState(rollable && !squadRolled, !slottingManager.IsPlayerInASlot(localPlayerId), joined, slottingManager.CountRollSignUps(COA_ERollSignUpKind.SLOT, slotId), m_fSelectedFaction.GetFactionColor());
 
-		SCR_ButtonTextComponent rollButton = GetButtonComponent(elem.GetRollButton());
+		COA_RollButtonComponent rollButton = elem.GetRollButton();
 		if (rollButton)
 		{
 			rollButton.m_OnClicked.Remove(OnSlotRollClicked);
@@ -1758,6 +1770,8 @@ class COA_SlottingMenu: ChimeraMenuBase
 
 	//------------------------------------------------------------------------------------------------
 	//! SQUAD ROLL button on a rolled squad's header
+	//! \param[in] groupIndex
+	//! \param[in] group
 	protected void ApplySquadRollState(int groupIndex, SCR_AIGroup group)
 	{
 		COA_ListBoxElementComponent elem = m_cSlotListBoxComponent.GetCRFElementComponent(groupIndex);
@@ -1784,11 +1798,10 @@ class COA_SlottingMenu: ChimeraMenuBase
 		}
 
 		int localPlayerId = SCR_PlayerController.GetLocalPlayerId();
-		COA_RollSignUp signUp = slottingManager.GetRollSignUp(localPlayerId);
-		bool joined = signUp && signUp.m_eKind == COA_ERollSignUpKind.SQUAD && signUp.m_iTarget == groupId;
-		elem.SetRollState(shown, !slottingManager.IsPlayerInASlot(localPlayerId), joined, slottingManager.CountRollSignUps(COA_ERollSignUpKind.SQUAD, groupId), m_fSelectedFaction.GetFactionColor(), true);
+		bool joined = slottingManager.HasRollSignUp(localPlayerId, COA_ERollSignUpKind.SQUAD, groupId);
+		elem.SetRollState(shown, !slottingManager.IsPlayerInASlot(localPlayerId), joined, slottingManager.CountRollSignUps(COA_ERollSignUpKind.SQUAD, groupId), m_fSelectedFaction.GetFactionColor());
 
-		SCR_ButtonTextComponent rollButton = GetButtonComponent(elem.GetRollButton());
+		COA_RollButtonComponent rollButton = elem.GetRollButton();
 		if (rollButton)
 		{
 			rollButton.m_OnClicked.Remove(OnSquadRollClicked);
@@ -1807,24 +1820,19 @@ class COA_SlottingMenu: ChimeraMenuBase
 		if (!elem || !group)
 			return;
 
-		ButtonWidget button = elem.GetSettingsButton();
-		if (!button)
+		COA_IconButtonComponent settingsButton = elem.GetSettingsButton();
+		if (!settingsButton)
 			return;
 
 		bool shown = isAdmin || COA_SlottingManager.GetInstance().IsSquadLeaderOf(SCR_PlayerController.GetLocalPlayerId(), group.GetGroupID());
-		button.SetVisible(shown);
-
-		SCR_ButtonTextComponent settingsButton = GetButtonComponent(button);
-		if (settingsButton)
-		{
-			settingsButton.m_OnClicked.Remove(OnSquadSettingsClicked);
-			if (shown)
-				settingsButton.m_OnClicked.Insert(OnSquadSettingsClicked);
-		}
+		settingsButton.SetShown(shown);
+		settingsButton.m_OnClicked.Remove(OnSquadSettingsClicked);
+		if (shown)
+			settingsButton.m_OnClicked.Insert(OnSquadSettingsClicked);
 	}
 
 	//------------------------------------------------------------------------------------------------
-	//! Admins get every setting before the mission starts; Squad Leaders, and admins after that, color teams only
+	//! Admins get every setting; Squad Leaders get color teams only
 	//! \param[in] button
 	protected void OnSquadSettingsClicked(SCR_ButtonBaseComponent button)
 	{
@@ -1832,15 +1840,17 @@ class COA_SlottingMenu: ChimeraMenuBase
 		if (!elem || !elem.group)
 			return;
 
-		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
-		bool fullSettings = SCR_Global.IsAdmin() && gamemode && gamemode.m_GamemodeState < COA_EGamemodeState.GAME;
-		COA_SquadSettingsDialog.Open(elem.group, !fullSettings);
+		COA_SquadSettingsDialog.Open(elem.group, !SCR_Global.IsAdmin());
 	}
 
 	//------------------------------------------------------------------------------------------------
 	protected void OpenSlotOptions()
 	{
-		COA_SlotOptionsDialog.Open();
+		int side = -1;
+		if (m_fSelectedFaction)
+			side = COA_SlottingManager.GetFactionEnum(m_fSelectedFaction.GetFactionKey());
+
+		COA_SlotOptionsDialog.Open(side);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -1897,38 +1907,40 @@ class COA_SlottingMenu: ChimeraMenuBase
 		FactionKey factionKey = m_fSelectedFaction.GetFactionKey();
 		int faction = COA_SlottingManager.GetFactionEnum(factionKey);
 
-		bool hasRollable;
-		foreach (int slotId, COA_SlotData slotData : slottingManager.GetSlotMap())
+		// The side roll needs the side to roll every slot; the rolling text shows for any rolled slot
+		bool sideRollOpen = slottingManager.IsSideRollOpen(factionKey);
+		bool hasRollable = sideRollOpen;
+		if (!hasRollable)
 		{
-			if (slotData.GetSlotFactionKey() == factionKey && slottingManager.IsSlotRollable(slotData))
+			foreach (int slotId, COA_SlotData slotData : slottingManager.GetSlotMap())
 			{
-				hasRollable = true;
-				break;
+				if (slotData.GetSlotFactionKey() == factionKey && slottingManager.IsSlotRollable(slotData))
+				{
+					hasRollable = true;
+					break;
+				}
 			}
 		}
 
-		int sideSignUps;
-		foreach (int playerId, COA_RollSignUp anySignUp : slottingManager.GetRollSignUps())
-		{
-			if (slottingManager.GetRollTargetFaction(anySignUp) == faction)
-				sideSignUps++;
-		}
+		int sideSignUps = slottingManager.CountRollPlayersOnSide(faction);
 
 		int localPlayerId = SCR_PlayerController.GetLocalPlayerId();
 		bool holdsSlot = slottingManager.IsPlayerInASlot(localPlayerId);
-		COA_RollSignUp signUp = slottingManager.GetRollSignUp(localPlayerId);
-		bool joined = signUp && signUp.m_eKind == COA_ERollSignUpKind.SIDE && signUp.m_iTarget == faction;
+		bool joined = slottingManager.HasRollSignUp(localPlayerId, COA_ERollSignUpKind.SIDE, faction);
 		int count = slottingManager.CountRollSignUps(COA_ERollSignUpKind.SIDE, faction);
 		Color sideColor = m_fSelectedFaction.GetFactionColor();
-		bool popupWanted = hasRollable && !holdsSlot && !SCR_Global.IsAdmin(localPlayerId) && !m_ClosedSideRollPopups.Contains(faction);
+		bool popupWanted = sideRollOpen && !holdsSlot && !SCR_Global.IsAdmin(localPlayerId) && !m_ClosedSideRollPopups.Contains(faction);
 
-		Widget headerButton = GetCachedWidget("SideRollButton");
-		COA_ListBoxElementComponent.ApplyRollState(headerButton, hasRollable && !popupWanted, !holdsSlot, joined, count, sideColor, true);
-		SCR_ButtonTextComponent headerComp = GetButtonComponent(headerButton);
-		if (headerComp)
+		COA_RollButtonComponent headerButton = COA_RollButtonComponent.GetRollButton("SideRollButton", m_wRoot);
+		if (headerButton)
 		{
-			headerComp.m_OnClicked.Remove(OnSideRollClicked);
-			headerComp.m_OnClicked.Insert(OnSideRollClicked);
+			bool headerShown = sideRollOpen && !popupWanted;
+			headerButton.SetShown(headerShown);
+			if (headerShown)
+				headerButton.SetState(!holdsSlot, joined, count, sideColor);
+
+			headerButton.m_OnClicked.Remove(OnSideRollClicked);
+			headerButton.m_OnClicked.Insert(OnSideRollClicked);
 		}
 
 		TextWidget sideText = TextWidget.Cast(GetCachedWidget("SideRollText"));
@@ -1953,28 +1965,25 @@ class COA_SlottingMenu: ChimeraMenuBase
 			if (!m_wSideRollPopup)
 				return;
 
-			SCR_ButtonTextComponent closeButton = GetButtonComponent(m_wSideRollPopup.FindAnyWidget("SideRollPopupCloseButton"));
-			if (closeButton)
-				closeButton.m_OnClicked.Insert(CloseSideRollPopup);
-
-			SCR_ButtonTextComponent joinButton = GetButtonComponent(m_wSideRollPopup.FindAnyWidget("SideRollPopupButton"));
-			if (joinButton)
-				joinButton.m_OnClicked.Insert(OnSideRollClicked);
+			COA_SideRollPopupComponent newPopup = COA_SideRollPopupComponent.Cast(m_wSideRollPopup.FindHandler(COA_SideRollPopupComponent));
+			if (newPopup)
+			{
+				newPopup.GetOnClose().Insert(CloseSideRollPopup);
+				if (newPopup.GetJoinButton())
+					newPopup.GetJoinButton().m_OnClicked.Insert(OnSideRollClicked);
+			}
 		}
 
-		SetPopupText(m_wSideRollPopup, "SideRollPopupTitle", "ROLL FOR " + factionKey);
-		SetPopupText(m_wSideRollPopup, "SideRollPopupBody", string.Format("Sign up to be rolled into any rolled %1 slot. Close this and the dice stays next to “Rolling” above.", factionKey));
-		SetPopupText(m_wSideRollPopup, "SideRollPopupText", string.Format("signed up for any rolled %1 slot", factionKey));
-
-		Widget popupButton = m_wSideRollPopup.FindAnyWidget("SideRollPopupButton");
-		COA_ListBoxElementComponent.ApplyRollState(popupButton, true, true, joined, count, sideColor, true);
-		if (joined)
-			SetPopupText(popupButton, "RollLabel", "SIGNED UP");
-		else
-			SetPopupText(popupButton, "RollLabel", "JOIN SIDE ROLL");
+		COA_SideRollPopupComponent popup = COA_SideRollPopupComponent.Cast(m_wSideRollPopup.FindHandler(COA_SideRollPopupComponent));
+		if (popup)
+		{
+			popup.SetSide(factionKey);
+			popup.SetSignedUp(joined, count, sideColor);
+		}
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! \param[in] factionKey
 	//! \return what a side rolls, e.g. "Rolling: chosen slots and specialties, as each phase opens", or empty
 	protected string GetRollingText(FactionKey factionKey)
 	{
@@ -2006,7 +2015,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 	}
 
 	//------------------------------------------------------------------------------------------------
-	//! Phase hint (the dice banner for players without a slot) and the admins' next-roll hint
+	//! Phase hint: the dice banner for players without a slot
 	protected void UpdateRollHints()
 	{
 		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
@@ -2015,15 +2024,13 @@ class COA_SlottingMenu: ChimeraMenuBase
 
 		int phase = m_Gamemode.m_SlottingState;
 		bool anyRollable;
-		bool nextPhaseRolls;
 		foreach (int slotId, COA_SlotData slotData : slottingManager.GetSlotMap())
 		{
-			if (!slottingManager.IsSlotRollable(slotData))
-				continue;
-
-			anyRollable = true;
-			if (COA_SlottingManager.GetSlotTypeOpenPhase(slotData.GetSlotType()) == phase + 1)
-				nextPhaseRolls = true;
+			if (slottingManager.IsSlotRollable(slotData))
+			{
+				anyRollable = true;
+				break;
+			}
 		}
 
 		int localPlayerId = SCR_PlayerController.GetLocalPlayerId();
@@ -2033,7 +2040,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 			bool showDice = anyRollable && !slottingManager.IsPlayerInASlot(localPlayerId);
 			if (showDice)
 			{
-				string text = "No slot yet? Use the dice to sign up.";
+				string text = "No slot yet? Use the dice to sign up, for as many slots as you like.";
 				if (m_Gamemode.m_bRollOnPhaseOpen && phase < COA_ESlottingState.EVERYONE)
 					text += " Each rolled slot is rolled the moment its phase opens; " + GetPhaseRolesText(phase + 1) + " are next.";
 
@@ -2045,15 +2052,6 @@ class COA_SlottingMenu: ChimeraMenuBase
 			}
 
 			hint.SetVisible(showDice || phase < COA_ESlottingState.EVERYONE);
-		}
-
-		TextWidget nextRollHint = TextWidget.Cast(GetCachedWidget("NextRollHint"));
-		if (nextRollHint)
-		{
-			bool showNext = SCR_Global.IsAdmin(localPlayerId) && m_Gamemode.m_bRollOnPhaseOpen && phase < COA_ESlottingState.EVERYONE && nextPhaseRolls;
-			nextRollHint.SetVisible(showNext);
-			if (showNext)
-				nextRollHint.SetText("Next phase rolls\n" + GetPhaseSlotsText(phase + 1) + " slots");
 		}
 	}
 
@@ -2067,18 +2065,6 @@ class COA_SlottingMenu: ChimeraMenuBase
 			return "specialties";
 
 		return "everyone else";
-	}
-
-	//------------------------------------------------------------------------------------------------
-	protected string GetPhaseSlotsText(int phase)
-	{
-		if (phase == COA_ESlottingState.LEADERSANDMEDICS)
-			return "leader and medic";
-
-		if (phase == COA_ESlottingState.SPECIALTIES)
-			return "specialty";
-
-		return "the remaining";
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -2125,6 +2111,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! \param[in] button
 	//! \return the list row a button sits in
 	protected COA_ListBoxElementComponent FindRowComponent(SCR_ButtonBaseComponent button)
 	{
@@ -2144,25 +2131,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 		return null;
 	}
 
-	//------------------------------------------------------------------------------------------------
-	protected SCR_ButtonTextComponent GetButtonComponent(Widget button)
-	{
-		if (!button)
-			return null;
 
-		return SCR_ButtonTextComponent.Cast(button.FindHandler(SCR_ButtonTextComponent));
-	}
-
-	//------------------------------------------------------------------------------------------------
-	protected void SetPopupText(Widget root, string name, string text)
-	{
-		if (!root)
-			return;
-
-		TextWidget textWidget = TextWidget.Cast(root.FindAnyWidget(name));
-		if (textWidget)
-			textWidget.SetText(text);
-	}
 	
 	/**
 	 * Sets up admin-specific controls for a slot
@@ -2179,12 +2148,10 @@ class COA_SlottingMenu: ChimeraMenuBase
 			kickBtn.m_OnClicked.Insert(KickSlotDelay);
 
 		// Kick only on slots with a player
-		if (slotData.GetSlotCurrentPlayerId() <= 0)
-			m_cSlotListBoxComponent.GetCRFElementComponent(slotIndex).DisableKickButton();
+		m_cSlotListBoxComponent.GetCRFElementComponent(slotIndex).SetKickShown(slotData.GetSlotCurrentPlayerId() > 0);
 		
 		if (slotData.GetIsLockedSlot())
-			m_cSlotListBoxComponent.GetCRFElementComponent(slotIndex).SetLockImage(
-				"{564794579B2DB679}UI/Textures/Editor/Attributes/Attribute_Locked.edds", "lockimage");
+			m_cSlotListBoxComponent.GetCRFElementComponent(slotIndex).ShowLocked();
 	}
 	
 	/**
@@ -2421,6 +2388,13 @@ class COA_SlottingMenu: ChimeraMenuBase
 			m_LoadoutPreview.Update(tDelta, GetCachedWidget("RoleList"));
 
 		super.OnMenuUpdate(tDelta);
+
+		// One rebuild per frame however many slot updates arrived
+		if (m_bSlotsDirty)
+		{
+			m_bSlotsDirty = false;
+			UpdateSlots();
+		}
 		
 		// Update time display
 		UpdateTimeDisplay();
@@ -2998,7 +2972,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 		if (rollSettings != m_iLocalRollSettings)
 		{
 			m_iLocalRollSettings = rollSettings;
-			RefreshRollStates();
+			m_bSlotsDirty = true;
 			UpdateSideRoll();
 			UpdateRollHints();
 		}
@@ -3401,5 +3375,171 @@ class COA_SlottingMenu: ChimeraMenuBase
 	void OpenPauseMenuWrap()
 	{
 		ArmaReforgerScripted.OpenPauseMenu();
+	}
+}
+
+//! Roll won popup (COA_RollWonPopup.layout): what the player won, closed by its X or its OK button
+class COA_RollWonPopupComponent : SCR_ScriptedWidgetComponent
+{
+	protected const string FROM_WIDGET_NAME = "RollWonFrom";
+	protected const string ROLE_WIDGET_NAME = "RollWonRole";
+	protected const string SIDE_WIDGET_NAME = "RollWonSide";
+	protected const string SQUAD_WIDGET_NAME = "RollWonSquad";
+	protected const string NOTE_WIDGET_NAME = "RollWonNote";
+	protected const string CLOSE_BUTTON_NAME = "RollWonPopupCloseButton";
+	protected const string OK_BUTTON_NAME = "RollWonOkButton";
+
+	protected TextWidget m_wFrom;
+	protected TextWidget m_wRole;
+	protected TextWidget m_wSide;
+	protected TextWidget m_wSquad;
+	protected TextWidget m_wNote;
+	protected ref ScriptInvoker m_OnClose = new ScriptInvoker();
+
+	//------------------------------------------------------------------------------------------------
+	override void HandlerAttached(Widget w)
+	{
+		super.HandlerAttached(w);
+
+		m_wFrom = TextWidget.Cast(w.FindAnyWidget(FROM_WIDGET_NAME));
+		m_wRole = TextWidget.Cast(w.FindAnyWidget(ROLE_WIDGET_NAME));
+		m_wSide = TextWidget.Cast(w.FindAnyWidget(SIDE_WIDGET_NAME));
+		m_wSquad = TextWidget.Cast(w.FindAnyWidget(SQUAD_WIDGET_NAME));
+		m_wNote = TextWidget.Cast(w.FindAnyWidget(NOTE_WIDGET_NAME));
+
+		SCR_ButtonBaseComponent close = SCR_ButtonBaseComponent.Cast(SCR_WLibComponentBase.GetComponent(SCR_ButtonBaseComponent, CLOSE_BUTTON_NAME, w));
+		if (close)
+			close.m_OnClicked.Insert(OnCloseClicked);
+
+		SCR_ButtonBaseComponent ok = SCR_ButtonBaseComponent.Cast(SCR_WLibComponentBase.GetComponent(SCR_ButtonBaseComponent, OK_BUTTON_NAME, w));
+		if (ok)
+			ok.m_OnClicked.Insert(OnCloseClicked);
+
+		if (!m_wFrom || !m_wRole || !m_wSide || !m_wSquad || !m_wNote || !close || !ok)
+			Print("COA_RollWonPopupComponent: " + w.GetName() + " is missing a widget", LogLevel.WARNING);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] from which roll won, e.g. "Squad roll"
+	//! \param[in] role
+	//! \param[in] side
+	//! \param[in] sideColor
+	//! \param[in] squad text after the side, e.g. "  ·  1-1"
+	//! \param[in] note
+	void SetWin(string from, string role, string side, Color sideColor, string squad, string note)
+	{
+		if (m_wFrom)
+			m_wFrom.SetText(from);
+
+		if (m_wRole)
+			m_wRole.SetText(role);
+
+		if (m_wSide)
+		{
+			m_wSide.SetText(side);
+			if (sideColor)
+				m_wSide.SetColor(sideColor);
+		}
+
+		if (m_wSquad)
+			m_wSquad.SetText(squad);
+
+		if (m_wNote)
+			m_wNote.SetText(note);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \return invoked when the X or OK button is clicked
+	ScriptInvoker GetOnClose()
+	{
+		return m_OnClose;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void OnCloseClicked()
+	{
+		m_OnClose.Invoke();
+	}
+}
+
+//! Side roll popup (COA_SideRollPopup.layout): sign up for any rolled slot on a side
+class COA_SideRollPopupComponent : SCR_ScriptedWidgetComponent
+{
+	protected const string TITLE_WIDGET_NAME = "SideRollPopupTitle";
+	protected const string BODY_WIDGET_NAME = "SideRollPopupBody";
+	protected const string TEXT_WIDGET_NAME = "SideRollPopupText";
+	protected const string CLOSE_BUTTON_NAME = "SideRollPopupCloseButton";
+	protected const string JOIN_BUTTON_NAME = "SideRollPopupButton";
+
+	protected TextWidget m_wTitle;
+	protected TextWidget m_wBody;
+	protected TextWidget m_wText;
+	protected COA_RollButtonComponent m_JoinButton;
+	protected ref ScriptInvoker m_OnClose = new ScriptInvoker();
+
+	//------------------------------------------------------------------------------------------------
+	override void HandlerAttached(Widget w)
+	{
+		super.HandlerAttached(w);
+
+		m_wTitle = TextWidget.Cast(w.FindAnyWidget(TITLE_WIDGET_NAME));
+		m_wBody = TextWidget.Cast(w.FindAnyWidget(BODY_WIDGET_NAME));
+		m_wText = TextWidget.Cast(w.FindAnyWidget(TEXT_WIDGET_NAME));
+		m_JoinButton = COA_RollButtonComponent.GetRollButton(JOIN_BUTTON_NAME, w);
+
+		SCR_ButtonBaseComponent close = SCR_ButtonBaseComponent.Cast(SCR_WLibComponentBase.GetComponent(SCR_ButtonBaseComponent, CLOSE_BUTTON_NAME, w));
+		if (close)
+			close.m_OnClicked.Insert(OnCloseClicked);
+
+		if (!m_wTitle || !m_wBody || !m_wText || !m_JoinButton || !close)
+			Print("COA_SideRollPopupComponent: " + w.GetName() + " is missing a widget", LogLevel.WARNING);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void SetSide(FactionKey side)
+	{
+		if (m_wTitle)
+			m_wTitle.SetText(string.Format("ROLL FOR ANY %1 SLOT", side));
+
+		if (m_wBody)
+			m_wBody.SetText(string.Format("Not picky about your role? Sign up and you're in the draw for every %1 slot being rolled. Win one and it's yours. You can close this; the Side Roll button next to “Rolling” above does the same.", side));
+
+		if (m_wText)
+			m_wText.SetText(string.Format("players in the %1 draw", side));
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] joined the local player is signed up
+	//! \param[in] count sign-ups
+	//! \param[in] sideColor
+	void SetSignedUp(bool joined, int count, Color sideColor)
+	{
+		if (!m_JoinButton)
+			return;
+
+		m_JoinButton.SetState(true, joined, count, sideColor);
+		if (joined)
+			m_JoinButton.SetText("SIGNED UP");
+		else
+			m_JoinButton.SetText("JOIN SIDE ROLL");
+	}
+
+	//------------------------------------------------------------------------------------------------
+	COA_RollButtonComponent GetJoinButton()
+	{
+		return m_JoinButton;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \return invoked when the X button is clicked
+	ScriptInvoker GetOnClose()
+	{
+		return m_OnClose;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void OnCloseClicked()
+	{
+		m_OnClose.Invoke();
 	}
 }

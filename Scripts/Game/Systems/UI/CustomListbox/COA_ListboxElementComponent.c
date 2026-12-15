@@ -494,45 +494,86 @@ class COA_ListBoxElementComponent: SCR_ListBoxElementComponent
 		return SCR_ButtonTextComponent.Cast(buttonWidget.FindHandler(SCR_ButtonTextComponent));
 	}
 	
-	/**
-	 * Disables the kick button and hides its icon
-	 */
-	void DisableKickButton()
+	//------------------------------------------------------------------------------------------------
+	//! Admin look of a locked squad or slot: a dimmed closed lock
+	void ShowLockedIcon()
+	{
+		SetLockImage(LOCKED_TEXTURE, "lockimage");
+		ImageWidget lockImage = ImageWidget.Cast(m_wRoot.FindAnyWidget("LockImage"));
+		if (!lockImage)
+			return;
+
+		lockImage.SetColor(Color.White);
+		lockImage.SetOpacity(LOCKED_OPACITY);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin look of a locked slot: lock, "LOCKED" and role all dimmed
+	void ShowLocked()
+	{
+		ShowLockedIcon();
+
+		TextWidget playerText = GetPlayerText();
+		if (playerText)
+		{
+			playerText.SetText("LOCKED");
+			playerText.SetColor(Color.White);
+			playerText.SetOpacity(LOCKED_OPACITY);
+		}
+
+		foreach (string name : {"RoleName", "RoleImage", "RoleImageOutline"})
+		{
+			Widget widget = m_wRoot.FindAnyWidget(name);
+			if (widget)
+				widget.SetOpacity(LOCKED_OPACITY);
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Shows or hides the kick button and its icon
+	//! \param[in] shown
+	void SetKickShown(bool shown)
 	{
 		ButtonWidget button = ButtonWidget.Cast(m_wRoot.FindAnyWidget("KickButton"));
 		if (button)
-			button.SetEnabled(false);
-			
+			button.SetEnabled(shown);
+
 		ImageWidget image = ImageWidget.Cast(m_wRoot.FindAnyWidget("KickImage"));
-		if (image)
-			image.SetColor(Color.FromRGBA(0, 0, 0, 0));
+		if (!image)
+			return;
+
+		if (shown)
+			image.SetColor(new Color(1, 1, 1, 0.75));
+		else
+			image.SetColor(new Color(0, 0, 0, 0));
 	}
 
 	//------------------------------------------------------------------------------------------------
 	// Rolling
 	//------------------------------------------------------------------------------------------------
 
-	protected static const ref Color ROLL_ACCENT = new Color(0.5841, 0.0369, 0.0369, 1);
-	protected static const ref Color ROLL_TEXT = new Color(0.8632, 0.8879, 0.9301, 1);
-	protected static const ref Color ROLL_MUTED = new Color(0.3968, 0.4564, 0.6038, 1);
-	protected static const ref Color ROLL_TAG = new Color(0.0232, 0.0284, 0.0437, 1);
-	protected static const ref Color ROLL_BASE = new Color(0.0033, 0.0037, 0.0052, 1);
+	protected static const ResourceName LOCKED_TEXTURE = "{564794579B2DB679}UI/Textures/Editor/Attributes/Attribute_Locked.edds";
+	protected static const float LOCKED_OPACITY = 0.5;
 
 	//------------------------------------------------------------------------------------------------
 	//! \return the dice button: RollButton on slot rows, SquadRollButton on squad headers
-	ButtonWidget GetRollButton()
+	COA_RollButtonComponent GetRollButton()
 	{
-		ButtonWidget button = ButtonWidget.Cast(m_wRoot.FindAnyWidget("RollButton"));
+		// Find by name first: the library lookup warns when the widget is missing
+		Widget button = m_wRoot.FindAnyWidget("RollButton");
 		if (!button)
-			button = ButtonWidget.Cast(m_wRoot.FindAnyWidget("SquadRollButton"));
+			button = m_wRoot.FindAnyWidget("SquadRollButton");
 
-		return button;
+		if (!button)
+			return null;
+
+		return COA_RollButtonComponent.Cast(button.FindHandler(COA_RollButtonComponent));
 	}
 
 	//------------------------------------------------------------------------------------------------
-	ButtonWidget GetSettingsButton()
+	COA_IconButtonComponent GetSettingsButton()
 	{
-		return ButtonWidget.Cast(m_wRoot.FindAnyWidget("SettingsButton"));
+		return COA_IconButtonComponent.GetIconButton("SettingsButton", m_wRoot);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -541,77 +582,14 @@ class COA_ListBoxElementComponent: SCR_ListBoxElementComponent
 	//! \param[in] joined the local player is signed up
 	//! \param[in] count sign-ups
 	//! \param[in] sideColor
-	//! \param[in] labeled squad or side style
-	void SetRollState(bool shown, bool enabled, bool joined, int count, Color sideColor, bool labeled)
+	void SetRollState(bool shown, bool enabled, bool joined, int count, Color sideColor)
 	{
-		ApplyRollState(GetRollButton(), shown, enabled, joined, count, sideColor, labeled);
-	}
-
-	//------------------------------------------------------------------------------------------------
-	//! Shows a dice button's state. Labeled buttons: outline and count in the side color, solid accent once joined. Small dice: grey, accent once joined.
-	//! \param[in] button any layout's roll button
-	//! \param[in] shown
-	//! \param[in] enabled
-	//! \param[in] joined
-	//! \param[in] count
-	//! \param[in] sideColor
-	//! \param[in] labeled
-	static void ApplyRollState(Widget button, bool shown, bool enabled, bool joined, int count, Color sideColor, bool labeled)
-	{
+		COA_RollButtonComponent button = GetRollButton();
 		if (!button)
 			return;
 
-		button.SetVisible(shown);
-		if (!shown)
-			return;
-
-		button.SetEnabled(enabled);
-		if (enabled)
-			button.SetOpacity(1);
-		else
-			button.SetOpacity(0.4);
-
-		TextWidget countText = TextWidget.Cast(button.FindAnyWidget("RollCount"));
-		if (countText)
-			countText.SetText(count.ToString());
-
-		Widget background = button.FindAnyWidget("RollBG");
-		Widget outline = button.FindAnyWidget("RollOutline");
-		Widget badge = button.FindAnyWidget("RollBadgeBG");
-		Widget image = button.FindAnyWidget("RollImage");
-
-		if (!labeled)
-		{
-			Color diceColor = ROLL_MUTED;
-			if (joined)
-				diceColor = ROLL_ACCENT;
-
-			if (image)
-				image.SetColor(diceColor);
-			if (countText)
-				countText.SetColor(diceColor);
-			return;
-		}
-
-		Color fillColor = ROLL_TAG;
-		Color edgeColor = sideColor;
-		Color badgeColor = sideColor;
-		if (joined)
-		{
-			fillColor = ROLL_ACCENT;
-			edgeColor = ROLL_ACCENT;
-			badgeColor = ROLL_BASE;
-		}
-
-		if (background)
-			background.SetColor(fillColor);
-		if (outline)
-			outline.SetColor(edgeColor);
-		if (badge)
-			badge.SetColor(badgeColor);
-		if (image)
-			image.SetColor(ROLL_TEXT);
-		if (countText)
-			countText.SetColor(ROLL_TEXT);
+		button.SetShown(shown);
+		if (shown)
+			button.SetState(enabled, joined, count, sideColor);
 	}
 }
