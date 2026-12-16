@@ -1,0 +1,128 @@
+ButtonWidgetClass {
+ Name "CheckOption"
+ Slot AlignableSlot "{6B10B00600000001}" {
+  HorizontalAlign 3
+  VerticalAlign 3
+ }
+ Color 1 1 1 0
+ components {
+  COA_OptionComponent "{6B10B00600000002}" {
+   m_bUseColorization 0
+   m_sText "Option"
+   m_sHint "Hint"
+   m_aCheckedWidgetNames {
+    "Check"
+   }
+  }
+ }
+ {
+  FrameWidgetClass "{6B10B0060000000F}" {
+   Name "Content"
+   Slot ButtonWidgetSlot "{6B10B00600000010}" {
+    HorizontalAlign 3
+    VerticalAlign 3
+   }
+   "Ignore Cursor" 1
+   {
+    ImageWidgetClass "{6B10B00600000004}" {
+     Name "Box"
+     Slot FrameWidgetSlot "{6B10B00600000003}" {
+      Anchor 0 0 0 0
+      PositionX 0
+      OffsetLeft 0
+      PositionY 12
+      OffsetTop 12
+      SizeX 20
+      OffsetRight -20
+      SizeY 20
+      OffsetBottom -32
+     }
+     "Ignore Cursor" 1
+     Color 0.3968 0.4564 0.6038 1
+    }
+    ImageWidgetClass "{6B10B00600000006}" {
+     Name "BoxInner"
+     Slot FrameWidgetSlot "{6B10B00600000005}" {
+      Anchor 0 0 0 0
+      PositionX 2
+      OffsetLeft 2
+      PositionY 14
+      OffsetTop 14
+      SizeX 16
+      OffsetRight -18
+      SizeY 16
+      OffsetBottom -30
+     }
+     "Ignore Cursor" 1
+     Color 0.0033 0.0037 0.0052 1
+    }
+    ImageWidgetClass "{6B10B00600000008}" {
+     Name "Check"
+     Slot FrameWidgetSlot "{6B10B00600000007}" {
+      Anchor 0 0 0 0
+      PositionX 5
+      OffsetLeft 5
+      PositionY 17
+      OffsetTop 17
+      SizeX 10
+      OffsetRight -15
+      SizeY 10
+      OffsetBottom -27
+     }
+     "Ignore Cursor" 1
+     Color 0.8632 0.8879 0.9301 1
+    }
+    TextWidgetClass "{6B10B0060000000B}" {
+     Name "Text"
+     Slot FrameWidgetSlot "{6B10B00600000009}" {
+      Anchor 0 0 1 0
+      PositionX 32
+      OffsetLeft 32
+      PositionY 0
+      OffsetTop 0
+      SizeX -40
+      OffsetRight 8
+      SizeY 24
+      OffsetBottom -24
+     }
+     Clipping Ancestor
+     "Ignore Cursor" 1
+     Color 0.8632 0.8879 0.9301 1
+     Text "Option"
+     "Font Size" 16
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B10B0060000000A}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    TextWidgetClass "{6B10B0060000000E}" {
+     Name "Hint"
+     Slot FrameWidgetSlot "{6B10B0060000000C}" {
+      Anchor 0 0 1 0
+      PositionX 32
+      OffsetLeft 32
+      PositionY 22
+      OffsetTop 22
+      SizeX -40
+      OffsetRight 8
+      SizeY 20
+      OffsetBottom -42
+     }
+     Clipping Ancestor
+     "Ignore Cursor" 1
+     Color 0.3968 0.4564 0.6038 1
+     Text "Hint"
+     "Font Size" 13
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B10B0060000000D}" {
+      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+     }
+    }
+   }
+  }
+ }
+}

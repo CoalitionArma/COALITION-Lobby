@@ -1,5 +1,5 @@
 MetaFileClass {
- Name "{9B47E2A6114F80C0}UI/layouts/Menus/GMPossession/COA_GroupNamingDialog.layout"
+ Name "{6B10A1C0D2E3F413}UI/layouts/WidgetLibrary/COA_Button.layout"
  Configurations {
   LayoutResourceClass PC {
   }
@@ -12,8 +12,6 @@ MetaFileClass {
   LayoutResourceClass PS5 : PC {
   }
   LayoutResourceClass HEADLESS : PC {
-  }
-  LayoutResourceClass Xbox : PC {
   }
  }
 }

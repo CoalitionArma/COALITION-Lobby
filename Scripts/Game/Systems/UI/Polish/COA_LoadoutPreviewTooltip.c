@@ -1,6 +1,7 @@
 //------------------------------------------------------------------------------------------------
 //! Card next to the cursor (or the focused row on a controller) showing what the slot under it
-//! spawns with: the character dressed in its gear (COA_LoadoutModelPreview) and the item list
+//! spawns with: the character dressed in its gear (COA_LoadoutModelPreview), the role's difficulty,
+//! recommended experience and description (COA_RoleInfoComponent) and the item list
 //! (COA_LoadoutPreviewHelper). The owning menu calls Update() every frame with the
 //! list it should watch; rows are found by walking up from the hovered widget, so nothing has to be
 //! attached when rows are created or rebuilt.
@@ -18,6 +19,7 @@ class COA_LoadoutPreviewTooltip
 	protected Widget m_wCard;
 	protected TextWidget m_wRoleName;
 	protected TextWidget m_wSlotContext;
+	protected COA_RoleInfoComponent m_RoleInfo;
 	protected RichTextWidget m_wSummary;
 	protected ItemPreviewWidget m_wModelPreview;
 	protected Widget m_wModelSizer;
@@ -39,6 +41,7 @@ class COA_LoadoutPreviewTooltip
 		m_wCard = m_wRoot.FindAnyWidget("LoadoutPreviewCard");
 		m_wRoleName = TextWidget.Cast(m_wRoot.FindAnyWidget("RoleName"));
 		m_wSlotContext = TextWidget.Cast(m_wRoot.FindAnyWidget("SlotContext"));
+		m_RoleInfo = COA_RoleInfoComponent.GetRoleInfo("RoleInfo", m_wRoot);
 		m_wSummary = RichTextWidget.Cast(m_wRoot.FindAnyWidget("Summary"));
 		m_wModelPreview = ItemPreviewWidget.Cast(m_wRoot.FindAnyWidget("ModelPreview"));
 		m_wModelSizer = m_wRoot.FindAnyWidget("ModelSizer");
@@ -167,6 +170,10 @@ class COA_LoadoutPreviewTooltip
 		m_wSlotContext.SetText(context);
 		m_wSlotContext.SetVisible(!context.IsEmpty());
 		m_wSummary.SetText(summary);
+
+		COA_RolesConfig rolesConfig = COA_GearscriptManager.GetRolesConfig();
+		if (m_RoleInfo && rolesConfig)
+			m_RoleInfo.SetRole(rolesConfig.FindRoleConfig(slotData.GetSlotRole()));
 
 		// Only redressed when the hovered slot changes, not every frame
 		bool modelShown = COA_LoadoutModelPreview.Show(m_wModelPreview, slotData.GetSlotFactionKey(), slotData.GetSlotRole(), slotData.GetSlotResource());

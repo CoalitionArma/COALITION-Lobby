@@ -65,14 +65,6 @@ class COA_GamemodeManager : SCR_BaseGameModeComponent
 		if (!playerController)
 			return false;
 
-		// GM possession-slot short-circuit: if this player's slot maps to a pre-existing, GM-placed
-		// AI body (see COA_SlottingManager.RegisterGMPossessionGroup), possess that specific entity
-		// instead of running the spawn-a-fresh-character flow below.
-		int gmSlotId = m_SlottingManager.GetPlayerSlotID(playerId);
-		RplId possessionTargetId;
-		if (gmSlotId >= 0 && COA_GMPossessionManager.GetInstance().TryGetPossessionTarget(gmSlotId, possessionTargetId))
-			return InitilizePossessionPlayer(playerId, gmSlotId, possessionTargetId, playerController);
-
 		COA_PlayerCharacter playerCharacter = null;
 		Faction faction = null;
 		bool alreadyCreated;
@@ -151,9 +143,7 @@ class COA_GamemodeManager : SCR_BaseGameModeComponent
 
 	//------------------------------------------------------------------------------------------------
 	//! Extension point for mods: called once a player has been possessed/spectator-assigned and
-	//! InitilizePlayerBroadcast has been sent, for both the normal spawn path (above) and the
-	//! GM-possession path (InitilizePossessionPlayer, below). Override instead of copying
-	//! InitilizePlayer wholesale.
+	//! InitilizePlayerBroadcast has been sent. Override instead of copying InitilizePlayer wholesale.
 	protected void OnPlayerInitialized(int playerId, IEntity playerCharacter, RplComponent playerRplComp, bool isSpectator)
 	{
 		// Slot (and so role) may have changed since the editor modes were last built
@@ -341,44 +331,6 @@ class COA_GamemodeManager : SCR_BaseGameModeComponent
 			m_GroupsManagerComponent.AddPlayerToGroup(groupId, playerId);
 	}
 	
-//=============================================================================================================================================================================================================================================================================================================================================================
-//	 GM CHARACTER HELPERS
-//=============================================================================================================================================================================================================================================================================================================================================================
-	
-	//------------------------------------------------------------------------------------------------
-	//! Hands a GM-placed AI body over to a player instead of spawning a fresh character. If the body
-	//! has already died before anyone claimed the slot, the possession entry is consumed anyway and
-	//! initialization is retried, which now falls through to the normal role-based spawn (using the
-	//! role COA_GMRoleGuessHelper guessed at registration time) - so nobody gets stranded.
-	protected bool InitilizePossessionPlayer(int playerId, int slotId, RplId targetEntityId, SCR_PlayerController playerController)
-	{
-		SCR_ChimeraCharacter targetCharacter = COA_EntityHelper.GetCharacterFromRplId(targetEntityId);
-
-		if (!targetCharacter || !COA_DamageHelper.CheckIfEntityAlive(targetCharacter))
-		{
-			COA_GMPossessionManager.GetInstance().ConsumePossessionSlot(slotId);
-			return InitilizePlayer(playerId);
-		}
-
-		Faction faction = m_SlottingManager.GetPlayerSlotFaction(playerId);
-		m_MenuManager.RemovePlayerFromAnyChannel(playerId, false);
-
-		COA_PlayerHelper.AssignFactionToPlayer(playerController, faction);
-		COA_PossessionHelper.PossessExistingEntity(playerController, targetCharacter);
-
-		AssignPlayerToGroup(playerId);
-
-		m_RplBroadcastManager.InitilizePlayerBroadcast(playerId, targetEntityId);
-
-		RplComponent targetRplComp = RplComponent.Cast(targetCharacter.FindComponent(RplComponent));
-		OnPlayerInitialized(playerId, targetCharacter, targetRplComp, false);
-
-		// One-shot: never intercept this slot again, regardless of what happens to the player from here.
-		COA_GMPossessionManager.GetInstance().ConsumePossessionSlot(slotId);
-
-		return true;
-	}
-
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 STATIC ACCESSORS
 //=============================================================================================================================================================================================================================================================================================================================================================

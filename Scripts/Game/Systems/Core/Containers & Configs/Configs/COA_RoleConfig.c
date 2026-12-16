@@ -1,3 +1,22 @@
+//! How hard a role is to play well, shown in the slot hover card
+enum COA_ERoleDifficulty
+{
+	UNSET,
+	EASY,
+	MEDIUM,
+	HARD
+}
+
+//! Experience recommended for a role, shown in the slot hover card
+enum COA_ERoleExperience
+{
+	UNSET,
+	NEW,
+	REGULAR,
+	VETERAN
+}
+
+//------------------------------------------------------------------------------------------------
 [BaseContainerProps(configRoot: true)]
 class COA_RolesConfig
 {		
@@ -38,8 +57,14 @@ class COA_RoleConfig
 	[Attribute()]
 	string m_sRoleName;
 	
-	[Attribute(defvalue: "", uiwidget: UIWidgets.EditBoxMultiline)]
+	[Attribute(defvalue: "", uiwidget: UIWidgets.EditBoxMultiline, desc: "Shown in the slot hover card")]
 	string m_sRoleDescription;
+
+	[Attribute("0", UIWidgets.ComboBox, "Shown in the slot hover card; UNSET hides it", enums: ParamEnumArray.FromEnum(COA_ERoleDifficulty))]
+	COA_ERoleDifficulty m_eDifficulty;
+
+	[Attribute("0", UIWidgets.ComboBox, "Recommended experience, shown in the slot hover card; UNSET hides it", enums: ParamEnumArray.FromEnum(COA_ERoleExperience))]
+	COA_ERoleExperience m_eExperience;
 	
 	[Attribute(uiwidget: "resourcePickerThumbnail", params: "edds")]
 	ResourceName m_RoleIcon;

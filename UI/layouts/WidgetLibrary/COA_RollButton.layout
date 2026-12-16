@@ -1,0 +1,95 @@
+ButtonWidgetClass {
+ Name "RollButton"
+ Slot AlignableSlot "{6B10B00100000001}" {
+ }
+ Color 1 1 1 0
+ "no focus" 1
+ components {
+  COA_RollButtonComponent "{6B10B00100000002}" {
+   m_bUseColorization 0
+   m_sTextWidgetName ""
+  }
+ }
+ {
+  OverlayWidgetClass "{6B10B00100000003}" {
+   Name "RollOverlay"
+   Slot ButtonWidgetSlot "{6B10B00100000004}" {
+    HorizontalAlign 3
+    VerticalAlign 3
+   }
+   "Ignore Cursor" 1
+   {
+    ImageWidgetClass "{6B10B00100000005}" {
+     Name "RollBG"
+     Slot OverlayWidgetSlot "{6B10B00100000006}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     "Ignore Cursor" 1
+     Color 1 1 1 0
+    }
+    HorizontalLayoutWidgetClass "{6B10B00100000007}" {
+     Name "RollContent"
+     Slot OverlayWidgetSlot "{6B10B00100000008}" {
+      HorizontalAlign 1
+      VerticalAlign 1
+      Padding 6 4 6 4
+     }
+     "Ignore Cursor" 1
+     {
+      ImageWidgetClass "{6B10B00100000009}" {
+       Name "RollImage"
+       Slot LayoutSlot "{6B10B0010000000A}" {
+        VerticalAlign 1
+       }
+       "Ignore Cursor" 1
+       Color 0.3968 0.4564 0.6038 1
+       Texture "{549C1EB0595A2F88}UI/Textures/Editor/ContentBrowser/ContentBrowser_Trait_Random.edds"
+       Size 20 20
+      }
+      OverlayWidgetClass "{6B10B0010000000B}" {
+       Name "RollBadge"
+       Slot LayoutSlot "{6B10B0010000000C}" {
+        VerticalAlign 1
+        Padding 4 0 0 0
+       }
+       "Ignore Cursor" 1
+       {
+        ImageWidgetClass "{6B10B0010000000D}" {
+         Name "RollBadgeBG"
+         Slot OverlayWidgetSlot "{6B10B0010000000E}" {
+          HorizontalAlign 3
+          VerticalAlign 3
+         }
+         "Ignore Cursor" 1
+         Color 1 1 1 0
+        }
+        TextWidgetClass "{6B10B0010000000F}" {
+         Name "RollCount"
+         Slot OverlayWidgetSlot "{6B10B00100000010}" {
+          HorizontalAlign 1
+          VerticalAlign 1
+          Padding 0 0 0 0
+         }
+         Clipping Ancestor
+         "Ignore Cursor" 1
+         Color 0.3968 0.4564 0.6038 1
+         Text "0"
+         "Font Size" 16
+         "Min Font Size" 9
+         "Horizontal Alignment" Center
+         "Vertical Alignment" Center
+         Wrap 0
+         FontProperties FontProperties "{6B10B00100000011}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+          OutlineSize 0
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

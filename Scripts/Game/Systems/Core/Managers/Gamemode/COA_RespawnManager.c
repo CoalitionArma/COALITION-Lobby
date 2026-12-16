@@ -241,6 +241,25 @@ class COA_RespawnManager : ScriptComponent
 		int remaining = slotData.GetSlotRespawnsRemaining();
 		return (remaining > 0 || remaining == -1);
 	}
+
+	//------------------------------------------------------------------------------------------------
+	//! True when a dead slot can still come back: respawns are on and its slot or side has respawns left
+	//! \param[in] slotData
+	//! \return
+	bool CanSlotRespawn(COA_SlotData slotData)
+	{
+		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
+		if (!slotData || !gamemode || !m_bCurrentRespawnEnabled)
+			return false;
+
+		if (gamemode.m_eRespawnMode == COA_ERespawnMode.SLOT)
+		{
+			int remaining = slotData.GetSlotRespawnsRemaining();
+			return (remaining > 0 || remaining == -1);
+		}
+
+		return TicketsRemaining(slotData.GetSlotFactionKey());
+	}
 	//------------------------------------------------------------------------------------------------
 	void SubtractTicket(FactionKey faction, int amount, bool force = false)
 	{
@@ -771,6 +790,16 @@ class COA_RespawnManager : ScriptComponent
 	}
 	
 	//------------------------------------------------------------------------------------------------
+	//! \param[in] spawnPointData
+	//! \param[in] group
+	//! \return true when the spawn point isn't restricted or is restricted to the group's mission callsign
+	static bool IsSpawnPointAllowedForGroup(notnull COA_SpawnPointData spawnPointData, notnull SCR_AIGroup group)
+	{
+		string restrictedTo = spawnPointData.GetRestrictedToGroup();
+		return restrictedTo.IsEmpty() || restrictedTo == group.COA_GetMissionCallsign();
+	}
+
+	//------------------------------------------------------------------------------------------------
 	array<COA_SpawnPointData> GetFactionSpawnpoints(FactionKey factionKey, SCR_AIGroup group = null)
 	{
 		array<COA_SpawnPointData> sideSpawnPoints = {};
@@ -785,8 +814,8 @@ class COA_RespawnManager : ScriptComponent
 				continue;
 			
 			// Filter out group specific spawns
-			if (group && (spawnPointData.GetRestrictedToGroup() != "" && spawnPointData.GetRestrictedToGroup() != group.GetCustomNameWithOriginal()))
-					continue;
+			if (group && !IsSpawnPointAllowedForGroup(spawnPointData, group))
+				continue;
 
 			if (IsDefaultSpawn(spawnPointData))
 				sideSpawnPoints.InsertAt(spawnPointData, 0);

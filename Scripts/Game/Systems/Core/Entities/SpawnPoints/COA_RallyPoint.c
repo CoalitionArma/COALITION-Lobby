@@ -47,7 +47,7 @@ class COA_RallyPoint: COA_StaticSpawnPoint
 		
 		m_SpawnPointSettings.SetSpawnPointName(groupCustomName + " RP");
 		m_SpawnPointSettings.SetSpawnPointFaction(factions.Find(m_faction.GetFactionKey()));
-		m_SpawnPointSettings.SetRestrictedToGroup(groupCustomName);
+		m_SpawnPointSettings.SetRestrictedToGroup(m_group.COA_GetMissionCallsign());
 		m_SpawnPointSettings.SetSpawnPointActive(true);
 		
 		if (COA_RespawnManager.GetInstance())
