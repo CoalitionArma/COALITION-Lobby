@@ -159,7 +159,22 @@ class COA_RplBroadcastManager : ScriptComponent
 		
 		if (m_aPendingSlotUpdates.Count() == 0)
 			return;
-		
+
+		// Roll flags go out in one RPC, so a phase opening doesn't send one per slot
+		array<int> rollSlotIds = {};
+		array<int> rollFlags = {};
+		foreach (COA_SlotUpdateBatch batch : m_aPendingSlotUpdates)
+		{
+			if (batch.m_eFieldType != COA_ESlotUpdateField.ROLL_FLAGS)
+				continue;
+
+			rollSlotIds.Insert(batch.m_iSlotId);
+			rollFlags.Insert(batch.m_iIntValue);
+		}
+
+		if (!rollSlotIds.IsEmpty())
+			SendSlotRollFlagsBatch(rollSlotIds, rollFlags);
+
 		// Process all pending updates
 		foreach (COA_SlotUpdateBatch batch : m_aPendingSlotUpdates)
 		{
@@ -191,10 +206,6 @@ class COA_RplBroadcastManager : ScriptComponent
 
 				case COA_ESlotUpdateField.RESPAWNS_REMAINING:
 					SendSlotRespawnsRemainingUpdate(batch.m_iSlotId, batch.m_iIntValue);
-					break;
-
-				case COA_ESlotUpdateField.ROLL_FLAGS:
-					SendSlotIntFieldUpdate(batch.m_iSlotId, batch.m_eFieldType, batch.m_iIntValue);
 					break;
 
 				case COA_ESlotUpdateField.ORDER:
@@ -852,6 +863,17 @@ class COA_RplBroadcastManager : ScriptComponent
 	}
 
 	
+	//------------------------------------------------------------------------------------------------
+	protected void SendSlotRollFlagsBatch(array<int> slotIds, array<int> flags)
+	{
+		LogTelemetry("UpdateSlotRollFlagsBatch", COA_BandwidthTelemetryManager.EstimateSize_IntArray(slotIds) * 2);
+		#ifdef WORKBENCH
+		RpcDo_UpdateSlotRollFlagsBatch(slotIds, flags);
+		#else
+		Rpc(RpcDo_UpdateSlotRollFlagsBatch, slotIds, flags);
+		#endif
+	}
+
 	//------------------------------------------------------------------------------------------------
 	//! SlottingManager: update a slot's roll flags, order or color override (~12 bytes)
 	//! \param[in] slotId
@@ -1870,6 +1892,27 @@ class COA_RplBroadcastManager : ScriptComponent
 		}
 
 		slotData.GetOnDataUpdate().Invoke();
+		slottingManager.GetOnSlottingUpdate().Invoke();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Broadcast)]
+	void RpcDo_UpdateSlotRollFlagsBatch(array<int> slotIds, array<int> flags)
+	{
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		if (!slottingManager || !slotIds || !flags || slotIds.Count() != flags.Count())
+			return;
+
+		foreach (int i, int slotId : slotIds)
+		{
+			COA_SlotData slotData = slottingManager.GetSlotData(slotId);
+			if (!slotData)
+				continue;
+
+			slotData.SetRollFlags(flags[i]);
+			slotData.GetOnDataUpdate().Invoke();
+		}
+
 		slottingManager.GetOnSlottingUpdate().Invoke();
 	}
 

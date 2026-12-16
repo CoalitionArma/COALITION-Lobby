@@ -73,6 +73,7 @@ class COA_SpectatorMenu: ChimeraMenuBase
 	// Row tracking for incremental UpdateChannel() (single-row patch instead of full Clear+rebuild)
 	protected ref map<int, int> m_mChannelHeaderIndex = new map<int, int>();
 	protected ref map<int, ref map<int, int>> m_mChannelPlayerRowIndex = new map<int, ref map<int, int>>();
+	protected bool m_bSlotsDirty;	//!< Slot list rebuilds on the next frame
 	
 	// Faction counters
 	protected int m_iBluforSlots = 0;                        // Total Blufor slots
@@ -280,7 +281,7 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		
 		// Update slots and register for slot updates
 		UpdateSlots();
-		COA_SlottingManager.GetInstance().GetOnSlottingUpdate().Insert(UpdateSlots);
+		COA_SlottingManager.GetInstance().GetOnSlottingUpdate().Insert(QueueUpdateSlots);
 		// Surgical player-ID delta updates patch only the affected group instead of a full rebuild
 		COA_SlottingManager.GetInstance().GetOnSlotChanged().Insert(OnSlotPlayerIdChanged);
 		// Separate handler checks only whether the local player was just slotted during the game phase
@@ -1071,6 +1072,14 @@ class COA_SpectatorMenu: ChimeraMenuBase
 			m_UIPolish.Update(tDelta);
 
 		super.OnMenuUpdate(tDelta);
+
+		// One rebuild per frame however many slot updates arrived
+		if (m_bSlotsDirty)
+		{
+			m_bSlotsDirty = false;
+			UpdateSlots();
+		}
+
 		UpdateRadioListening();
 
 		// Update compass
@@ -2352,6 +2361,12 @@ class COA_SpectatorMenu: ChimeraMenuBase
 			}
 		}
 	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void QueueUpdateSlots()
+	{
+		m_bSlotsDirty = true;
+	}
 	
 	/**
 	 * Updates the UI to display slots for the selected faction
@@ -2765,7 +2780,7 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
 		if (slottingManager)
 		{
-			slottingManager.GetOnSlottingUpdate().Remove(UpdateSlots);
+			slottingManager.GetOnSlottingUpdate().Remove(QueueUpdateSlots);
 			slottingManager.GetOnSlotChanged().Remove(OnSlotPlayerIdChanged);
 			slottingManager.GetOnSlotChanged().Remove(OnSlotChangedCheckAutoInsert);
 		}

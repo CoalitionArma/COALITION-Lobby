@@ -1046,8 +1046,9 @@ class COA_SlottingManager : ScriptComponent
 			slotData.SetSlotRespawnsRemaining(respawns);
 		}
 
-		// A slot added after its phase opened is first come
-		if (IsSlotTypeOpenInPhase(slotData.GetSlotType(), COA_Gamemode.GetInstance().m_SlottingState))
+		// With auto-roll, a slot added after its phase opened is first come; without it, Roll now draws it
+		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
+		if (gamemode.m_bRollOnPhaseOpen && IsSlotTypeOpenInPhase(slotData.GetSlotType(), gamemode.m_SlottingState))
 			slotData.SetRollFlags(COA_SlotData.ROLL_DONE);
 
 		m_iLatestSlotID++;
@@ -1491,6 +1492,7 @@ class COA_SlottingManager : ScriptComponent
 		SetSquadOrder(faction, squadOrder);
 
 		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
+		bool autoRollWasOn = gamemode.m_bRollOnPhaseOpen;
 		gamemode.SetRollMode(factionKey, rollMode);
 		gamemode.SetRollOptions(rollSpecialties, rollOnPhaseOpen);
 
@@ -1506,6 +1508,10 @@ class COA_SlottingManager : ScriptComponent
 
 			RemoveRollSignUps(cleared);
 		}
+
+		// Switching auto-roll on draws the phases already open, as opening them would have
+		if (rollOnPhaseOpen && !autoRollWasOn)
+			gamemode.DrawPhase(gamemode.m_SlottingState);
 
 		ClearStaleSignUps();
 		return true;
@@ -1902,7 +1908,7 @@ class COA_SlottingManager : ScriptComponent
 	//! \param[in] phase COA_ESlottingState
 	void RunRoll(FactionKey factionKey, int phase)
 	{
-		if (!Replication.IsServer())
+		if (!Replication.IsServer() || !IsRollingOpen())
 			return;
 
 		int faction = GetFactionEnum(factionKey);
@@ -2046,11 +2052,19 @@ class COA_SlottingManager : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! \return false once the mission has started, when rolls are over
+	protected bool IsRollingOpen()
+	{
+		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
+		return gamemode && gamemode.m_GamemodeState < COA_EGamemodeState.GAME;
+	}
+
+	//------------------------------------------------------------------------------------------------
 	//! Server: makes every slot open in a phase first come
 	//! \param[in] phase COA_ESlottingState
 	void MarkRollsDone(int phase)
 	{
-		if (!Replication.IsServer())
+		if (!Replication.IsServer() || !IsRollingOpen())
 			return;
 
 		foreach (int slotId, COA_SlotData slotData : m_mSlotsMap)

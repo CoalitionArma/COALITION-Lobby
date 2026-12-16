@@ -418,6 +418,23 @@ class COA_Gamemode : SCR_BaseGameMode
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! Server: draws every side's rolled slots open in a phase, then makes all of them first come
+	//! \param[in] phase COA_ESlottingState
+	void DrawPhase(int phase)
+	{
+		if (!m_SlottingManager)
+			return;
+
+		for (int faction = COA_EFactions.BLUFOR; faction <= COA_EFactions.CIV; faction++)
+		{
+			m_SlottingManager.RunRoll(typename.EnumToString(COA_EFactions, faction), phase);
+		}
+
+		// Every slot the phase opens is first come from now on, drawn or not
+		m_SlottingManager.MarkRollsDone(phase);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	//! Progress to the next slotting state
 	//! Updates all slotting UI and synchronizes across network
 	void AdvanceSlottingState()
@@ -427,16 +444,8 @@ class COA_Gamemode : SCR_BaseGameMode
 
 		// Rolled slots the new phase opens are drawn before anyone can take them
 		int newPhase = m_SlottingState + 1;
-		if (m_bRollOnPhaseOpen && m_SlottingManager)
-		{
-			for (int faction = COA_EFactions.BLUFOR; faction <= COA_EFactions.CIV; faction++)
-			{
-				m_SlottingManager.RunRoll(typename.EnumToString(COA_EFactions, faction), newPhase);
-			}
-
-			// Every slot the phase opens is first come from now on, drawn or not
-			m_SlottingManager.MarkRollsDone(newPhase);
-		}
+		if (m_bRollOnPhaseOpen)
+			DrawPhase(newPhase);
 
 		m_SlottingState = newPhase;
 		Replication.BumpMe();  // m_SlottingState is [RplProp()] - auto-synced to clients
