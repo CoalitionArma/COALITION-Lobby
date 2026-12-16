@@ -43,4 +43,14 @@ modded class SCR_GroupsManagerComponent
 			return -1;
 		}
 	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Lobby places players in their slot groups, so a reconnected player's old group isn't rejoined.
+	override protected void RejoinPlayer(int playerID, notnull SCR_Faction faction)
+	{
+		if (COA_SlottingManager.GetInstance())
+			return;
+
+		super.RejoinPlayer(playerID, faction);
+	}
 }
