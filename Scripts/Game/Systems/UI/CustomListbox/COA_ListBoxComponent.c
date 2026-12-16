@@ -123,32 +123,10 @@ class COA_ListboxComponent: SCR_ListBoxComponent
 		COA_ESlotType slotType = slotData.GetSlotType();
 		
 		// Set player text based on slot state
-		if (slotData.GetIsLockedSlot()) {
+		if (slotData.GetIsLockedSlot() || !COA_SlottingManager.IsSlotTypeOpenInPhase(slotType, m_Gamemode.m_SlottingState))
 			comp.SetPlayerText("CLOSED");
-		} else if(m_Gamemode.m_SlottingState == 0) {
-			
-			if ( slotType != COA_ESlotType.TEAM_LEADER 
-				&& slotType != COA_ESlotType.SQUAD_LEADER 
-				&& slotType != COA_ESlotType.MEDIC) 
-			{
-				comp.SetPlayerText("CLOSED");
-			} else {
-				comp.SetPlayerText("OPEN");
-			}
-		} else if(m_Gamemode.m_SlottingState == 1) {
-			if (slotType != COA_ESlotType.TEAM_LEADER 
-				&& slotType != COA_ESlotType.SQUAD_LEADER  
-				&& slotType != COA_ESlotType.MEDIC 
-				&& slotType != COA_ESlotType.SPECIALTY 
-				&& slotType != COA_ESlotType.SPECIALTY_ASSISTANT) 
-			{
-				comp.SetPlayerText("CLOSED");
-			} else {
-				comp.SetPlayerText("OPEN");
-			}
-		} else {
+		else
 			comp.SetPlayerText("OPEN");
-		}
 		
 		// Set role image and color
 		comp.SetRoleImage(slotData.GetSlotIconResource(), "roleimage");

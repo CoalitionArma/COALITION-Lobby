@@ -11,6 +11,11 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 //	 RUNTIME VARIABLES
 //=============================================================================================================================================================================================================================================================================================================================================================
 	
+	// Squad settings request option bits
+	protected static const int SQUAD_LOCKED = 1;
+	protected static const int SQUAD_HIDDEN = 2;
+	protected static const int SQUAD_ROLLED = 4;
+	
 	// Manager references
 	protected COA_Gamemode m_Gamemode;
 	protected COA_MenuManager m_MenuManager;
@@ -198,6 +203,155 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! Sign up for a roll, or leave it by sending the same kind and target again
+	//! \param[in] kind COA_ERollSignUpKind
+	//! \param[in] target Slot ID, group ID or COA_EFactions value
+	void RequestRollSignUp(int kind, int target)
+	{
+		Rpc(RpcAsk_RequestRollSignUp, kind, target);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin: draws a side's rollable slots open in the current phase
+	//! \param[in] factionKey
+	void RequestRollNow(FactionKey factionKey)
+	{
+		if (SCR_Global.IsAdmin())
+			Rpc(RpcAsk_RequestRollNow, factionKey);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin: removes every sign-up on a side
+	//! \param[in] factionKey
+	void RequestClearRollSignUps(FactionKey factionKey)
+	{
+		if (SCR_Global.IsAdmin())
+			Rpc(RpcAsk_RequestClearRollSignUps, factionKey);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin: applies the Slot options popup for one side
+	//! \param[in] factionKey
+	//! \param[in] squadOrder
+	//! \param[in] rollMode
+	//! \param[in] rollSpecialties
+	//! \param[in] rollOnPhaseOpen
+	void RequestApplySlotOptions(FactionKey factionKey, array<int> squadOrder, int rollMode, bool rollSpecialties, bool rollOnPhaseOpen)
+	{
+		if (SCR_Global.IsAdmin())
+			Rpc(RpcAsk_RequestApplySlotOptions, factionKey, squadOrder, rollMode, rollSpecialties, rollOnPhaseOpen);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin: adds a squad from the template list (-1 = one Rifleman slot) to the bottom of a side
+	//! \param[in] factionKey
+	//! \param[in] templateIndex
+	void RequestAddSquad(FactionKey factionKey, int templateIndex)
+	{
+		if (SCR_Global.IsAdmin())
+			Rpc(RpcAsk_RequestAddSquad, factionKey, templateIndex);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin: applies the Squad settings popup (see COA_SlottingManager.ApplySquadSettings)
+	//! \param[in] group
+	//! \param[in] callsign
+	//! \param[in] flagType
+	//! \param[in] respawnPoolType
+	//! \param[in] sharedRespawns
+	//! \param[in] locked
+	//! \param[in] hidden
+	//! \param[in] squadRolled
+	//! \param[in] slotIds
+	//! \param[in] roles
+	//! \param[in] rolled
+	//! \param[in] colors
+	void RequestApplySquadSettings(RplId group, string callsign, int flagType, int respawnPoolType, int sharedRespawns, bool locked, bool hidden, bool squadRolled, notnull array<int> slotIds, notnull array<int> roles, notnull array<int> rolled, notnull array<int> colors)
+	{
+		if (!SCR_Global.IsAdmin())
+			return;
+
+		int options;
+		if (locked)
+			options |= SQUAD_LOCKED;
+
+		if (hidden)
+			options |= SQUAD_HIDDEN;
+
+		if (squadRolled)
+			options |= SQUAD_ROLLED;
+
+		Rpc(RpcAsk_RequestApplySquadSettings, group, callsign, flagType, respawnPoolType, sharedRespawns, options, PackSquadSlots(slotIds, roles, rolled, colors));
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] slotIds
+	//! \param[in] roles
+	//! \param[in] rolled
+	//! \param[in] colors
+	//! \return slot ID, role, rolled and color of each slot in turn
+	static array<int> PackSquadSlots(notnull array<int> slotIds, notnull array<int> roles, notnull array<int> rolled, notnull array<int> colors)
+	{
+		array<int> slots = {};
+		foreach (int i, int slotId : slotIds)
+		{
+			slots.Insert(slotId);
+			slots.Insert(roles[i]);
+			slots.Insert(rolled[i]);
+			slots.Insert(colors[i]);
+		}
+
+		return slots;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Reverses PackSquadSlots
+	//! \param[in] slots
+	//! \param[out] slotIds
+	//! \param[out] roles
+	//! \param[out] rolled
+	//! \param[out] colors
+	//! \return false when slots isn't a whole number of entries
+	static bool UnpackSquadSlots(array<int> slots, out array<int> slotIds, out array<int> roles, out array<int> rolled, out array<int> colors)
+	{
+		slotIds = {};
+		roles = {};
+		rolled = {};
+		colors = {};
+		if (!slots || slots.Count() % 4 != 0)
+			return false;
+
+		for (int i = 0; i < slots.Count(); i += 4)
+		{
+			slotIds.Insert(slots[i]);
+			roles.Insert(slots[i + 1]);
+			rolled.Insert(slots[i + 2]);
+			colors.Insert(slots[i + 3]);
+		}
+
+		return true;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin or the squad's Squad Leader: sets slot color overrides (-1 = default)
+	//! \param[in] group
+	//! \param[in] slotIds
+	//! \param[in] colors
+	void RequestApplySquadColors(RplId group, array<int> slotIds, array<int> colors)
+	{
+		Rpc(RpcAsk_RequestApplySquadColors, group, slotIds, colors);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin: deletes a squad and its slots
+	//! \param[in] group
+	void RequestDeleteSquad(RplId group)
+	{
+		if (SCR_Global.IsAdmin())
+			Rpc(RpcAsk_RequestDeleteSquad, group);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	void UpdateSlotPlayerID(int slotId, int playerId)
 	{
 		Rpc(RpcAsk_UpdateSlotPlayerID, slotId, playerId);
@@ -346,13 +500,6 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	void SendHint(string data, int playerId = -1, string factionKey = "")
 	{
 		Rpc(RpcAsk_SendHint, data, playerId, factionKey);
-	}
-
-	//------------------------------------------------------------------------------------------------
-	//! Sent by COA_GroupNamingDialog once a GM confirms a name for a group they're marking joinable.
-	void RequestMarkGroupJoinable(RplId groupId, FactionKey factionKey, string customName)
-	{
-		Rpc(RpcAsk_MarkGroupJoinable, groupId, factionKey, customName);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -786,6 +933,118 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 
 	//------------------------------------------------------------------------------------------------
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestRollSignUp(int kind, int target)
+	{
+		// Telemetry: 2 ints
+		LogTelemetry("RpcAsk_RequestRollSignUp", COA_BandwidthTelemetryManager.EstimateSize_Int() * 2);
+
+		m_SlottingManager.TrySignUp(GetCallerPlayerId(), kind, target);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestRollNow(string factionKey)
+	{
+		if (!IsCallerAdmin())
+			return;
+
+		// Telemetry: 1 string
+		LogTelemetry("RpcAsk_RequestRollNow", COA_BandwidthTelemetryManager.EstimateSize_String(factionKey));
+
+		m_SlottingManager.RunRoll(factionKey, m_Gamemode.m_SlottingState);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestClearRollSignUps(string factionKey)
+	{
+		if (!IsCallerAdmin())
+			return;
+
+		// Telemetry: 1 string
+		LogTelemetry("RpcAsk_RequestClearRollSignUps", COA_BandwidthTelemetryManager.EstimateSize_String(factionKey));
+
+		m_SlottingManager.ClearRollSignUps(factionKey);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestApplySlotOptions(string factionKey, array<int> squadOrder, int rollMode, bool rollSpecialties, bool rollOnPhaseOpen)
+	{
+		if (!IsCallerAdmin() || !squadOrder)
+			return;
+
+		LogTelemetry("RpcAsk_RequestApplySlotOptions", COA_BandwidthTelemetryManager.EstimateSize_String(factionKey) + COA_BandwidthTelemetryManager.EstimateSize_IntArray(squadOrder) + COA_BandwidthTelemetryManager.EstimateSize_Int() + COA_BandwidthTelemetryManager.EstimateSize_Bool() * 2);
+
+		m_SlottingManager.ApplySlotOptions(factionKey, squadOrder, rollMode, rollSpecialties, rollOnPhaseOpen);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestAddSquad(string factionKey, int templateIndex)
+	{
+		if (!IsCallerAdmin())
+			return;
+
+		LogTelemetry("RpcAsk_RequestAddSquad", COA_BandwidthTelemetryManager.EstimateSize_String(factionKey) + COA_BandwidthTelemetryManager.EstimateSize_Int());
+
+		m_SlottingManager.AddSquad(factionKey, templateIndex);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected SCR_AIGroup FindGroupByRplId(RplId groupRplId)
+	{
+		RplComponent rplComponent = RplComponent.Cast(Replication.FindItem(groupRplId));
+		if (!rplComponent)
+			return null;
+
+		return SCR_AIGroup.Cast(rplComponent.GetEntity());
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestApplySquadSettings(RplId group, string callsign, int flagType, int respawnPoolType, int sharedRespawns, int options, array<int> slots)
+	{
+		if (!IsCallerAdmin())
+			return;
+
+		if (slots)
+			LogTelemetry("RpcAsk_RequestApplySquadSettings", COA_BandwidthTelemetryManager.EstimateSize_RplId() + COA_BandwidthTelemetryManager.EstimateSize_String(callsign) + COA_BandwidthTelemetryManager.EstimateSize_Int() * 4 + COA_BandwidthTelemetryManager.EstimateSize_IntArray(slots));
+
+		array<int> slotIds, roles, rolled, colors;
+		if (!UnpackSquadSlots(slots, slotIds, roles, rolled, colors))
+			return;
+
+		m_SlottingManager.ApplySquadSettings(FindGroupByRplId(group), callsign, flagType, respawnPoolType, sharedRespawns, (options & SQUAD_LOCKED) != 0, (options & SQUAD_HIDDEN) != 0, (options & SQUAD_ROLLED) != 0, slotIds, roles, rolled, colors);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestApplySquadColors(RplId group, array<int> slotIds, array<int> colors)
+	{
+		SCR_AIGroup aiGroup = FindGroupByRplId(group);
+		if (!aiGroup || !slotIds || !colors || !m_SlottingManager.CanSetSquadColors(GetCallerPlayerId(), IsCallerAdmin(), aiGroup.GetGroupID()))
+			return;
+
+		LogTelemetry("RpcAsk_RequestApplySquadColors", COA_BandwidthTelemetryManager.EstimateSize_RplId() + COA_BandwidthTelemetryManager.EstimateSize_IntArray(slotIds) * 2);
+
+		m_SlottingManager.ApplySquadColors(aiGroup, slotIds, colors);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RequestDeleteSquad(RplId group)
+	{
+		if (!IsCallerAdmin())
+			return;
+
+		LogTelemetry("RpcAsk_RequestDeleteSquad", COA_BandwidthTelemetryManager.EstimateSize_RplId());
+
+		m_SlottingManager.DeleteSquad(FindGroupByRplId(group));
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_UpdateSlotPlayerID(int slotId, int playerId)
 	{
 		// Telemetry: 2 ints
@@ -800,7 +1059,8 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 			if (callerId <= 0 || !slotData)
 				return;
 
-			bool claimingForSelf = playerId == callerId && !slotData.GetIsLockedSlot();
+			// Rolled slots go only by roll
+			bool claimingForSelf = playerId == callerId && !slotData.GetIsLockedSlot() && !slotData.GetIsDeadSlot() && !m_SlottingManager.IsSlotRollable(slotData);
 			bool leavingOwnSlot = playerId == 0 && slotData.GetSlotCurrentPlayerId() == callerId;
 			if (!claimingForSelf && !leavingOwnSlot)
 				return;
@@ -1534,41 +1794,6 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		LogTelemetry("RpcAsk_SendHint", bytes);
 		
 		m_RplBroadcastManager.SendHint(data, playerId, factionKey);
-	}
-
-	//------------------------------------------------------------------------------------------------
-	//! Server-side handler for COA_GroupNamingDialog's confirm button. This is a direct client-
-	//! reachable RPC (not gated by the editor context action's CanBeShown/CanBePerformed, which are
-	//! only client-side UI hints), so the caller's Game Master status is re-checked here using
-	//! EPlayerRole.GAME_MASTER - a server-authoritative role flag SCR_EditorManagerEntity itself
-	//! maintains, not something a modified client can forge. The caller's identity is resolved from
-	//! this component's own owning PlayerController (GetOwner()) rather than trusting any
-	//! client-supplied player ID, since this component is attached per-player and the RPC always
-	//! arrives in the context of whichever controller actually sent it.
-	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
-	protected void RpcAsk_MarkGroupJoinable(RplId groupId, FactionKey factionKey, string customName)
-	{
-		// Telemetry: RplId + 2 strings
-		int bytes = COA_BandwidthTelemetryManager.EstimateSize_RplId();
-		bytes += COA_BandwidthTelemetryManager.EstimateSize_String(factionKey);
-		bytes += COA_BandwidthTelemetryManager.EstimateSize_String(customName);
-		LogTelemetry("RpcAsk_MarkGroupJoinable", bytes);
-
-		PlayerController ownerController = PlayerController.Cast(GetOwner());
-		if (!ownerController)
-			return;
-
-		int callerId = ownerController.GetPlayerId();
-		if (!IsCallerStaff() && !GetGame().GetPlayerManager().HasPlayerRole(callerId, EPlayerRole.GAME_MASTER))
-			return;
-
-		SCR_AIGroup group = COA_EntityHelper.GetGroupFromRplId(groupId);
-		if (!group)
-			return;
-
-		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
-		if (slottingManager)
-			slottingManager.RegisterGMPossessionGroup(group, factionKey, customName);
 	}
 
 

@@ -115,14 +115,14 @@ ButtonWidgetClass {
          Name "RoleImageOutline"
          Slot FrameWidgetSlot "{6A5F00000000103A}" {
           Anchor 0 0.5 0 0.5
-          PositionX 12
-          OffsetLeft 12
-          PositionY -16
-          OffsetTop -16
-          SizeX 38
-          OffsetRight -50
-          SizeY 32
-          OffsetBottom -16
+          PositionX 9
+          OffsetLeft 9
+          PositionY -22
+          OffsetTop -22
+          SizeX 44
+          OffsetRight -53
+          SizeY 44
+          OffsetBottom -22
          }
          "Z Order" -1
          Texture "{7294DBB54D4BFED6}UI/Images/Ranks/SFC_Rank.edds"
@@ -132,14 +132,14 @@ ButtonWidgetClass {
          Name "RoleImage"
          Slot FrameWidgetSlot "{6A5F00000000103C}" {
           Anchor 0 0.5 0 0.5
-          PositionX 14
-          OffsetLeft 14
-          PositionY -14
-          OffsetTop -14
-          SizeX 34
-          OffsetRight -48
-          SizeY 28
-          OffsetBottom -14
+          PositionX 11
+          OffsetLeft 11
+          PositionY -20
+          OffsetTop -20
+          SizeX 40
+          OffsetRight -51
+          SizeY 40
+          OffsetBottom -20
          }
          Texture "{7294DBB54D4BFED6}UI/Images/Ranks/SFC_Rank.edds"
          Size 40 40
@@ -257,7 +257,7 @@ ButtonWidgetClass {
           SizeY 26
           OffsetBottom -26
          }
-         Color 0.5841 0.0369 0.0369 1
+         Color 0.8070 0.1170 0.1170 1
          Text "KIA"
          "Font Size" 18
          "Min Font Size" 9
@@ -279,6 +279,14 @@ ButtonWidgetClass {
        }
        "Is Visible" 0
        Color 0.5841 0.0369 0.0369 0.12
+      }
+      ButtonWidgetClass "{6B10000200000002}" : "{6B10A1C0D2E3F410}UI/layouts/WidgetLibrary/COA_RollButton.layout" {
+       Name "RollButton"
+       Slot OverlayWidgetSlot "{6B10B00100000001}" {
+        HorizontalAlign 2
+        VerticalAlign 1
+        Padding 0 0 12 0
+       }
       }
      }
     }

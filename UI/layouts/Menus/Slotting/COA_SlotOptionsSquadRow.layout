@@ -1,0 +1,119 @@
+SizeLayoutWidgetClass {
+ Name "SquadRow"
+ Slot AlignableSlot "{6B11000200000012}" {
+  HorizontalAlign 3
+ }
+ AllowHeightOverride 1
+ HeightOverride 34
+ components {
+  COA_SlotOptionsSquadRowComponent "{6B11000200000013}" {
+  }
+ }
+ {
+  OverlayWidgetClass "{6B11000200000010}" {
+   Name "RowOverlay"
+   Slot AlignableSlot "{6B11000200000011}" {
+    HorizontalAlign 3
+    VerticalAlign 3
+   }
+   {
+    ImageWidgetClass "{6B11000200000002}" {
+     Name "RowBG"
+     Slot OverlayWidgetSlot "{6B11000200000001}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     Color 0.0075 0.0086 0.0123 1
+    }
+    TextWidgetClass "{6B11000200000004}" {
+     Name "NumText"
+     Slot OverlayWidgetSlot "{6B11000200000003}" {
+      HorizontalAlign 0
+      VerticalAlign 1
+      Padding 10 0 0 0
+     }
+     Clipping Ancestor
+     Color 0.3968 0.4564 0.6038 1
+     Text "1"
+     "Font Size" 15
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B11000200000005}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    TextWidgetClass "{6B11000200000007}" {
+     Name "NameText"
+     Slot OverlayWidgetSlot "{6B11000200000006}" {
+      HorizontalAlign 3
+      VerticalAlign 1
+      Padding 44 0 200 0
+     }
+     Clipping Ancestor
+     Color 0.8632 0.8879 0.9301 1
+     Text "Squad"
+     "Font Size" 16
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B11000200000008}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    TextWidgetClass "{6B1100020000000A}" {
+     Name "SlotsText"
+     Slot OverlayWidgetSlot "{6B11000200000009}" {
+      HorizontalAlign 2
+      VerticalAlign 1
+      Padding 0 0 86 0
+     }
+     Clipping Ancestor
+     Color 0.3968 0.4564 0.6038 1
+     Text "9 slots"
+     "Font Size" 14
+     "Min Font Size" 10
+     "Horizontal Alignment" Right
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B1100020000000B}" {
+      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+     }
+    }
+    ButtonWidgetClass "{6B1100020000000D}" : "{6B10A1C0D2E3F414}UI/layouts/WidgetLibrary/COA_IconButton.layout" {
+     Name "Up"
+     Slot OverlayWidgetSlot "{6B10B00500000001}" {
+      HorizontalAlign 2
+      VerticalAlign 1
+      Padding 0 0 42 0
+     }
+     components {
+      COA_IconButtonComponent "{6B10B00500000002}" {
+       m_sTexture "{D17288006833490F}UI/Textures/Icons/icons_wrapperUI-32.imageset"
+       m_sImageName "up"
+       m_fIconSize 20
+       m_fWidth 28
+       m_fHeight 28
+      }
+     }
+    }
+    ButtonWidgetClass "{6B1100020000000F}" : "{6B10A1C0D2E3F414}UI/layouts/WidgetLibrary/COA_IconButton.layout" {
+     Name "Down"
+     Slot OverlayWidgetSlot "{6B10B00500000001}" {
+      HorizontalAlign 2
+      VerticalAlign 1
+      Padding 0 0 8 0
+     }
+     components {
+      COA_IconButtonComponent "{6B10B00500000002}" {
+       m_sTexture "{D17288006833490F}UI/Textures/Icons/icons_wrapperUI-32.imageset"
+       m_sImageName "down"
+       m_fIconSize 20
+       m_fWidth 28
+       m_fHeight 28
+      }
+     }
+    }
+   }
+  }
+ }
+}

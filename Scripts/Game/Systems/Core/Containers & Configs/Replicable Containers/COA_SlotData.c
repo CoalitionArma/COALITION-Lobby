@@ -15,6 +15,12 @@ class COA_SlotData
 	protected string m_sKillerName = "";   // Name of the player who killed this slot's occupant (empty = AI/environment)
 	protected int m_iSlotRespawnsRemaining = -1;   // Only meaningful in COA_ERespawnMode.SLOT. -1 = unlimited
 	protected COA_ERespawnPoolType m_eRespawnPoolType = COA_ERespawnPoolType.PER_SLOT;
+	protected int m_iRollFlags;				//!< ROLL_CHOSEN / ROLL_DONE bits
+	protected int m_iSlotOrder;				//!< Position within the squad; lower shows first
+	protected int m_iColorOverride = -1;	//!< COA_EColorTeam picked by hand, -1 = the default
+
+	static const int ROLL_CHOSEN = 1;		//!< Picked to be rolled (Chosen slots mode)
+	static const int ROLL_DONE = 2;			//!< Its roll has run; first come from now on
 	
 	// Invoker for data updates
 	protected ref ScriptInvoker m_OnDataUpdate;
@@ -36,11 +42,15 @@ class COA_SlotData
 			SetSlotCurrentGroup(newSlotData.GetSlotCurrentGroup());
 			SetSlotCurrentCharacter(newSlotData.GetSlotCurrentCharacter());
 			SetSlotFactionEnum(newSlotData.GetSlotFactionEnum());
+			SetSlotRole(newSlotData.GetSlotRole());
 			SetIsLockedSlot(newSlotData.GetIsLockedSlot());
 			SetIsDeadSlot(newSlotData.GetIsDeadSlot());
 			SetKillerName(newSlotData.GetKillerName());
 			SetSlotRespawnsRemaining(newSlotData.GetSlotRespawnsRemaining());
 			SetRespawnPoolType(newSlotData.GetRespawnPoolType());
+			SetRollFlags(newSlotData.GetRollFlags());
+			SetSlotOrder(newSlotData.GetSlotOrder());
+			SetColorOverride(newSlotData.GetColorOverride());
 
 			if (m_OnDataUpdate)
 				m_OnDataUpdate.Invoke();
@@ -188,6 +198,24 @@ class COA_SlotData
 		m_eRespawnPoolType = poolType;
 	}
 
+	//------------------------------------------------------------------------------------------------
+	void SetRollFlags(int flags)
+	{
+		m_iRollFlags = flags;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void SetSlotOrder(int order)
+	{
+		m_iSlotOrder = order;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void SetColorOverride(int colorTeam)
+	{
+		m_iColorOverride = colorTeam;
+	}
+
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 GETTERS
 //=============================================================================================================================================================================================================================================================================================================================================================
@@ -278,6 +306,24 @@ class COA_SlotData
 	{
 		return m_eRespawnPoolType;
 	}
+
+	//------------------------------------------------------------------------------------------------
+	int GetRollFlags()
+	{
+		return m_iRollFlags;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	int GetSlotOrder()
+	{
+		return m_iSlotOrder;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	int GetColorOverride()
+	{
+		return m_iColorOverride;
+	}
 	
 	//------------------------------------------------------------------------------------------------
 	string GetSlotName() 
@@ -355,6 +401,9 @@ class COA_SlotData
 		writer.WriteBool(m_bIsDeadSlot);
 		writer.WriteInt(m_iSlotRespawnsRemaining);
 		writer.WriteInt(m_eRespawnPoolType);
+		writer.WriteInt(m_iRollFlags);
+		writer.WriteInt(m_iSlotOrder);
+		writer.WriteInt(m_iColorOverride);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -370,6 +419,9 @@ class COA_SlotData
 		reader.ReadBool(m_bIsDeadSlot);
 		reader.ReadInt(m_iSlotRespawnsRemaining);
 		reader.ReadInt(m_eRespawnPoolType);
+		reader.ReadInt(m_iRollFlags);
+		reader.ReadInt(m_iSlotOrder);
+		reader.ReadInt(m_iColorOverride);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -385,6 +437,9 @@ class COA_SlotData
 		snapshot.SerializeBytes(instance.m_bIsDeadSlot, 4);
 		snapshot.SerializeBytes(instance.m_iSlotRespawnsRemaining, 4);
 		snapshot.SerializeBytes(instance.m_eRespawnPoolType, 4);
+		snapshot.SerializeBytes(instance.m_iRollFlags, 4);
+		snapshot.SerializeBytes(instance.m_iSlotOrder, 4);
+		snapshot.SerializeBytes(instance.m_iColorOverride, 4);
 		return true;
 	}
 
@@ -401,6 +456,9 @@ class COA_SlotData
 		snapshot.SerializeBytes(instance.m_bIsDeadSlot, 4);
 		snapshot.SerializeBytes(instance.m_iSlotRespawnsRemaining, 4);
 		snapshot.SerializeBytes(instance.m_eRespawnPoolType, 4);
+		snapshot.SerializeBytes(instance.m_iRollFlags, 4);
+		snapshot.SerializeBytes(instance.m_iSlotOrder, 4);
+		snapshot.SerializeBytes(instance.m_iColorOverride, 4);
 		return true;
 	}
 
@@ -415,6 +473,9 @@ class COA_SlotData
 		snapshot.EncodeInt(packet);
 		snapshot.EncodeBool(packet);
 		snapshot.EncodeBool(packet);
+		snapshot.EncodeInt(packet);
+		snapshot.EncodeInt(packet);
+		snapshot.EncodeInt(packet);
 		snapshot.EncodeInt(packet);
 		snapshot.EncodeInt(packet);
 	}
@@ -432,6 +493,9 @@ class COA_SlotData
 		snapshot.DecodeBool(packet);
 		snapshot.DecodeInt(packet);
 		snapshot.DecodeInt(packet);
+		snapshot.DecodeInt(packet);
+		snapshot.DecodeInt(packet);
+		snapshot.DecodeInt(packet);
 		return true;
 	}
 
@@ -439,6 +503,9 @@ class COA_SlotData
 	static bool SnapCompare(SSnapSerializerBase lhs, SSnapSerializerBase rhs, ScriptCtx ctx)
 	{
 	    return lhs.CompareSnapshots(rhs, 4)
+		&& lhs.CompareSnapshots(rhs, 4)
+		&& lhs.CompareSnapshots(rhs, 4)
+		&& lhs.CompareSnapshots(rhs, 4)
 		&& lhs.CompareSnapshots(rhs, 4)
 		&& lhs.CompareSnapshots(rhs, 4)
 		&& lhs.CompareSnapshots(rhs, 4)
@@ -462,6 +529,9 @@ class COA_SlotData
 		&& snapshot.Compare(instance.m_bIsLockedSlot, 4)
 		&& snapshot.Compare(instance.m_bIsDeadSlot, 4)
 		&& snapshot.Compare(instance.m_iSlotRespawnsRemaining, 4)
-		&& snapshot.Compare(instance.m_eRespawnPoolType, 4);
+		&& snapshot.Compare(instance.m_eRespawnPoolType, 4)
+		&& snapshot.Compare(instance.m_iRollFlags, 4)
+		&& snapshot.Compare(instance.m_iSlotOrder, 4)
+		&& snapshot.Compare(instance.m_iColorOverride, 4);
 	}
 }

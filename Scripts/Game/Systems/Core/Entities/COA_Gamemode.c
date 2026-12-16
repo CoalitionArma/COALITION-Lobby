@@ -65,6 +65,9 @@ class COA_Gamemode : SCR_BaseGameMode
 
 	[Attribute("0", UIWidgets.Auto, desc: "Minutes a disconnected player's body is kept for them to reconnect into. When it runs out the body is removed and the slot is marked dead, so a late return goes to spectator. 0 = keep the body until the player returns or the slot is cleared.", category: "Gamemode Settings - Respawn")]
 	int m_iDisconnectedBodyTimeoutMinutes;
+
+	protected static const int DEAD_SLOT_RELEASE_MS = 300000; //!< How long a dead player's slot waits for them after they leave (respawn missions)
+	protected static const int BODILESS_CHECK_MS = 1000; //!< Wait after a player's body is deleted before re-initializing a player left without one
 	
 	[Attribute("45", UIWidgets.Hidden)]
 	int m_iTimeLimitMinutes;
@@ -211,7 +214,21 @@ class COA_Gamemode : SCR_BaseGameMode
 	int m_GamemodeState = COA_EGamemodeState.BRIEFING;
 
 	[RplProp()]
-	int m_SlottingState = COA_ESlottingState.LEADERSANDMEDICS;
+	int m_SlottingState = COA_ESlottingState.NOBODY;
+
+	// Rolling (COA_ERollMode per side)
+	[RplProp()]
+	int m_iRollModeBLUFOR = COA_ERollMode.CHOSEN;
+	[RplProp()]
+	int m_iRollModeOPFOR = COA_ERollMode.CHOSEN;
+	[RplProp()]
+	int m_iRollModeINDFOR = COA_ERollMode.CHOSEN;
+	[RplProp()]
+	int m_iRollModeCIV = COA_ERollMode.CHOSEN;
+	[RplProp()]
+	bool m_bRollSpecialties = true;		//!< Specialty slots can be rolled on every side
+	[RplProp()]
+	bool m_bRollOnPhaseOpen = true;		//!< Rolled slots roll when their phase opens
 	
 	// Manager References and System Components
 	//------------------------------------------------------------------------------------
@@ -357,13 +374,85 @@ class COA_Gamemode : SCR_BaseGameMode
 //=============================================================================================================================================================================================================================================================================================================================================================
 	
 	//------------------------------------------------------------------------------------------------
+	int GetRollMode(FactionKey factionKey)
+	{
+		if (factionKey == "BLUFOR")
+			return m_iRollModeBLUFOR;
+		if (factionKey == "OPFOR")
+			return m_iRollModeOPFOR;
+		if (factionKey == "INDFOR")
+			return m_iRollModeINDFOR;
+		if (factionKey == "CIV")
+			return m_iRollModeCIV;
+
+		return COA_ERollMode.OFF;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: sets a side's COA_ERollMode
+	//! \param[in] factionKey
+	//! \param[in] mode
+	void SetRollMode(FactionKey factionKey, int mode)
+	{
+		if (factionKey == "BLUFOR")
+			m_iRollModeBLUFOR = mode;
+		else if (factionKey == "OPFOR")
+			m_iRollModeOPFOR = mode;
+		else if (factionKey == "INDFOR")
+			m_iRollModeINDFOR = mode;
+		else if (factionKey == "CIV")
+			m_iRollModeCIV = mode;
+
+		Replication.BumpMe();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: sets the roll options that apply to every side
+	//! \param[in] rollSpecialties
+	//! \param[in] rollOnPhaseOpen
+	void SetRollOptions(bool rollSpecialties, bool rollOnPhaseOpen)
+	{
+		m_bRollSpecialties = rollSpecialties;
+		m_bRollOnPhaseOpen = rollOnPhaseOpen;
+		Replication.BumpMe();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: draws the rolled slots open in a phase, then makes all of them first come
+	//! \param[in] phase COA_ESlottingState
+	//! \param[in] factionKey only this side; empty = every side
+	void DrawPhase(int phase, FactionKey factionKey = "")
+	{
+		if (!m_SlottingManager)
+			return;
+
+		for (int faction = COA_EFactions.BLUFOR; faction <= COA_EFactions.CIV; faction++)
+		{
+			FactionKey sideKey = typename.EnumToString(COA_EFactions, faction);
+			if (factionKey.IsEmpty() || sideKey == factionKey)
+				m_SlottingManager.RunRoll(sideKey, phase);
+		}
+
+		// Every slot the phase opens is first come from now on, drawn or not
+		m_SlottingManager.MarkRollsDone(phase, factionKey);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	//! Progress to the next slotting state
 	//! Updates all slotting UI and synchronizes across network
 	void AdvanceSlottingState()
 	{
-		m_SlottingState += 1;
+		if (m_SlottingState >= COA_ESlottingState.EVERYONE)
+			return;
+
+		// Rolled slots the new phase opens are drawn before anyone can take them
+		int newPhase = m_SlottingState + 1;
+		if (m_bRollOnPhaseOpen)
+			DrawPhase(newPhase);
+
+		m_SlottingState = newPhase;
 		Replication.BumpMe();  // m_SlottingState is [RplProp()] - auto-synced to clients
-		
+
 		// Notify all clients to refresh their slotting UI
 		COA_RplBroadcastManager broadcastManager = COA_RplBroadcastManager.GetInstance();
 		if (broadcastManager)
@@ -524,6 +613,9 @@ class COA_Gamemode : SCR_BaseGameMode
 			}
 
 			m_aReconnectingPlayers.RemoveItem(playerId);
+
+			if (m_SlottingManager)
+				m_SlottingManager.OnPlayerLeft(playerId);
 		}
 
 		m_OnPlayerDisconnected.Invoke(playerId, cause, timeout);
@@ -535,10 +627,10 @@ class COA_Gamemode : SCR_BaseGameMode
 		// GetPlayerIdentityId(playerId) again here
 		if (IsMaster() && m_SlottingManager)
 		{
+			int disconnectSlotId = m_SlottingManager.GetPlayerSlotID(playerId);
 			string disconnectGuid;
 			if (m_mPlayerGuidById.Find(playerId, disconnectGuid) && !disconnectGuid.IsEmpty())
 			{
-				int disconnectSlotId = m_SlottingManager.GetPlayerSlotID(playerId);
 				if (disconnectSlotId >= 0)
 				{
 					m_mReconnectSlotByGuid.Set(disconnectGuid, disconnectSlotId);
@@ -549,6 +641,11 @@ class COA_Gamemode : SCR_BaseGameMode
 				}
 			}
 			m_mPlayerGuidById.Remove(playerId);
+
+			// A dead player's slot opens for others if they don't return (respawn missions)
+			COA_SlotData disconnectSlotData = m_SlottingManager.GetSlotData(disconnectSlotId);
+			if (disconnectSlotData && disconnectSlotData.GetIsDeadSlot())
+				GetGame().GetCallqueue().CallLater(ReleaseDeadSlot, DEAD_SLOT_RELEASE_MS, false, disconnectSlotId, playerId);
 		}
 		
 		// RespawnSystemComponent is not a SCR_BaseGameModeComponent, so for now we have to
@@ -639,12 +736,58 @@ class COA_Gamemode : SCR_BaseGameMode
 			return;
 
 		string slotName = slotData.GetSlotName();
+		int slotPlayerId = slotData.GetSlotCurrentPlayerId();
 		m_SlottingManager.CleanupCharacterFromSlot(slotData);
 		m_SlottingManager.UpdateSlotDeathState(slotId, true);
 		m_mReconnectSlotByGuid.Remove(guid);
 
 		if (m_RplBroadcastManager)
 			m_RplBroadcastManager.LogAdminAction(string.Format("Disconnected %1 removed after %2 min without reconnecting", slotName, m_iDisconnectedBodyTimeoutMinutes), -1, false, COA_EAdminLogLevel.Low);
+
+		ReleaseDeadSlot(slotId, slotPlayerId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Opens a dead slot whose player left and hasn't returned, so another player can take it.
+	//! Only while the slot can still respawn; otherwise it stays dead and shows as KIA.
+	//! \param[in] slotId
+	//! \param[in] playerId the player who held the slot when it was scheduled
+	protected void ReleaseDeadSlot(int slotId, int playerId)
+	{
+		if (!IsMaster() || !m_SlottingManager || !m_RespawnManager)
+			return;
+
+		// Respawned, reclaimed on reconnect, or emptied meanwhile
+		COA_SlotData slotData = m_SlottingManager.GetSlotData(slotId);
+		if (!slotData || !slotData.GetIsDeadSlot() || slotData.GetSlotCurrentPlayerId() != playerId)
+			return;
+
+		// Out of respawns: the slot stays dead and shows as KIA
+		if (!m_RespawnManager.CanSlotRespawn(slotData))
+			return;
+
+		if (GetGame().GetPlayerManager().IsPlayerConnected(playerId))
+			return;
+
+		array<string> staleGuids = {};
+		foreach (string guid, int reconnectSlotId : m_mReconnectSlotByGuid)
+		{
+			if (reconnectSlotId == slotId)
+				staleGuids.Insert(guid);
+		}
+
+		foreach (string guid : staleGuids)
+		{
+			m_mReconnectSlotByGuid.Remove(guid);
+		}
+
+		// Drop the slot's link to the body first so clearing the player leaves the body in the world
+		m_SlottingManager.UpdateSlotCharacter(slotId, RplId.Invalid());
+		m_SlottingManager.UpdateSlotDeathState(slotId, false);
+		m_SlottingManager.UpdateSlotPlayerID(slotId, 0);
+
+		if (m_RplBroadcastManager)
+			m_RplBroadcastManager.LogAdminAction(string.Format("%1 opened: its dead player left and did not return", slotData.GetSlotName()), -1, false, COA_EAdminLogLevel.Low);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -672,6 +815,23 @@ class COA_Gamemode : SCR_BaseGameMode
 		if (RplSession.Mode() == RplMode.Client)
 			return;
 
+		// Cache the killer's name at death time while GetInstigatorPlayerID() is reliable server-side.
+		// Clients cannot perform this lookup accurately once the killer dies/respawns/disconnects.
+		int killerPlayerId = killer.GetInstigatorPlayerID();
+		string killerName = "";
+		if (killerPlayerId > 0)
+			killerName = GetGame().GetPlayerManager().GetPlayerName(killerPlayerId);
+
+		HandleSlotPlayerDeath(playerId, playerEntity, killerName);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: a slotted player died; respawn or spectator follows
+	//! \param[in] playerId
+	//! \param[in] playerEntity the body that died
+	//! \param[in] killerName shown to spectators
+	protected void HandleSlotPlayerDeath(int playerId, IEntity playerEntity, string killerName)
+	{
 		// Get player faction
 		Faction faction = COA_SlottingManager.GetInstance().GetPlayerSlotFaction(playerId);
 		FactionKey factionKey;
@@ -699,18 +859,59 @@ class COA_Gamemode : SCR_BaseGameMode
 		if (slotID != -1)
 		{
 			m_SlottingManager.UpdateSlotDeathState(slotID, true);
-			
-			// Cache the killer's name at death time while GetInstigatorPlayerID() is reliable server-side.
-			// Clients cannot perform this lookup accurately once the killer dies/respawns/disconnects.
-			int killerPlayerId = killer.GetInstigatorPlayerID();
-			string killerName = "";
-			if (killerPlayerId > 0)
-				killerName = GetGame().GetPlayerManager().GetPlayerName(killerPlayerId);
 			m_SlottingManager.UpdateSlotKillerName(slotID, killerName);
 		}
 		
 		// Move player to spectator
 		QueuePlayerInitialization(playerId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! A living slot body deleted from outside (a Zeus delete) counts as a death; a player left without a body is re-initialized
+	//! \param[in] playerId
+	//! \param[in] player the body being deleted
+	protected override void OnPlayerDeleted(int playerId, IEntity player)
+	{
+		super.OnPlayerDeleted(playerId, player);
+
+		if (RplSession.Mode() == RplMode.Client || !m_SlottingManager || m_GamemodeState != COA_EGamemodeState.GAME)
+			return;
+
+		if (!GetGame().GetPlayerManager().IsPlayerConnected(playerId))
+			return;
+
+		// Still held by its slot's player, so deleted from outside (Zeus)
+		COA_SlotData slotData = m_SlottingManager.GetSlotData(m_SlottingManager.GetCharacterSlotID(player));
+		if (slotData && slotData.GetSlotCurrentPlayerId() == playerId && !slotData.GetIsDeadSlot() && !IsCharacterDead(player))
+		{
+			HandleSlotPlayerDeath(playerId, player, "Zeus");
+			return;
+		}
+
+		GetGame().GetCallqueue().CallLater(InitializeIfBodiless, BODILESS_CHECK_MS, false, playerId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected static bool IsCharacterDead(IEntity entity)
+	{
+		ChimeraCharacter character = ChimeraCharacter.Cast(entity);
+		if (!character)
+			return false;
+
+		CharacterControllerComponent controller = character.GetCharacterController();
+		return controller && controller.IsDead();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: spectator or a new body for a player whose body was deleted, e.g. when their slot or squad was removed
+	//! \param[in] playerId
+	protected void InitializeIfBodiless(int playerId)
+	{
+		PlayerManager playerManager = GetGame().GetPlayerManager();
+		if (!playerManager.IsPlayerConnected(playerId) || playerManager.GetPlayerControlledEntity(playerId))
+			return;
+
+		QueuePlayerInitialization(playerId, false);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -745,6 +946,8 @@ class COA_Gamemode : SCR_BaseGameMode
 				if (killerPlayerId > 0)
 					killerName = GetGame().GetPlayerManager().GetPlayerName(killerPlayerId);
 				m_SlottingManager.UpdateSlotKillerName(slotID, killerName);
+
+				GetGame().GetCallqueue().CallLater(ReleaseDeadSlot, DEAD_SLOT_RELEASE_MS, false, slotID, m_SlottingManager.GetSlotData(slotID).GetSlotCurrentPlayerId());
 			}
 		}
 	}

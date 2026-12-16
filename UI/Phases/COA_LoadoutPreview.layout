@@ -142,6 +142,13 @@ FrameWidgetClass {
             Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
            }
           }
+          VerticalLayoutWidgetClass "{7C0A000000000021}" : "{6B10A1C0D2E3F418}UI/layouts/WidgetLibrary/COA_RoleInfo.layout" {
+           Name "RoleInfo"
+           Slot LayoutSlot "{6B10B00900000001}" {
+            HorizontalAlign 3
+            Padding 0 0 0 10
+           }
+          }
           ImageWidgetClass "{7C0A000000000012}" {
            Name "Divider"
            Slot LayoutSlot "{7C0A000000000013}" {

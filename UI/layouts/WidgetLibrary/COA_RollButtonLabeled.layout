@@ -1,0 +1,126 @@
+ButtonWidgetClass {
+ Name "RollButton"
+ Slot AlignableSlot "{6B10B00200000001}" {
+ }
+ Color 1 1 1 0
+ "no focus" 1
+ components {
+  COA_RollButtonComponent "{6B10B00200000002}" {
+   m_bUseColorization 0
+   m_sTextWidgetName "RollLabel"
+   m_sText "ROLL"
+   m_bLabeled 1
+  }
+ }
+ {
+  OverlayWidgetClass "{6B10B00200000003}" {
+   Name "RollOverlay"
+   Slot ButtonWidgetSlot "{6B10B00200000004}" {
+    HorizontalAlign 3
+    VerticalAlign 3
+   }
+   "Ignore Cursor" 1
+   {
+    ImageWidgetClass "{6B10B00200000005}" {
+     Name "RollBG"
+     Slot OverlayWidgetSlot "{6B10B00200000006}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     "Ignore Cursor" 1
+     Color 0.0232 0.0284 0.0437 1
+    }
+    PanelWidgetClass "{6B10B00200000007}" {
+     Name "RollOutline"
+     Slot OverlayWidgetSlot "{6B10B00200000008}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     "Ignore Cursor" 1
+     Color 0.0513 0.3050 1.0000 1
+     style outline_1px
+    }
+    HorizontalLayoutWidgetClass "{6B10B00200000009}" {
+     Name "RollContent"
+     Slot OverlayWidgetSlot "{6B10B0020000000A}" {
+      HorizontalAlign 1
+      VerticalAlign 1
+      Padding 10 5 5 5
+     }
+     "Ignore Cursor" 1
+     {
+      ImageWidgetClass "{6B10B0020000000B}" {
+       Name "RollImage"
+       Slot LayoutSlot "{6B10B0020000000C}" {
+        VerticalAlign 1
+       }
+       "Ignore Cursor" 1
+       Color 0.8632 0.8879 0.9301 1
+       Texture "{549C1EB0595A2F88}UI/Textures/Editor/ContentBrowser/ContentBrowser_Trait_Random.edds"
+       Size 20 20
+      }
+      TextWidgetClass "{6B10B0020000000D}" {
+       Name "RollLabel"
+       Slot LayoutSlot "{6B10B0020000000E}" {
+        VerticalAlign 1
+        Padding 8 0 0 0
+       }
+       Clipping Ancestor
+       "Ignore Cursor" 1
+       Color 0.8632 0.8879 0.9301 1
+       Text "ROLL"
+       "Font Size" 15
+       "Min Font Size" 9
+       "Vertical Alignment" Center
+       Wrap 0
+       FontProperties FontProperties "{6B10B0020000000F}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+        OutlineSize 0
+       }
+      }
+      OverlayWidgetClass "{6B10B00200000010}" {
+       Name "RollBadge"
+       Slot LayoutSlot "{6B10B00200000011}" {
+        VerticalAlign 1
+        Padding 8 0 0 0
+       }
+       "Ignore Cursor" 1
+       {
+        ImageWidgetClass "{6B10B00200000012}" {
+         Name "RollBadgeBG"
+         Slot OverlayWidgetSlot "{6B10B00200000013}" {
+          HorizontalAlign 3
+          VerticalAlign 3
+         }
+         "Ignore Cursor" 1
+         Color 0.0273 0.1119 0.5210 1
+        }
+        TextWidgetClass "{6B10B00200000014}" {
+         Name "RollCount"
+         Slot OverlayWidgetSlot "{6B10B00200000015}" {
+          HorizontalAlign 1
+          VerticalAlign 1
+          Padding 5 1 5 1
+         }
+         Clipping Ancestor
+         "Ignore Cursor" 1
+         Color 0.8632 0.8879 0.9301 1
+         Text "0"
+         "Font Size" 14
+         "Min Font Size" 9
+         "Horizontal Alignment" Center
+         "Vertical Alignment" Center
+         Wrap 0
+         FontProperties FontProperties "{6B10B00200000016}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+          OutlineSize 0
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

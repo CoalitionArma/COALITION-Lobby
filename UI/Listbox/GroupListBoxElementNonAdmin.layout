@@ -100,6 +100,53 @@ SizeLayoutWidgetClass {
       OutlineSize 0
      }
     }
+    HorizontalLayoutWidgetClass "{6B1000040000001F}" {
+     Name "HeaderTools"
+     Slot FrameWidgetSlot "{6B10000400000020}" {
+      Anchor 1 0.5 1 0.5
+      PositionX -10
+      OffsetLeft -10
+      PositionY 0
+      OffsetTop 0
+      SizeX 200
+      OffsetRight -190
+      SizeY 32
+      OffsetBottom -32
+      Alignment 1 0.5
+      SizeToContent 1
+     }
+     {
+      ButtonWidgetClass "{6B10000400000002}" : "{6B10A1C0D2E3F411}UI/layouts/WidgetLibrary/COA_RollButtonLabeled.layout" {
+       Name "SquadRollButton"
+       Slot LayoutSlot "{6B10B00200000001}" {
+        VerticalAlign 1
+       }
+       components {
+        COA_RollButtonComponent "{6B10B00200000002}" {
+         m_sText "SQUAD ROLL"
+        }
+       }
+      }
+      ButtonWidgetClass "{6B10000400000019}" : "{6B10A1C0D2E3F414}UI/layouts/WidgetLibrary/COA_IconButton.layout" {
+       Name "SettingsButton"
+       Slot LayoutSlot "{6B10B00500000001}" {
+        VerticalAlign 1
+        Padding 6 0 0 0
+       }
+       "no focus" 1
+       components {
+        COA_IconButtonComponent "{6B10B00500000002}" {
+         m_bHiddenAtStart 1
+         m_IdleColor 1 1 1 0
+         m_sImageName "settings"
+         m_fIconSize 24
+         m_fWidth 38
+         m_fHeight 32
+        }
+       }
+      }
+     }
+    }
    }
   }
  }

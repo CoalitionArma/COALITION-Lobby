@@ -1,0 +1,218 @@
+SizeLayoutWidgetClass {
+ Name "SlotRow"
+ Slot AlignableSlot "{6B1100040000001F}" {
+  HorizontalAlign 3
+ }
+ AllowHeightOverride 1
+ HeightOverride 44
+ components {
+  COA_SquadSettingsSlotRowComponent "{6B11000400000020}" {
+  }
+ }
+ {
+  OverlayWidgetClass "{6B1100040000001D}" {
+   Name "RowOverlay"
+   Slot AlignableSlot "{6B1100040000001E}" {
+    HorizontalAlign 3
+    VerticalAlign 3
+   }
+   {
+    ImageWidgetClass "{6B11000400000006}" {
+     Name "RowBG"
+     Slot OverlayWidgetSlot "{6B11000400000005}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     Color 0.0075 0.0086 0.0123 1
+    }
+    TextWidgetClass "{6B11000400000008}" {
+     Name "NumText"
+     Slot OverlayWidgetSlot "{6B11000400000007}" {
+      HorizontalAlign 0
+      VerticalAlign 1
+      Padding 10 0 0 0
+     }
+     Clipping Ancestor
+     Color 0.3968 0.4564 0.6038 1
+     Text "1"
+     "Font Size" 17
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B11000400000009}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    SizeLayoutWidgetClass "{6B11000400000001}" {
+     Name "ColorChipSize"
+     Slot OverlayWidgetSlot "{6B11000400000002}" {
+      HorizontalAlign 0
+      VerticalAlign 1
+      Padding 36 0 0 0
+     }
+     "Ignore Cursor" 1
+     AllowWidthOverride 1
+     WidthOverride 6
+     AllowHeightOverride 1
+     HeightOverride 28
+     {
+      ImageWidgetClass "{6B11000400000004}" {
+       Name "ColorChip"
+       Slot AlignableSlot "{6B11000400000003}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       Color 0.8632 0.8879 0.9301 1
+      }
+     }
+    }
+    ButtonWidgetClass "{6B1100040000000B}" : "{6B10A1C0D2E3F413}UI/layouts/WidgetLibrary/COA_Button.layout" {
+     Name "Color"
+     Slot OverlayWidgetSlot "{6B10B00400000001}" {
+      HorizontalAlign 0
+      VerticalAlign 1
+      Padding 48 0 0 0
+     }
+     components {
+      COA_ButtonComponent "{6B10B00400000002}" {
+       m_sText "Red"
+       m_fWidth 76
+       m_fHeight 34
+      }
+     }
+    }
+    SizeLayoutWidgetClass "{6B1100040000000D}" {
+     Name "RoleComboSize"
+     Slot OverlayWidgetSlot "{6B1100040000000C}" {
+      HorizontalAlign 0
+      VerticalAlign 1
+      Padding 132 0 0 0
+     }
+     AllowWidthOverride 1
+     WidthOverride 250
+     AllowHeightOverride 1
+     HeightOverride 34
+     {
+      ButtonWidgetClass "{6B1100040000000E}" : "{6B10A1C0D2E3F412}UI/layouts/WidgetLibrary/COA_ComboBox.layout" {
+       Name "RoleCombo"
+       Slot AlignableSlot "{553AE28F9DFAE746}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+        Padding 0 0 0 0
+       }
+       components {
+        COA_ComboBoxComponent "{546B1D464BC32853}" {
+         m_fSizeWithoutLabel 34
+         m_fMaxListHeight 320
+        }
+       }
+      }
+     }
+    }
+    TextWidgetClass "{6B11000400000010}" {
+     Name "RoleText"
+     Slot OverlayWidgetSlot "{6B1100040000000F}" {
+      HorizontalAlign 3
+      VerticalAlign 1
+      Padding 142 0 330 0
+     }
+     Clipping Ancestor
+     Color 0.8632 0.8879 0.9301 1
+     Text "Rifleman"
+     "Font Size" 17
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B11000400000011}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+    TextWidgetClass "{6B11000400000013}" {
+     Name "PlayerText"
+     Slot OverlayWidgetSlot "{6B11000400000012}" {
+      HorizontalAlign 3
+      VerticalAlign 1
+      Padding 392 0 166 0
+     }
+     Clipping Ancestor
+     Color 0.3968 0.4564 0.6038 1
+     Text "(Empty)"
+     "Font Size" 16
+     "Min Font Size" 10
+     "Horizontal Alignment" Left
+     "Vertical Alignment" Center
+     FontProperties FontProperties "{6B11000400000014}" {
+      Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+     }
+    }
+    ButtonWidgetClass "{6B11000400000016}" : "{6B10A1C0D2E3F414}UI/layouts/WidgetLibrary/COA_IconButton.layout" {
+     Name "Dice"
+     Slot OverlayWidgetSlot "{6B10B00500000001}" {
+      HorizontalAlign 2
+      VerticalAlign 1
+      Padding 0 0 124 0
+     }
+     components {
+      COA_IconButtonComponent "{6B10B00500000002}" {
+       m_sTexture "{549C1EB0595A2F88}UI/Textures/Editor/ContentBrowser/ContentBrowser_Trait_Random.edds"
+       m_fIconSize 22
+       m_fWidth 34
+       m_fHeight 34
+       m_IdleIconColor 0.3968 0.4564 0.6038 1
+      }
+     }
+    }
+    ButtonWidgetClass "{6B11000400000018}" : "{6B10A1C0D2E3F414}UI/layouts/WidgetLibrary/COA_IconButton.layout" {
+     Name "Up"
+     Slot OverlayWidgetSlot "{6B10B00500000001}" {
+      HorizontalAlign 2
+      VerticalAlign 1
+      Padding 0 0 82 0
+     }
+     components {
+      COA_IconButtonComponent "{6B10B00500000002}" {
+       m_sTexture "{D17288006833490F}UI/Textures/Icons/icons_wrapperUI-32.imageset"
+       m_sImageName "up"
+       m_fIconSize 20
+       m_fWidth 34
+       m_fHeight 34
+      }
+     }
+    }
+    ButtonWidgetClass "{6B1100040000001A}" : "{6B10A1C0D2E3F414}UI/layouts/WidgetLibrary/COA_IconButton.layout" {
+     Name "Down"
+     Slot OverlayWidgetSlot "{6B10B00500000001}" {
+      HorizontalAlign 2
+      VerticalAlign 1
+      Padding 0 0 44 0
+     }
+     components {
+      COA_IconButtonComponent "{6B10B00500000002}" {
+       m_sTexture "{D17288006833490F}UI/Textures/Icons/icons_wrapperUI-32.imageset"
+       m_sImageName "down"
+       m_fIconSize 20
+       m_fWidth 34
+       m_fHeight 34
+      }
+     }
+    }
+    ButtonWidgetClass "{6B1100040000001C}" : "{6B10A1C0D2E3F413}UI/layouts/WidgetLibrary/COA_Button.layout" {
+     Name "Remove"
+     Slot OverlayWidgetSlot "{6B10B00400000001}" {
+      HorizontalAlign 2
+      VerticalAlign 1
+      Padding 0 0 6 0
+     }
+     components {
+      COA_ButtonComponent "{6B10B00400000002}" {
+       m_sText "×"
+       m_iFontSize 18
+       m_fWidth 34
+       m_fHeight 34
+      }
+     }
+    }
+   }
+  }
+ }
+}

@@ -49,3 +49,12 @@ class COA_RoleRespawnEntry
 	[Attribute("-1", desc: "-1 = unlimited")]
 	int m_iRespawns;
 }
+
+//------------------------------------------------------------------------------------------------
+//! Squad configs admins can add from the Slot options popup
+[BaseContainerProps(configRoot: true)]
+class COA_SquadTemplateList
+{
+	[Attribute(params: "conf class=COA_SlottingGroup")]
+	ref array<ResourceName> m_aTemplates;
+}

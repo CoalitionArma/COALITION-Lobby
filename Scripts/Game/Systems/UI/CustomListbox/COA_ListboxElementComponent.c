@@ -494,17 +494,102 @@ class COA_ListBoxElementComponent: SCR_ListBoxElementComponent
 		return SCR_ButtonTextComponent.Cast(buttonWidget.FindHandler(SCR_ButtonTextComponent));
 	}
 	
-	/**
-	 * Disables the kick button and hides its icon
-	 */
-	void DisableKickButton()
+	//------------------------------------------------------------------------------------------------
+	//! Admin look of a locked squad or slot: a dimmed closed lock
+	void ShowLockedIcon()
+	{
+		SetLockImage(LOCKED_TEXTURE, "lockimage");
+		ImageWidget lockImage = ImageWidget.Cast(m_wRoot.FindAnyWidget("LockImage"));
+		if (!lockImage)
+			return;
+
+		lockImage.SetColor(Color.White);
+		lockImage.SetOpacity(LOCKED_OPACITY);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin look of a locked slot: lock, "LOCKED" and role all dimmed
+	void ShowLocked()
+	{
+		ShowLockedIcon();
+
+		TextWidget playerText = GetPlayerText();
+		if (playerText)
+		{
+			playerText.SetText("LOCKED");
+			playerText.SetColor(Color.White);
+			playerText.SetOpacity(LOCKED_OPACITY);
+		}
+
+		foreach (string name : {"RoleName", "RoleImage", "RoleImageOutline"})
+		{
+			Widget widget = m_wRoot.FindAnyWidget(name);
+			if (widget)
+				widget.SetOpacity(LOCKED_OPACITY);
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Shows or hides the kick button and its icon
+	//! \param[in] shown
+	void SetKickShown(bool shown)
 	{
 		ButtonWidget button = ButtonWidget.Cast(m_wRoot.FindAnyWidget("KickButton"));
 		if (button)
-			button.SetEnabled(false);
-			
+			button.SetEnabled(shown);
+
 		ImageWidget image = ImageWidget.Cast(m_wRoot.FindAnyWidget("KickImage"));
-		if (image)
-			image.SetColor(Color.FromRGBA(0, 0, 0, 0));
+		if (!image)
+			return;
+
+		if (shown)
+			image.SetColor(new Color(1, 1, 1, 0.75));
+		else
+			image.SetColor(new Color(0, 0, 0, 0));
+	}
+
+	//------------------------------------------------------------------------------------------------
+	// Rolling
+	//------------------------------------------------------------------------------------------------
+
+	protected static const ResourceName LOCKED_TEXTURE = "{564794579B2DB679}UI/Textures/Editor/Attributes/Attribute_Locked.edds";
+	protected static const float LOCKED_OPACITY = 0.5;
+
+	//------------------------------------------------------------------------------------------------
+	//! \return the dice button: RollButton on slot rows, SquadRollButton on squad headers
+	COA_RollButtonComponent GetRollButton()
+	{
+		// Find by name first: the library lookup warns when the widget is missing
+		Widget button = m_wRoot.FindAnyWidget("RollButton");
+		if (!button)
+			button = m_wRoot.FindAnyWidget("SquadRollButton");
+
+		if (!button)
+			return null;
+
+		return COA_RollButtonComponent.Cast(button.FindHandler(COA_RollButtonComponent));
+	}
+
+	//------------------------------------------------------------------------------------------------
+	COA_IconButtonComponent GetSettingsButton()
+	{
+		return COA_IconButtonComponent.GetIconButton("SettingsButton", m_wRoot);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] shown
+	//! \param[in] enabled false greys it out
+	//! \param[in] joined the local player is signed up
+	//! \param[in] count sign-ups
+	//! \param[in] sideColor
+	void SetRollState(bool shown, bool enabled, bool joined, int count, Color sideColor)
+	{
+		COA_RollButtonComponent button = GetRollButton();
+		if (!button)
+			return;
+
+		button.SetShown(shown);
+		if (shown)
+			button.SetState(enabled, joined, count, sideColor);
 	}
 }
