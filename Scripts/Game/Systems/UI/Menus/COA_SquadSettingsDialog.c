@@ -32,6 +32,8 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 	protected int m_iFlag;
 	protected int m_iRespawnMode;
 	protected int m_iShared = 1;
+	protected int m_iSharedAtOpen = -1;		//!< Shared count when the popup opened, -1 = not shared then
+	protected bool m_bSharedEdited;			//!< The shared count was changed in the popup
 	protected int m_iPerSlotRespawns;
 	protected bool m_bHidden;
 	protected bool m_bSquadRolled;
@@ -250,6 +252,7 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 
 		m_iRespawnMode = RESPAWN_SHARED;
 		m_iShared = Math.Max(remaining, 0);
+		m_iSharedAtOpen = m_iShared;
 	}
 
 //====================================================================================================================
@@ -744,6 +747,7 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 	protected void OnSharedMinus()
 	{
 		m_iShared = Math.Max(m_iShared - 1, 0);
+		m_bSharedEdited = true;
 		Refresh();
 	}
 
@@ -751,6 +755,7 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 	protected void OnSharedPlus()
 	{
 		m_iShared++;
+		m_bSharedEdited = true;
 		Refresh();
 	}
 
@@ -846,6 +851,10 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 		{
 			poolType = COA_ERespawnPoolType.PER_GROUP;
 			respawns = m_iShared;
+
+			// An unedited count keeps respawns used since the popup opened
+			if (m_iSharedAtOpen >= 0 && !m_bSharedEdited)
+				respawns = COA_SlottingManager.SHARED_RESPAWNS_KEEP;
 		}
 		else if (m_iRespawnMode == RESPAWN_UNLIMITED)
 		{

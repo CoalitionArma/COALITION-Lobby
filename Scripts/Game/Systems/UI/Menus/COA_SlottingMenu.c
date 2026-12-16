@@ -237,7 +237,12 @@ class COA_SlottingMenu: ChimeraMenuBase
 		
 		// Register for slot updates
 		COA_SlottingManager.GetInstance().GetOnSlottingUpdate().Insert(QueueUpdateSlots);
-		
+
+		// Squad names, map symbols and hidden squads change on the group, not the slots
+		SCR_AIGroup.GetOnCustomNameChanged().Insert(QueueUpdateSlots);
+		SCR_AIGroup.GetOnFlagSelected().Insert(QueueUpdateSlots);
+		SCR_AIGroup.GetOnPrivateGroupChanged().Insert(QueueUpdateSlots);
+
 		// Register for surgical per-slot player-ID updates (no full rebuild needed)
 		COA_SlottingManager.GetInstance().GetOnSlotChanged().Insert(UpdateSlotInPlace);
 		
@@ -866,7 +871,10 @@ class COA_SlottingMenu: ChimeraMenuBase
 		// Unregister from slot updates to prevent memory leaks
 		COA_SlottingManager.GetInstance().GetOnSlottingUpdate().Remove(QueueUpdateSlots);
 		COA_SlottingManager.GetInstance().GetOnSlotChanged().Remove(UpdateSlotInPlace);
-		
+		SCR_AIGroup.GetOnCustomNameChanged().Remove(QueueUpdateSlots);
+		SCR_AIGroup.GetOnFlagSelected().Remove(QueueUpdateSlots);
+		SCR_AIGroup.GetOnPrivateGroupChanged().Remove(QueueUpdateSlots);
+
 		// Remove all input action listeners
 		if (!CVON_VONGameModeComponent.GetInstance())
 		{
@@ -3115,7 +3123,8 @@ class COA_SlottingMenu: ChimeraMenuBase
 				if (factionManager.GetFactionByKey(slotData.GetSlotFactionKey()) != m_fSelectedFaction)
 					continue;
 
-				if (!isAdmin && (!IsSlotTypeOpenInPhase(slotData.GetSlotType()) || slottingManager.IsSlotRollable(slotData)))
+				// Rolled slots go only by roll, for admins too
+				if ((!isAdmin && !IsSlotTypeOpenInPhase(slotData.GetSlotType())) || slottingManager.IsSlotRollable(slotData))
 					continue;
 
 				SCR_AIGroup group = COA_EntityHelper.GetGroupFromRplId(slotData.GetSlotCurrentGroup());

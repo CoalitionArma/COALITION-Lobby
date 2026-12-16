@@ -37,6 +37,8 @@ class COA_SlottingManager : ScriptComponent
 	protected ref array<int> m_aAddedCallsignIndexes = {};												//!< Squad array index of each added callsign
 	protected ref array<string> m_aAddedCallsigns = {};													//!< Each added callsign
 
+	static const int SHARED_RESPAWNS_KEEP = -2;	//!< Squad settings: keep the squad's current shared respawn count
+
 	[Attribute("{6B10A1C0D2E3F403}Configs/SlottingGroups/COA_SquadTemplates.conf", params: "conf class=COA_SquadTemplateList", desc: "Squad configs admins can add from the Slot options popup")]
 	protected ResourceName m_sSquadTemplateList;
 
@@ -95,6 +97,24 @@ class COA_SlottingManager : ScriptComponent
 			slotData.SetSlotRole(role);
 			m_RplBroadcastManager.UpdateSlotRoleDelta(slotId, role);
 			COA_TacticalCamera.RefreshAccess(slotData.GetSlotCurrentPlayerId());
+
+			// With auto-roll, a slot moved into an open phase is first come like the rest of it;
+			// a slot moved to a phase not open yet rolls when that phase opens
+			COA_Gamemode gamemode = COA_Gamemode.GetInstance();
+			if (gamemode)
+			{
+				int flags = slotData.GetRollFlags();
+				bool open = IsSlotTypeOpenInPhase(slotData.GetSlotType(), gamemode.m_SlottingState);
+				if (open && gamemode.m_bRollOnPhaseOpen && !(flags & COA_SlotData.ROLL_DONE))
+				{
+					UpdateSlotRollFlags(slotId, flags | COA_SlotData.ROLL_DONE);
+					ClearSignUpsFor(COA_ERollSignUpKind.SLOT, slotId);
+				}
+				else if (!open && (flags & COA_SlotData.ROLL_DONE))
+				{
+					UpdateSlotRollFlags(slotId, flags & ~COA_SlotData.ROLL_DONE);
+				}
+			}
 		};
 	}
 	
@@ -223,6 +243,26 @@ class COA_SlottingManager : ScriptComponent
 			slotData.SetKillerName(killerName);
 			m_RplBroadcastManager.UpdateSlotKillerNameDelta(slotId, killerName);
 		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: removes sign-ups for slots that can't be rolled and squads that aren't rolled
+	void ClearStaleSignUps()
+	{
+		if (!Replication.IsServer())
+			return;
+
+		array<ref COA_RollSignUp> cleared = {};
+		foreach (COA_RollSignUp signUp : m_aRollSignUps)
+		{
+			if (signUp.m_eKind == COA_ERollSignUpKind.SLOT && !IsSlotRollable(GetSlotData(signUp.m_iTarget)))
+				cleared.Insert(signUp);
+			else if (signUp.m_eKind == COA_ERollSignUpKind.SQUAD && !IsSquadRolled(signUp.m_iTarget))
+				cleared.Insert(signUp);
+		}
+
+		if (!cleared.IsEmpty())
+			RemoveRollSignUps(cleared);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -402,6 +442,9 @@ class COA_SlottingManager : ScriptComponent
 
 		SetSquadRolledLocal(groupId, rolled);
 		m_RplBroadcastManager.UpdateSquadRolled(groupId, rolled);
+
+		if (!rolled)
+			ClearSignUpsFor(COA_ERollSignUpKind.SQUAD, groupId);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -1464,6 +1507,7 @@ class COA_SlottingManager : ScriptComponent
 			RemoveRollSignUps(cleared);
 		}
 
+		ClearStaleSignUps();
 		return true;
 	}
 
@@ -1575,7 +1619,7 @@ class COA_SlottingManager : ScriptComponent
 	//! \param[in] callsign display name; empty or the mission callsign clears the custom name
 	//! \param[in] flagType COA_EFlagType, -1 keeps the flag
 	//! \param[in] respawnPoolType COA_ERespawnPoolType
-	//! \param[in] sharedRespawns the squad's shared respawns (PER_GROUP), -1 = unlimited
+	//! \param[in] sharedRespawns the squad's shared respawns (PER_GROUP), -1 = unlimited, SHARED_RESPAWNS_KEEP = unchanged
 	//! \param[in] locked every slot locked
 	//! \param[in] hidden squad hidden from players (private group)
 	//! \param[in] squadRolled the squad rolls as a whole
@@ -1646,6 +1690,42 @@ class COA_SlottingManager : ScriptComponent
 			}
 		}
 
+		// Shared respawns left unchanged keep the squad's current pool, which may have been used meanwhile
+		bool keepRespawns = respawnPoolType == COA_ERespawnPoolType.PER_GROUP && sharedRespawns == SHARED_RESPAWNS_KEEP;
+		if (keepRespawns)
+		{
+			sharedRespawns = 0;
+			if (!current.IsEmpty())
+			{
+				COA_SlotData firstSlot = GetSlotData(current[0]);
+				respawnPoolType = firstSlot.GetRespawnPoolType();
+				sharedRespawns = firstSlot.GetSlotRespawnsRemaining();
+			}
+		}
+
+		// Kept slots in a new order, removed or added slots and roles change the squad's slots
+		array<int> keptBefore = {};
+		foreach (int slotId : current)
+		{
+			if (listed.Contains(slotId))
+				keptBefore.Insert(slotId);
+		}
+
+		array<int> keptAfter = {};
+		foreach (int slotId : slotIds)
+		{
+			if (slotId != 0)
+				keptAfter.Insert(slotId);
+		}
+
+		bool slotsChanged = keptBefore.Count() != current.Count() || keptAfter.Count() != slotIds.Count();
+		array<int> colorsChanged = {};
+		foreach (int i, int slotId : keptBefore)
+		{
+			if (keptAfter[i] != slotId)
+				slotsChanged = true;
+		}
+
 		// Slots left out are removed, new ones added at the bottom
 		foreach (int slotId : current)
 		{
@@ -1666,7 +1746,10 @@ class COA_SlottingManager : ScriptComponent
 
 			COA_SlotData slotData = GetSlotData(slotId);
 			if (slotData.GetSlotRole() != roles[i])
+			{
 				UpdateSlotRole(slotId, roles[i]);
+				slotsChanged = true;
+			}
 
 			if (slotData.GetSlotOrder() != i + 1)
 				UpdateSlotOrder(slotId, i + 1);
@@ -1679,9 +1762,12 @@ class COA_SlottingManager : ScriptComponent
 				UpdateSlotRollFlags(slotId, flags);
 
 			if (slotData.GetColorOverride() != colors[i])
+			{
 				UpdateSlotColorOverride(slotId, colors[i]);
+				colorsChanged.Insert(slotId);
+			}
 
-			if (slotRespawns && (slotData.GetRespawnPoolType() != respawnPoolType || (respawnPoolType == COA_ERespawnPoolType.PER_GROUP && slotData.GetSlotRespawnsRemaining() != sharedRespawns)))
+			if (slotRespawns && !keepRespawns && (slotData.GetRespawnPoolType() != respawnPoolType || (respawnPoolType == COA_ERespawnPoolType.PER_GROUP && slotData.GetSlotRespawnsRemaining() != sharedRespawns)))
 			{
 				slotData.SetRespawnPoolType(respawnPoolType);
 				if (respawnPoolType == COA_ERespawnPoolType.PER_GROUP)
@@ -1711,7 +1797,14 @@ class COA_SlottingManager : ScriptComponent
 		if (IsSquadRolled(groupId) != squadRolled)
 			SetSquadRolled(groupId, squadRolled);
 
-		OnSquadSlotsChanged(groupId);
+		ClearStaleSignUps();
+
+		// Color picks alone reach only the players in those slots
+		if (slotsChanged)
+			OnSquadSlotsChanged(groupId);
+		else if (!colorsChanged.IsEmpty())
+			OnSlotColorsChanged(colorsChanged);
+
 		return true;
 	}
 
@@ -1840,15 +1933,19 @@ class COA_SlottingManager : ScriptComponent
 			}
 		}
 
-		if (slotIds.IsEmpty())
-			return;
-
 		array<ref COA_RollSignUp> signUps = {};
 		foreach (COA_RollSignUp signUp : m_aRollSignUps)
 		{
 			if (!IsPlayerInASlot(signUp.m_iPlayerId))
 				signUps.Insert(signUp);
 		}
+
+		// Side rolls end with the Everyone draw
+		if (phase >= COA_ESlottingState.EVERYONE)
+			ClearSignUpsFor(COA_ERollSignUpKind.SIDE, faction);
+
+		if (slotIds.IsEmpty())
+			return;
 
 		map<int, int> winners = new map<int, int>();
 		map<int, int> winKinds = new map<int, int>();
@@ -1928,11 +2025,15 @@ class COA_SlottingManager : ScriptComponent
 
 	//------------------------------------------------------------------------------------------------
 	//! \param[in] factionKey
-	//! \return true if the side rolls every slot and players can sign up for any of them, until the Everyone phase
+	//! \return true if the side rolls every slot and players can sign up for any of them, until the Everyone draw
 	bool IsSideRollOpen(FactionKey factionKey)
 	{
 		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
-		if (!gamemode || gamemode.GetRollMode(factionKey) != COA_ERollMode.EVERY_SLOT || gamemode.m_SlottingState >= COA_ESlottingState.EVERYONE)
+		if (!gamemode || gamemode.GetRollMode(factionKey) != COA_ERollMode.EVERY_SLOT)
+			return false;
+
+		// Without auto-roll the Everyone draw waits for an admin
+		if (gamemode.m_bRollOnPhaseOpen && gamemode.m_SlottingState >= COA_ESlottingState.EVERYONE)
 			return false;
 
 		foreach (int slotId, COA_SlotData slotData : m_mSlotsMap)
@@ -1945,12 +2046,18 @@ class COA_SlottingManager : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
-	//! Server: ends every side sign-up
-	void ClearSideSignUps()
+	//! Server: makes every slot open in a phase first come
+	//! \param[in] phase COA_ESlottingState
+	void MarkRollsDone(int phase)
 	{
-		for (int faction = COA_EFactions.BLUFOR; faction <= COA_EFactions.CIV; faction++)
+		if (!Replication.IsServer())
+			return;
+
+		foreach (int slotId, COA_SlotData slotData : m_mSlotsMap)
 		{
-			ClearSignUpsFor(COA_ERollSignUpKind.SIDE, faction);
+			int flags = slotData.GetRollFlags();
+			if (!(flags & COA_SlotData.ROLL_DONE) && IsSlotTypeOpenInPhase(slotData.GetSlotType(), phase))
+				UpdateSlotRollFlags(slotId, flags | COA_SlotData.ROLL_DONE);
 		}
 	}
 

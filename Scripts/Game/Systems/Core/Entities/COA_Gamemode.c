@@ -433,15 +433,14 @@ class COA_Gamemode : SCR_BaseGameMode
 			{
 				m_SlottingManager.RunRoll(typename.EnumToString(COA_EFactions, faction), newPhase);
 			}
+
+			// Every slot the phase opens is first come from now on, drawn or not
+			m_SlottingManager.MarkRollsDone(newPhase);
 		}
 
 		m_SlottingState = newPhase;
 		Replication.BumpMe();  // m_SlottingState is [RplProp()] - auto-synced to clients
 
-		// Side rolls end when everyone can slot
-		if (newPhase == COA_ESlottingState.EVERYONE && m_SlottingManager)
-			m_SlottingManager.ClearSideSignUps();
-		
 		// Notify all clients to refresh their slotting UI
 		COA_RplBroadcastManager broadcastManager = COA_RplBroadcastManager.GetInstance();
 		if (broadcastManager)
