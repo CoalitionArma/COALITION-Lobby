@@ -56,6 +56,7 @@ class COA_AdminMenu : ChimeraMenuBase
 	protected SCR_ButtonTextComponent m_GamemodeMenuButton;
 	protected SCR_ButtonTextComponent m_EnvironmentMenuButton;
 	protected SCR_ButtonTextComponent m_GearFixMenuButton;
+	protected SCR_ButtonTextComponent m_VehicleMenuButton;
 	
 	// Action buttons
 	protected SCR_ButtonTextComponent m_actionButton;
@@ -85,6 +86,19 @@ class COA_AdminMenu : ChimeraMenuBase
 	protected bool m_bEnvironmentMenuOpen = false;
 	protected ref COA_GearFixPanel m_GearFixPanel;
 	protected ref array<int> m_CachedTickets = {};
+
+	// Vehicles tab
+	protected static const ResourceName VEHICLE_MENU_LAYOUT = "{C0A11F0271F2B001}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/COA_VehicleMenu.layout";
+	protected static const ResourceName VEHICLE_PREVIEW_MANAGER = "{9F18C476AB860F3B}Prefabs/World/Game/ItemPreviewManager.et";
+	protected static const int VEHICLES_PER_PAGE = 60;
+	protected static const float VEHICLE_DEFAULT_RADIUS = 6;
+
+	protected bool m_bVehicleMenuOpen;
+	protected int m_iVehiclePage;
+	protected ref array<COA_VehicleCatalogEntry> m_aFoundVehicles = {};
+	protected COA_VehicleCatalogEntry m_SelectedVehicle;
+	protected float m_fSelectedVehicleRadius;
+	protected ref COA_VehicleSearchHandler m_VehicleSearchHandler;
 	
 	//-----------------------------------------------------------------------------
 	// General UI Methods
@@ -280,9 +294,14 @@ class COA_AdminMenu : ChimeraMenuBase
 		if (m_GearFixMenuButton)
 			m_GearFixMenuButton.m_OnClicked.Insert(GearFixButton);
 
+		// Vehicles menu button
+		m_VehicleMenuButton = SCR_ButtonTextComponent.GetButtonText("VehicleButton", m_wRoot);
+		if (m_VehicleMenuButton)
+			m_VehicleMenuButton.m_OnClicked.Insert(VehicleButton);
+
 		// Nav rail hover: the item's own rounded fill fades in (it's transparent until selected), rather than
 		// the generic square overlay COA_MenuPolish would give the transparent button
-		array<SCR_ButtonTextComponent> navButtons = {m_ticketMenuButton, m_respawnMenuButton, m_teleportMenuButton, m_healMenuButton, m_resetGearMenuButton, m_hintMenuButton, m_GamemodeMenuButton, m_EnvironmentMenuButton, m_GearFixMenuButton};
+		array<SCR_ButtonTextComponent> navButtons = {m_ticketMenuButton, m_respawnMenuButton, m_teleportMenuButton, m_healMenuButton, m_resetGearMenuButton, m_hintMenuButton, m_GamemodeMenuButton, m_EnvironmentMenuButton, m_GearFixMenuButton, m_VehicleMenuButton};
 		foreach (SCR_ButtonTextComponent navButton : navButtons)
 		{
 			if (!navButton)
@@ -324,6 +343,7 @@ class COA_AdminMenu : ChimeraMenuBase
 		GetGame().GetInputManager().RemoveActionListener("ChatToggle", EActionTrigger.DOWN, Action_OnCOA_ChatToggleAction);
 		
 		CleanupGearFixPanel();
+		CleanupVehicleMenu();
 
 		if (m_wMenuContent)
 			delete m_wMenuContent;
@@ -422,7 +442,7 @@ class COA_AdminMenu : ChimeraMenuBase
 	//! \param[in]  activeButton The button widget of the active menu button
 	protected void UpdateMenuButtonColors(SCR_ButtonTextComponent activeButton)
 	{
-		array<SCR_ButtonTextComponent> navButtons = {m_ticketMenuButton, m_respawnMenuButton, m_teleportMenuButton, m_healMenuButton, m_resetGearMenuButton, m_hintMenuButton, m_GamemodeMenuButton, m_EnvironmentMenuButton, m_GearFixMenuButton};
+		array<SCR_ButtonTextComponent> navButtons = {m_ticketMenuButton, m_respawnMenuButton, m_teleportMenuButton, m_healMenuButton, m_resetGearMenuButton, m_hintMenuButton, m_GamemodeMenuButton, m_EnvironmentMenuButton, m_GearFixMenuButton, m_VehicleMenuButton};
 		foreach (SCR_ButtonTextComponent navButton : navButtons)
 		{
 			if (navButton)
@@ -482,6 +502,7 @@ class COA_AdminMenu : ChimeraMenuBase
 	{
 		CloseContextMenu();
 		CleanupGearFixPanel();
+		CleanupVehicleMenu();
 
 		// Remove menu widget
 		if (m_wMenuContent)
@@ -3618,6 +3639,349 @@ class COA_AdminMenu : ChimeraMenuBase
 	}
 
 	//------------------------------------------------------------------------------------------------
+	protected void CleanupVehicleMenu()
+	{
+		m_bVehicleMenuOpen = false;
+		m_SelectedVehicle = null;
+		m_aFoundVehicles.Clear();
+
+		GetGame().GetCallqueue().Remove(UpdateVehicleLoading);
+		GetGame().GetCallqueue().Remove(SearchVehicles);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void VehicleButton()
+	{
+		UpdateMenuButtonColors(m_VehicleMenuButton);
+		ClearMenu();
+		InitializeVehicleMenu();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void InitializeVehicleMenu()
+	{
+		m_wMenuContent = GetGame().GetWorkspace().CreateWidgets(VEHICLE_MENU_LAYOUT);
+		if (!m_wMenuContent)
+			return;
+
+		COA_UIPolish.AttachHoverEffects(m_wMenuContent); // hover feedback - sub-menus are separate workspace roots
+
+		SCR_ListBoxComponent playerList = FindListBox("PlayerListBox0");
+		SCR_ListBoxComponent vehicleList = FindListBox("VehicleListBox");
+		EditBoxWidget searchBox = GetEditBox("VehicleSearchBox");
+		SCR_ButtonTextComponent playerSearchButton = GetMenuButton("SearchButton0");
+		SCR_ButtonTextComponent clearPlayerButton = GetMenuButton("ClearPlayerButton");
+		SCR_ButtonTextComponent vehicleSearchButton = GetMenuButton("VehicleSearchButton");
+		SCR_ButtonTextComponent prevPageButton = GetMenuButton("PrevPageButton");
+		SCR_ButtonTextComponent nextPageButton = GetMenuButton("NextPageButton");
+		SCR_ButtonTextComponent spawnButton = GetMenuButton("SpawnVehicleButton");
+		if (!playerList || !vehicleList || !searchBox || !playerSearchButton || !clearPlayerButton || !vehicleSearchButton || !prevPageButton || !nextPageButton || !spawnButton)
+			return;
+
+		m_bVehicleMenuOpen = true;
+		UpdateMenuTitle("Vehicles");
+
+		playerSearchButton.m_OnClicked.Insert(SearchVehiclePlayers);
+		clearPlayerButton.m_OnClicked.Insert(ClearVehiclePlayer);
+		vehicleSearchButton.m_OnClicked.Insert(SearchVehicles);
+		prevPageButton.m_OnClicked.Insert(PreviousVehiclePage);
+		nextPageButton.m_OnClicked.Insert(NextVehiclePage);
+		spawnButton.m_OnClicked.Insert(SpawnSelectedVehicle);
+		playerList.m_OnChanged.Insert(UpdateVehicleTarget);
+		vehicleList.m_OnChanged.Insert(OnVehicleSelected);
+
+		m_VehicleSearchHandler = new COA_VehicleSearchHandler();
+		m_VehicleSearchHandler.m_Menu = this;
+		searchBox.AddHandler(m_VehicleSearchHandler);
+
+		// Nobody preselected, not even the open ticket's player: no selection means the admin's own position
+		PopulatePlayerList(playerList, false);
+		UpdateVehicleTarget();
+
+		COA_VehicleCatalog.GetInstance().Build();
+		if (COA_VehicleCatalog.GetInstance().IsReady())
+		{
+			SearchVehicles();
+			return;
+		}
+
+		UpdateVehicleLoading();
+		GetGame().GetCallqueue().CallLater(UpdateVehicleLoading, 250, true);
+	}
+
+	//-----------------------------------------------------------------------------
+	// Vehicle list
+	//-----------------------------------------------------------------------------
+
+	//------------------------------------------------------------------------------------------------
+	protected void UpdateVehicleLoading()
+	{
+		if (!COA_VehicleCatalog.GetInstance().IsReady())
+		{
+			SetVehicleText("VehicleStatus", string.Format("Finding vehicles in loaded mods... %1%%", COA_VehicleCatalog.GetInstance().GetProgress()));
+			return;
+		}
+
+		GetGame().GetCallqueue().Remove(UpdateVehicleLoading);
+		SearchVehicles();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void QueueVehicleSearch()
+	{
+		GetGame().GetCallqueue().Remove(SearchVehicles);
+		GetGame().GetCallqueue().CallLater(SearchVehicles, 300);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void SearchVehicles()
+	{
+		if (!m_bVehicleMenuOpen || !COA_VehicleCatalog.GetInstance().IsReady())
+			return;
+
+		COA_VehicleCatalog.GetInstance().Find(GetEditBox("VehicleSearchBox").GetText(), m_aFoundVehicles);
+		m_iVehiclePage = 0;
+		ShowVehiclePage();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void PreviousVehiclePage()
+	{
+		if (m_iVehiclePage <= 0)
+			return;
+
+		m_iVehiclePage--;
+		ShowVehiclePage();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void NextVehiclePage()
+	{
+		if ((m_iVehiclePage + 1) * VEHICLES_PER_PAGE >= m_aFoundVehicles.Count())
+			return;
+
+		m_iVehiclePage++;
+		ShowVehiclePage();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! In pages, as a full mod list holds far more vehicles than is sensible to create rows for.
+	//! The previewed vehicle stays selected when the page no longer shows it.
+	protected void ShowVehiclePage()
+	{
+		SCR_ListBoxComponent vehicleList = FindListBox("VehicleListBox");
+		if (!vehicleList)
+			return;
+
+		vehicleList.Clear();
+
+		int count = m_aFoundVehicles.Count();
+		int first = m_iVehiclePage * VEHICLES_PER_PAGE;
+		int last = Math.Min(first + VEHICLES_PER_PAGE, count);
+		for (int i = first; i < last; i++)
+		{
+			int row = vehicleList.AddItem(m_aFoundVehicles[i].m_sRowText, m_aFoundVehicles[i]);
+			if (m_aFoundVehicles[i] == m_SelectedVehicle)
+				vehicleList.SetItemSelected(row, true, false);
+		}
+
+		Widget rows = m_wMenuContent.FindAnyWidget("VehicleListBox").FindAnyWidget("List");
+		ScrollLayoutWidget scroll;
+		if (rows)
+			scroll = ScrollLayoutWidget.Cast(rows.GetParent());
+
+		if (scroll)
+			scroll.SetSliderPos(0, 0);
+
+		if (count == 0)
+		{
+			SetVehicleText("VehicleStatus", "No vehicles found");
+			SetVehicleText("PageText", "");
+			return;
+		}
+
+		SetVehicleText("VehicleStatus", "");
+		SetVehicleText("PageText", string.Format("%1 - %2 of %3", first + 1, last, count));
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void OnVehicleSelected(SCR_ListBoxComponent list, int item, bool selected)
+	{
+		if (!selected)
+			return;
+
+		COA_VehicleCatalogEntry entry = COA_VehicleCatalogEntry.Cast(list.GetItemData(item));
+		if (!entry)
+			return;
+
+		m_SelectedVehicle = entry;
+		SetVehicleText("PreviewName", entry.m_sName);
+		SetVehicleText("PreviewMod", entry.m_sModTitle);
+		SetVehicleText("PreviewPrefab", entry.m_sPrefab.GetPath());
+		ShowVehiclePreview(entry.m_sPrefab);
+		UpdateVehicleTarget();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void SetVehicleText(string widgetName, string text)
+	{
+		TextWidget widget = FindText(widgetName);
+		if (widget)
+			widget.SetText(text);
+	}
+
+	//-----------------------------------------------------------------------------
+	// Preview
+	//-----------------------------------------------------------------------------
+
+	//------------------------------------------------------------------------------------------------
+	protected void ShowVehiclePreview(ResourceName prefab)
+	{
+		m_fSelectedVehicleRadius = VEHICLE_DEFAULT_RADIUS;
+
+		ItemPreviewWidget preview = ItemPreviewWidget.Cast(m_wMenuContent.FindAnyWidget("VehiclePreview"));
+		ItemPreviewManagerEntity previewManager = GetVehiclePreviewManager();
+		if (!preview || !previewManager)
+		{
+			SetVehicleText("PreviewEmpty", "No preview available");
+			return;
+		}
+
+		SetVehicleText("PreviewEmpty", "");
+		preview.SetVisible(true);
+		previewManager.SetPreviewItemFromPrefab(preview, prefab);
+
+		IEntity vehicle = previewManager.ResolvePreviewEntityForPrefab(prefab);
+		if (vehicle)
+			m_fSelectedVehicleRadius = MeasureVehicleRadius(vehicle);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected ItemPreviewManagerEntity GetVehiclePreviewManager()
+	{
+		ChimeraWorld world = ChimeraWorld.CastFrom(GetGame().GetWorld());
+		if (!world)
+			return null;
+
+		ItemPreviewManagerEntity previewManager = world.GetItemPreviewManager();
+		if (previewManager)
+			return previewManager;
+
+		// The world may not have spawned one yet
+		Resource resource = Resource.Load(VEHICLE_PREVIEW_MANAGER);
+		if (resource && resource.IsValid())
+			GetGame().SpawnEntityPrefabLocal(resource, world);
+
+		return world.GetItemPreviewManager();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Horizontal reach of the vehicle and its parts (rotors, guns) from its origin. The server uses
+	//! it to find a spot with enough room.
+	protected float MeasureVehicleRadius(notnull IEntity vehicle)
+	{
+		vector origin = vehicle.GetOrigin();
+		vector mins, maxs;
+		vehicle.GetWorldBounds(mins, maxs);
+
+		IEntity part = vehicle.GetChildren();
+		while (part)
+		{
+			vector partMins, partMaxs;
+			part.GetWorldBounds(partMins, partMaxs);
+			for (int axis = 0; axis < 3; axis += 2)
+			{
+				mins[axis] = Math.Min(mins[axis], partMins[axis]);
+				maxs[axis] = Math.Max(maxs[axis], partMaxs[axis]);
+			}
+
+			part = part.GetSibling();
+		}
+
+		float reachX = Math.Max(Math.AbsFloat(mins[0] - origin[0]), Math.AbsFloat(maxs[0] - origin[0]));
+		float reachZ = Math.Max(Math.AbsFloat(mins[2] - origin[2]), Math.AbsFloat(maxs[2] - origin[2]));
+		float radius = Math.Sqrt(reachX * reachX + reachZ * reachZ);
+		return Math.Clamp(radius, COA_AdminVehicleSpawner.MIN_RADIUS, COA_AdminVehicleSpawner.MAX_RADIUS);
+	}
+
+	//-----------------------------------------------------------------------------
+	// Target and spawning
+	//-----------------------------------------------------------------------------
+
+	//------------------------------------------------------------------------------------------------
+	//! Searching rebuilds the list, which drops the selection
+	protected void SearchVehiclePlayers()
+	{
+		SearchList0();
+		UpdateVehicleTarget();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void ClearVehiclePlayer()
+	{
+		SCR_ListBoxComponent playerList = FindListBox("PlayerListBox0");
+		if (playerList && playerList.GetSelectedItem() >= 0)
+			playerList.SetItemSelected(playerList.GetSelectedItem(), false);
+
+		UpdateVehicleTarget();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \return name of the player selected in the list, empty when there is none
+	protected string GetVehicleTargetName()
+	{
+		SCR_ListBoxComponent playerList = FindListBox("PlayerListBox0");
+		if (!playerList || playerList.GetSelectedItem() < 0)
+			return "";
+
+		TextWidget text = TextWidget.Cast(playerList.GetElementComponent(playerList.GetSelectedItem()).GetRootWidget().FindAnyWidget("Text"));
+		if (!text)
+			return "";
+
+		return text.GetText();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void UpdateVehicleTarget()
+	{
+		string vehicleName = "Select a vehicle";
+		if (m_SelectedVehicle)
+			vehicleName = m_SelectedVehicle.m_sName;
+
+		string targetName = GetVehicleTargetName();
+		if (targetName.IsEmpty())
+			targetName = "my position";
+
+		SetVehicleText("SpawnTargetText", string.Format("%1  →  %2", vehicleName, targetName));
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void SpawnSelectedVehicle()
+	{
+		if (!m_SelectedVehicle)
+			return;
+
+		int targetPlayerId;
+		string targetName = GetVehicleTargetName();
+		if (!targetName.IsEmpty())
+		{
+			// Someone was picked but has left: don't fall back to the admin's own position
+			targetPlayerId = GetplayerIdFromName(targetName);
+			if (targetPlayerId == 0)
+			{
+				SetVehicleText("SpawnTargetText", string.Format("%1 has left the server", targetName));
+				return;
+			}
+		}
+
+		// Only used while spectating, when the server has no body to go by
+		vector camera[4];
+		GetGame().GetWorld().GetCurrentCamera(camera);
+
+		COA_PlayerRplToAuthorityManager.GetInstance().RequestAdminSpawnVehicle(m_SelectedVehicle.m_sPrefab, targetPlayerId, camera[3], m_fSelectedVehicleRadius);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	// GETTERS
 	//------------------------------------------------------------------------------------------------
 	
@@ -3636,4 +4000,19 @@ class COA_AdminMenu : ChimeraMenuBase
 class COA_GearScriptConfigStruct
 {
 	ref map<string, string> gearset;
+}
+
+//------------------------------------------------------------------------------------------------
+class COA_VehicleSearchHandler : ScriptedWidgetEventHandler
+{
+	COA_AdminMenu m_Menu;
+
+	//------------------------------------------------------------------------------------------------
+	override bool OnChange(Widget w, bool finished)
+	{
+		if (m_Menu)
+			m_Menu.QueueVehicleSearch();
+
+		return false;
+	}
 }

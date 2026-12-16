@@ -2444,6 +2444,71 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 			controller.COA_RestartBodyRagdoll(); // dead-only and rate limited per body
 	}
 
+	//------------------------------------------------------------------------------------------------
+	//! Admin menu, Vehicles tab: spawn a vehicle next to a player
+	//! \param[in] targetPlayerId player to spawn it at, 0 for the caller's own position
+	//! \param[in] ownPosition where the caller is looking from, used when they have no body in the world
+	//! \param[in] radius horizontal size of the vehicle, measured on its preview
+	void RequestAdminSpawnVehicle(ResourceName prefab, int targetPlayerId, vector ownPosition, float radius)
+	{
+		Rpc(RpcAsk_AdminSpawnVehicle, prefab, targetPlayerId, ownPosition, radius);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_AdminSpawnVehicle(ResourceName prefab, int targetPlayerId, vector ownPosition, float radius)
+	{
+		if (!IsCallerStaff())
+			return;
+
+		int bytes = COA_BandwidthTelemetryManager.EstimateSize_ResourceName(prefab);
+		bytes += COA_BandwidthTelemetryManager.EstimateSize_Int();
+		bytes += COA_BandwidthTelemetryManager.EstimateSize_Float();
+		bytes += COA_BandwidthTelemetryManager.EstimateSize_Vector();
+		LogTelemetry("RpcAsk_AdminSpawnVehicle", bytes);
+
+		int callerId = GetCallerPlayerId();
+		bool atCaller = targetPlayerId <= 0 || targetPlayerId == callerId;
+		if (atCaller)
+			targetPlayerId = callerId;
+
+		vector position;
+		float yaw;
+
+		IEntity target = GetGame().GetPlayerManager().GetPlayerControlledEntity(targetPlayerId);
+		if (target && !COA_EntityHelper.IsSpectator(target))
+		{
+			position = target.GetOrigin();
+			yaw = target.GetYawPitchRoll()[0];
+		}
+		else if (atCaller)
+		{
+			position = ownPosition;
+			position[1] = GetGame().GetWorld().GetSurfaceY(position[0], position[2]) + 0.5;
+		}
+		else
+		{
+			m_RplBroadcastManager.SendHint("That player isn't in the world right now. No vehicle was spawned.", callerId);
+			return;
+		}
+
+		string error;
+		if (!COA_AdminVehicleSpawner.Spawn(prefab, position, yaw, radius, error))
+		{
+			m_RplBroadcastManager.SendHint(error, callerId);
+			return;
+		}
+
+		string vehicleName = FilePath.StripExtension(FilePath.StripPath(prefab.GetPath()));
+		PlayerManager playerManager = GetGame().GetPlayerManager();
+		string place = "their own position";
+		if (!atCaller)
+			place = playerManager.GetPlayerName(targetPlayerId);
+
+		m_RplBroadcastManager.LogAdminAction(string.Format("%1 spawned %2 at %3", playerManager.GetPlayerName(callerId), vehicleName, place), targetPlayerId, false, COA_EAdminLogLevel.Medium);
+		m_RplBroadcastManager.SendHint(string.Format("Spawned %1.", vehicleName), callerId);
+	}
+
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 STATIC ACCESSORS
 //=============================================================================================================================================================================================================================================================================================================================================================

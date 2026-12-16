@@ -1,0 +1,888 @@
+FrameWidgetClass {
+ Name "rootFrame"
+ {
+  TextWidgetClass "{C0A11F0271F21003}" {
+   Name "PageHint"
+   Slot FrameWidgetSlot "{C0A11F0271F21001}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -744
+    OffsetLeft -744
+    PositionY -434
+    OffsetTop -434
+    SizeX 1097
+    OffsetRight -353
+    SizeY 20
+    OffsetBottom 414
+   }
+   Color 0.3968 0.4564 0.6038 1
+   Text "Pick a vehicle to preview it, then spawn it at a player. With no player selected it spawns at your own position."
+   "Font Size" 14
+   "Min Font Size" 10
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{C0A11F0271F21002}" {
+    Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+   }
+  }
+  SmartPanelWidgetClass "{C0A11F0271F21005}" {
+   Name "PlayerCard"
+   Slot FrameWidgetSlot "{C0A11F0271F21004}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -744
+    OffsetLeft -744
+    PositionY -400
+    OffsetTop -400
+    SizeX 300
+    OffsetRight 444
+    SizeY 780
+    OffsetBottom -380
+   }
+   Color 0.0075 0.0086 0.0123 1
+   style rounded_6px
+  }
+  ImageWidgetClass "{C0A11F0271F21007}" {
+   Name "PlayerCardPill"
+   Slot FrameWidgetSlot "{C0A11F0271F21006}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -744
+    OffsetLeft -744
+    PositionY -385
+    OffsetTop -385
+    SizeX 3
+    OffsetRight 741
+    SizeY 14
+    OffsetBottom 371
+   }
+   Color 0.5841 0.0369 0.0369 1
+  }
+  TextWidgetClass "{C0A11F0271F2100A}" {
+   Name "PlayerCardTitle"
+   Slot FrameWidgetSlot "{C0A11F0271F21008}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -728
+    OffsetLeft -728
+    PositionY -388
+    OffsetTop -388
+    SizeX 268
+    OffsetRight 460
+    SizeY 20
+    OffsetBottom 368
+   }
+   Color 0.3968 0.4564 0.6038 1
+   Text "SPAWN AT PLAYER"
+   "Font Size" 13
+   "Min Font Size" 10
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{C0A11F0271F21009}" {
+    Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+   }
+  }
+  SmartPanelWidgetClass "{C0A11F0271F2100C}" {
+   Name "SearchBox0BG"
+   Slot FrameWidgetSlot "{C0A11F0271F2100B}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -728
+    OffsetLeft -728
+    PositionY -356
+    OffsetTop -356
+    SizeX 268
+    OffsetRight 460
+    SizeY 40
+    OffsetBottom 316
+   }
+   Color 0.011 0.0137 0.0212 1
+   style rounded_4px
+  }
+  EditBoxWidgetClass "{C0A11F0271F2100F}" {
+   Name "SearchBox0"
+   Slot FrameWidgetSlot "{C0A11F0271F2100D}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -716
+    OffsetLeft -716
+    PositionY -356
+    OffsetTop -356
+    SizeX 212
+    OffsetRight 504
+    SizeY 40
+    OffsetBottom 316
+   }
+   "Font Size" 17
+   "Use placeholder text" 1
+   "Placeholder text" "Search players..."
+   Color 0.8632 0.8879 0.9301 1
+   FontProperties FontProperties "{C0A11F0271F2100E}" {
+    Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+   }
+  }
+  ButtonWidgetClass "{C0A11F0271F21014}" {
+   Name "SearchButton0"
+   Slot FrameWidgetSlot "{C0A11F0271F21013}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -504
+    OffsetLeft -504
+    PositionY -354
+    OffsetTop -354
+    SizeX 40
+    OffsetRight 464
+    SizeY 36
+    OffsetBottom 318
+   }
+   Color 1 1 1 0
+   "Z Order" 2
+   components {
+    SCR_ButtonTextComponent "{C0A11F0271F21010}" {
+     m_bCanBeToggled 1
+     m_sTextWidgetName ""
+    }
+   }
+   {
+    ImageWidgetClass "{C0A11F0271F21012}" {
+     Name "ActionButtonText"
+     Slot ButtonWidgetSlot "{C0A11F0271F21011}" {
+     }
+     Texture "{A2738F1A7C0902C1}UI/Textures/Workshop/SearchIcon.edds"
+     Size 18 18
+     Color 0.3968 0.4564 0.6038 1
+    }
+   }
+  }
+  SmartPanelWidgetClass "{C0A11F0271F21016}" {
+   Name "PlayerListBox0BG"
+   Slot FrameWidgetSlot "{C0A11F0271F21015}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -728
+    OffsetLeft -728
+    PositionY -304
+    OffsetTop -304
+    SizeX 268
+    OffsetRight 460
+    SizeY 616
+    OffsetBottom -312
+   }
+   Color 0.0033 0.0037 0.0052 1
+   style rounded_6px
+  }
+  OverlayWidgetClass "{C0A11F0271F21018}" : "{94CAAE4A601195D3}UI/layouts/ListBox/ListBox.layout" {
+   Name "PlayerListBox0"
+   Slot FrameWidgetSlot "{C0A11F0271F21017}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -724
+    OffsetLeft -724
+    PositionY -300
+    OffsetTop -300
+    SizeX 260
+    OffsetRight 464
+    SizeY 608
+    OffsetBottom -308
+   }
+   components {
+    SCR_ListBoxComponent "{566C9415BAA54E1B}" {
+     m_sElementLayout "{6A6A0D0000000001}UI/Listbox/COA_AdminListRow.layout"
+    }
+   }
+   {
+    ScrollLayoutWidgetClass "{56691148E692435A}" {
+     Prefab "{56691148E692435A}"
+     {
+      VerticalLayoutWidgetClass "{56691148E013D981}" {
+       Prefab "{56691148E013D981}"
+      }
+     }
+    }
+    ImageWidgetClass "{5DB6D18100D38307}" {
+     Prefab "{5DB6D18100D38307}"
+     "Is Visible" 0
+    }
+   }
+  }
+  SmartPanelWidgetClass "{C0A11F0271F2101E}" {
+   Name "ClearPlayerButtonBG"
+   Slot FrameWidgetSlot "{C0A11F0271F2101D}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -728
+    OffsetLeft -728
+    PositionY 324
+    OffsetTop 324
+    SizeX 268
+    OffsetRight 460
+    SizeY 40
+    OffsetBottom -364
+   }
+   "Z Order" 1
+   Color 0.011 0.0137 0.0212 1
+   style rounded_4px
+  }
+  ButtonWidgetClass "{C0A11F0271F21020}" {
+   Name "ClearPlayerButton"
+   Slot FrameWidgetSlot "{C0A11F0271F2101F}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -728
+    OffsetLeft -728
+    PositionY 324
+    OffsetTop 324
+    SizeX 268
+    OffsetRight 460
+    SizeY 40
+    OffsetBottom -364
+   }
+   Color 1 1 1 0
+   "Z Order" 2
+   components {
+    SCR_ButtonTextComponent "{C0A11F0271F21019}" {
+     m_bCanBeToggled 1
+     m_sTextWidgetName ""
+    }
+   }
+   {
+    TextWidgetClass "{C0A11F0271F2101C}" {
+     Name "ActionButtonText"
+     Slot ButtonWidgetSlot "{C0A11F0271F2101A}" {
+     }
+     Text "Use my position"
+     "Font Size" 15
+     "Min Font Size" 11
+     Color 0.8632 0.8879 0.9301 1
+     FontProperties FontProperties "{C0A11F0271F2101B}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+   }
+  }
+  SmartPanelWidgetClass "{C0A11F0271F21022}" {
+   Name "VehicleCard"
+   Slot FrameWidgetSlot "{C0A11F0271F21021}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -428
+    OffsetLeft -428
+    PositionY -400
+    OffsetTop -400
+    SizeX 420
+    OffsetRight 8
+    SizeY 780
+    OffsetBottom -380
+   }
+   Color 0.0075 0.0086 0.0123 1
+   style rounded_6px
+  }
+  ImageWidgetClass "{C0A11F0271F21024}" {
+   Name "VehicleCardPill"
+   Slot FrameWidgetSlot "{C0A11F0271F21023}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -428
+    OffsetLeft -428
+    PositionY -385
+    OffsetTop -385
+    SizeX 3
+    OffsetRight 425
+    SizeY 14
+    OffsetBottom 371
+   }
+   Color 0.5841 0.0369 0.0369 1
+  }
+  TextWidgetClass "{C0A11F0271F21027}" {
+   Name "VehicleCardTitle"
+   Slot FrameWidgetSlot "{C0A11F0271F21025}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -412
+    OffsetLeft -412
+    PositionY -388
+    OffsetTop -388
+    SizeX 388
+    OffsetRight 24
+    SizeY 20
+    OffsetBottom 368
+   }
+   Color 0.3968 0.4564 0.6038 1
+   Text "VEHICLE"
+   "Font Size" 13
+   "Min Font Size" 10
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{C0A11F0271F21026}" {
+    Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+   }
+  }
+  SmartPanelWidgetClass "{C0A11F0271F21029}" {
+   Name "VehicleSearchBoxBG"
+   Slot FrameWidgetSlot "{C0A11F0271F21028}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -412
+    OffsetLeft -412
+    PositionY -356
+    OffsetTop -356
+    SizeX 388
+    OffsetRight 24
+    SizeY 40
+    OffsetBottom 316
+   }
+   Color 0.011 0.0137 0.0212 1
+   style rounded_4px
+  }
+  EditBoxWidgetClass "{C0A11F0271F2102C}" {
+   Name "VehicleSearchBox"
+   Slot FrameWidgetSlot "{C0A11F0271F2102A}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -400
+    OffsetLeft -400
+    PositionY -356
+    OffsetTop -356
+    SizeX 332
+    OffsetRight 68
+    SizeY 40
+    OffsetBottom 316
+   }
+   "Font Size" 17
+   "Use placeholder text" 1
+   "Placeholder text" "Search by vehicle or mod..."
+   Color 0.8632 0.8879 0.9301 1
+   FontProperties FontProperties "{C0A11F0271F2102B}" {
+    Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+   }
+  }
+  ButtonWidgetClass "{C0A11F0271F21031}" {
+   Name "VehicleSearchButton"
+   Slot FrameWidgetSlot "{C0A11F0271F21030}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -68
+    OffsetLeft -68
+    PositionY -354
+    OffsetTop -354
+    SizeX 40
+    OffsetRight 28
+    SizeY 36
+    OffsetBottom 318
+   }
+   Color 1 1 1 0
+   "Z Order" 2
+   components {
+    SCR_ButtonTextComponent "{C0A11F0271F2102D}" {
+     m_bCanBeToggled 1
+     m_sTextWidgetName ""
+    }
+   }
+   {
+    ImageWidgetClass "{C0A11F0271F2102F}" {
+     Name "ActionButtonText"
+     Slot ButtonWidgetSlot "{C0A11F0271F2102E}" {
+     }
+     Texture "{A2738F1A7C0902C1}UI/Textures/Workshop/SearchIcon.edds"
+     Size 18 18
+     Color 0.3968 0.4564 0.6038 1
+    }
+   }
+  }
+  SmartPanelWidgetClass "{C0A11F0271F21033}" {
+   Name "VehicleListBoxBG"
+   Slot FrameWidgetSlot "{C0A11F0271F21032}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -412
+    OffsetLeft -412
+    PositionY -304
+    OffsetTop -304
+    SizeX 388
+    OffsetRight 24
+    SizeY 616
+    OffsetBottom -312
+   }
+   Color 0.0033 0.0037 0.0052 1
+   style rounded_6px
+  }
+  OverlayWidgetClass "{C0A11F0271F21035}" : "{94CAAE4A601195D3}UI/layouts/ListBox/ListBox.layout" {
+   Name "VehicleListBox"
+   Slot FrameWidgetSlot "{C0A11F0271F21034}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -408
+    OffsetLeft -408
+    PositionY -300
+    OffsetTop -300
+    SizeX 380
+    OffsetRight 28
+    SizeY 608
+    OffsetBottom -308
+   }
+   components {
+    SCR_ListBoxComponent "{566C9415BAA54E1B}" {
+     m_sElementLayout "{6A6A0D0000000001}UI/Listbox/COA_AdminListRow.layout"
+    }
+   }
+   {
+    ScrollLayoutWidgetClass "{56691148E692435A}" {
+     Prefab "{56691148E692435A}"
+     {
+      VerticalLayoutWidgetClass "{56691148E013D981}" {
+       Prefab "{56691148E013D981}"
+      }
+     }
+    }
+    ImageWidgetClass "{5DB6D18100D38307}" {
+     Prefab "{5DB6D18100D38307}"
+     "Is Visible" 0
+    }
+   }
+  }
+  TextWidgetClass "{C0A11F0271F21038}" {
+   Name "VehicleStatus"
+   Slot FrameWidgetSlot "{C0A11F0271F21036}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -412
+    OffsetLeft -412
+    PositionY -290
+    OffsetTop -290
+    SizeX 388
+    OffsetRight 24
+    SizeY 20
+    OffsetBottom 270
+   }
+   Color 0.3968 0.4564 0.6038 1
+   Text ""
+   "Font Size" 14
+   "Min Font Size" 10
+   "Horizontal Alignment" Center
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{C0A11F0271F21037}" {
+    Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+   }
+  }
+  SmartPanelWidgetClass "{C0A11F0271F2103E}" {
+   Name "PrevPageButtonBG"
+   Slot FrameWidgetSlot "{C0A11F0271F2103D}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -412
+    OffsetLeft -412
+    PositionY 324
+    OffsetTop 324
+    SizeX 90
+    OffsetRight 322
+    SizeY 40
+    OffsetBottom -364
+   }
+   "Z Order" 1
+   Color 0.011 0.0137 0.0212 1
+   style rounded_4px
+  }
+  ButtonWidgetClass "{C0A11F0271F21040}" {
+   Name "PrevPageButton"
+   Slot FrameWidgetSlot "{C0A11F0271F2103F}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -412
+    OffsetLeft -412
+    PositionY 324
+    OffsetTop 324
+    SizeX 90
+    OffsetRight 322
+    SizeY 40
+    OffsetBottom -364
+   }
+   Color 1 1 1 0
+   "Z Order" 2
+   components {
+    SCR_ButtonTextComponent "{C0A11F0271F21039}" {
+     m_bCanBeToggled 1
+     m_sTextWidgetName ""
+    }
+   }
+   {
+    TextWidgetClass "{C0A11F0271F2103C}" {
+     Name "ActionButtonText"
+     Slot ButtonWidgetSlot "{C0A11F0271F2103A}" {
+     }
+     Text "Previous"
+     "Font Size" 15
+     "Min Font Size" 11
+     Color 0.8632 0.8879 0.9301 1
+     FontProperties FontProperties "{C0A11F0271F2103B}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+   }
+  }
+  TextWidgetClass "{C0A11F0271F21043}" {
+   Name "PageText"
+   Slot FrameWidgetSlot "{C0A11F0271F21041}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -316
+    OffsetLeft -316
+    PositionY 324
+    OffsetTop 324
+    SizeX 196
+    OffsetRight 120
+    SizeY 40
+    OffsetBottom -364
+   }
+   Color 0.3968 0.4564 0.6038 1
+   Text ""
+   "Font Size" 14
+   "Min Font Size" 10
+   "Horizontal Alignment" Center
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{C0A11F0271F21042}" {
+    Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+   }
+  }
+  SmartPanelWidgetClass "{C0A11F0271F21049}" {
+   Name "NextPageButtonBG"
+   Slot FrameWidgetSlot "{C0A11F0271F21048}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -114
+    OffsetLeft -114
+    PositionY 324
+    OffsetTop 324
+    SizeX 90
+    OffsetRight 24
+    SizeY 40
+    OffsetBottom -364
+   }
+   "Z Order" 1
+   Color 0.011 0.0137 0.0212 1
+   style rounded_4px
+  }
+  ButtonWidgetClass "{C0A11F0271F2104B}" {
+   Name "NextPageButton"
+   Slot FrameWidgetSlot "{C0A11F0271F2104A}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -114
+    OffsetLeft -114
+    PositionY 324
+    OffsetTop 324
+    SizeX 90
+    OffsetRight 24
+    SizeY 40
+    OffsetBottom -364
+   }
+   Color 1 1 1 0
+   "Z Order" 2
+   components {
+    SCR_ButtonTextComponent "{C0A11F0271F21044}" {
+     m_bCanBeToggled 1
+     m_sTextWidgetName ""
+    }
+   }
+   {
+    TextWidgetClass "{C0A11F0271F21047}" {
+     Name "ActionButtonText"
+     Slot ButtonWidgetSlot "{C0A11F0271F21045}" {
+     }
+     Text "Next"
+     "Font Size" 15
+     "Min Font Size" 11
+     Color 0.8632 0.8879 0.9301 1
+     FontProperties FontProperties "{C0A11F0271F21046}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+   }
+  }
+  SmartPanelWidgetClass "{C0A11F0271F2104D}" {
+   Name "PreviewCard"
+   Slot FrameWidgetSlot "{C0A11F0271F2104C}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 8
+    OffsetLeft 8
+    PositionY -400
+    OffsetTop -400
+    SizeX 345
+    OffsetRight -353
+    SizeY 780
+    OffsetBottom -380
+   }
+   Color 0.0075 0.0086 0.0123 1
+   style rounded_6px
+  }
+  ImageWidgetClass "{C0A11F0271F2104F}" {
+   Name "PreviewCardPill"
+   Slot FrameWidgetSlot "{C0A11F0271F2104E}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 8
+    OffsetLeft 8
+    PositionY -385
+    OffsetTop -385
+    SizeX 3
+    OffsetRight -11
+    SizeY 14
+    OffsetBottom 371
+   }
+   Color 0.5841 0.0369 0.0369 1
+  }
+  TextWidgetClass "{C0A11F0271F21052}" {
+   Name "PreviewCardTitle"
+   Slot FrameWidgetSlot "{C0A11F0271F21050}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 24
+    OffsetLeft 24
+    PositionY -388
+    OffsetTop -388
+    SizeX 313
+    OffsetRight -337
+    SizeY 20
+    OffsetBottom 368
+   }
+   Color 0.3968 0.4564 0.6038 1
+   Text "PREVIEW"
+   "Font Size" 13
+   "Min Font Size" 10
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{C0A11F0271F21051}" {
+    Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+   }
+  }
+  SmartPanelWidgetClass "{C0A11F0271F21054}" {
+   Name "PreviewBG"
+   Slot FrameWidgetSlot "{C0A11F0271F21053}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 24
+    OffsetLeft 24
+    PositionY -356
+    OffsetTop -356
+    SizeX 313
+    OffsetRight -337
+    SizeY 313
+    OffsetBottom 43
+   }
+   Color 0.0033 0.0037 0.0052 1
+   style rounded_6px
+  }
+  ItemPreviewWidgetClass "{C0A11F0271F21056}" {
+   Name "VehiclePreview"
+   Slot FrameWidgetSlot "{C0A11F0271F21055}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 28
+    OffsetLeft 28
+    PositionY -352
+    OffsetTop -352
+    SizeX 305
+    OffsetRight -333
+    SizeY 305
+    OffsetBottom 47
+   }
+   "Is Visible" 0
+   "Ignore Cursor" 1
+  }
+  TextWidgetClass "{C0A11F0271F21059}" {
+   Name "PreviewEmpty"
+   Slot FrameWidgetSlot "{C0A11F0271F21057}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 24
+    OffsetLeft 24
+    PositionY -210
+    OffsetTop -210
+    SizeX 313
+    OffsetRight -337
+    SizeY 20
+    OffsetBottom 190
+   }
+   Color 0.3968 0.4564 0.6038 1
+   Text "Select a vehicle"
+   "Font Size" 14
+   "Min Font Size" 10
+   "Horizontal Alignment" Center
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{C0A11F0271F21058}" {
+    Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+   }
+  }
+  TextWidgetClass "{C0A11F0271F2105C}" {
+   Name "PreviewName"
+   Slot FrameWidgetSlot "{C0A11F0271F2105A}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 24
+    OffsetLeft 24
+    PositionY -28
+    OffsetTop -28
+    SizeX 313
+    OffsetRight -337
+    SizeY 56
+    OffsetBottom -28
+   }
+   Color 0.8632 0.8879 0.9301 1
+   Text ""
+   "Font Size" 20
+   "Min Font Size" 10
+   Wrap 1
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Top
+   FontProperties FontProperties "{C0A11F0271F2105B}" {
+    Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+   }
+  }
+  TextWidgetClass "{C0A11F0271F2105F}" {
+   Name "PreviewMod"
+   Slot FrameWidgetSlot "{C0A11F0271F2105D}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 24
+    OffsetLeft 24
+    PositionY 34
+    OffsetTop 34
+    SizeX 313
+    OffsetRight -337
+    SizeY 40
+    OffsetBottom -74
+   }
+   Color 0.3968 0.4564 0.6038 1
+   Text ""
+   "Font Size" 14
+   "Min Font Size" 10
+   Wrap 1
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Top
+   FontProperties FontProperties "{C0A11F0271F2105E}" {
+    Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+   }
+  }
+  TextWidgetClass "{C0A11F0271F21062}" {
+   Name "PreviewPrefab"
+   Slot FrameWidgetSlot "{C0A11F0271F21060}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 24
+    OffsetLeft 24
+    PositionY 80
+    OffsetTop 80
+    SizeX 313
+    OffsetRight -337
+    SizeY 80
+    OffsetBottom -160
+   }
+   Color 0.3968 0.4564 0.6038 1
+   Text ""
+   "Font Size" 13
+   "Min Font Size" 10
+   Wrap 1
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Top
+   FontProperties FontProperties "{C0A11F0271F21061}" {
+    Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+   }
+  }
+  SmartPanelWidgetClass "{C0A11F0271F21064}" {
+   Name "SpawnCard"
+   Slot FrameWidgetSlot "{C0A11F0271F21063}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -744
+    OffsetLeft -744
+    PositionY 396
+    OffsetTop 396
+    SizeX 1097
+    OffsetRight -353
+    SizeY 76
+    OffsetBottom -472
+   }
+   Color 0.0075 0.0086 0.0123 1
+   style rounded_6px
+  }
+  ImageWidgetClass "{C0A11F0271F21066}" {
+   Name "SpawnCardPill"
+   Slot FrameWidgetSlot "{C0A11F0271F21065}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -744
+    OffsetLeft -744
+    PositionY 411
+    OffsetTop 411
+    SizeX 3
+    OffsetRight 741
+    SizeY 14
+    OffsetBottom -425
+   }
+   Color 0.5841 0.0369 0.0369 1
+  }
+  TextWidgetClass "{C0A11F0271F21069}" {
+   Name "SpawnCardTitle"
+   Slot FrameWidgetSlot "{C0A11F0271F21067}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -728
+    OffsetLeft -728
+    PositionY 408
+    OffsetTop 408
+    SizeX 1065
+    OffsetRight -337
+    SizeY 20
+    OffsetBottom -428
+   }
+   Color 0.3968 0.4564 0.6038 1
+   Text "SPAWN"
+   "Font Size" 13
+   "Min Font Size" 10
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{C0A11F0271F21068}" {
+    Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+   }
+  }
+  TextWidgetClass "{C0A11F0271F2106C}" {
+   Name "SpawnTargetText"
+   Slot FrameWidgetSlot "{C0A11F0271F2106A}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -728
+    OffsetLeft -728
+    PositionY 436
+    OffsetTop 436
+    SizeX 790
+    OffsetRight -62
+    SizeY 24
+    OffsetBottom -460
+   }
+   Color 0.8632 0.8879 0.9301 1
+   Text ""
+   "Font Size" 16
+   "Min Font Size" 10
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Center
+   FontProperties FontProperties "{C0A11F0271F2106B}" {
+    Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+   }
+  }
+  SmartPanelWidgetClass "{C0A11F0271F21072}" {
+   Name "SpawnVehicleButtonBG"
+   Slot FrameWidgetSlot "{C0A11F0271F21071}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 97
+    OffsetLeft 97
+    PositionY 416
+    OffsetTop 416
+    SizeX 240
+    OffsetRight -337
+    SizeY 36
+    OffsetBottom -452
+   }
+   "Z Order" 1
+   Color 0.5841 0.0369 0.0369 1
+   style rounded_4px
+  }
+  ButtonWidgetClass "{C0A11F0271F21074}" {
+   Name "SpawnVehicleButton"
+   Slot FrameWidgetSlot "{C0A11F0271F21073}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX 97
+    OffsetLeft 97
+    PositionY 416
+    OffsetTop 416
+    SizeX 240
+    OffsetRight -337
+    SizeY 36
+    OffsetBottom -452
+   }
+   Color 1 1 1 0
+   "Z Order" 2
+   components {
+    SCR_ButtonTextComponent "{C0A11F0271F2106D}" {
+     m_bCanBeToggled 1
+     m_sTextWidgetName ""
+    }
+   }
+   {
+    TextWidgetClass "{C0A11F0271F21070}" {
+     Name "ActionButtonText"
+     Slot ButtonWidgetSlot "{C0A11F0271F2106E}" {
+     }
+     Text "Spawn vehicle"
+     "Font Size" 15
+     "Min Font Size" 11
+     Color 0.8632 0.8879 0.9301 1
+     FontProperties FontProperties "{C0A11F0271F2106F}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+   }
+  }
+ }
+}
