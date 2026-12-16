@@ -418,20 +418,23 @@ class COA_Gamemode : SCR_BaseGameMode
 	}
 
 	//------------------------------------------------------------------------------------------------
-	//! Server: draws every side's rolled slots open in a phase, then makes all of them first come
+	//! Server: draws the rolled slots open in a phase, then makes all of them first come
 	//! \param[in] phase COA_ESlottingState
-	void DrawPhase(int phase)
+	//! \param[in] factionKey only this side; empty = every side
+	void DrawPhase(int phase, FactionKey factionKey = "")
 	{
 		if (!m_SlottingManager)
 			return;
 
 		for (int faction = COA_EFactions.BLUFOR; faction <= COA_EFactions.CIV; faction++)
 		{
-			m_SlottingManager.RunRoll(typename.EnumToString(COA_EFactions, faction), phase);
+			FactionKey sideKey = typename.EnumToString(COA_EFactions, faction);
+			if (factionKey.IsEmpty() || sideKey == factionKey)
+				m_SlottingManager.RunRoll(sideKey, phase);
 		}
 
 		// Every slot the phase opens is first come from now on, drawn or not
-		m_SlottingManager.MarkRollsDone(phase);
+		m_SlottingManager.MarkRollsDone(phase, factionKey);
 	}
 
 	//------------------------------------------------------------------------------------------------

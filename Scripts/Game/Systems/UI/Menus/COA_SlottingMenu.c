@@ -78,6 +78,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 	protected int m_LocalSlottingState;         // Local copy of slotting state
 	protected int m_iLocalRollSettings = -1;	//!< GetRollSettingsKey() last applied to the list
 	protected bool m_bSlotsDirty;				//!< Slot list rebuilds on the next frame
+	protected bool m_bRollStatesDirty;			//!< Dice and roll counts refresh on the next frame
 
 	//---------------------------------------------------------------------
 	// Layout (UI/Phases/Slotting.layout)
@@ -237,6 +238,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 		
 		// Register for slot updates
 		COA_SlottingManager.GetInstance().GetOnSlottingUpdate().Insert(QueueUpdateSlots);
+		COA_SlottingManager.GetInstance().GetOnRollSignUpsChanged().Insert(QueueRefreshRollStates);
 
 		// Squad names, map symbols and hidden squads change on the group, not the slots
 		SCR_AIGroup.GetOnCustomNameChanged().Insert(QueueUpdateSlots);
@@ -870,6 +872,7 @@ class COA_SlottingMenu: ChimeraMenuBase
 		
 		// Unregister from slot updates to prevent memory leaks
 		COA_SlottingManager.GetInstance().GetOnSlottingUpdate().Remove(QueueUpdateSlots);
+		COA_SlottingManager.GetInstance().GetOnRollSignUpsChanged().Remove(QueueRefreshRollStates);
 		COA_SlottingManager.GetInstance().GetOnSlotChanged().Remove(UpdateSlotInPlace);
 		SCR_AIGroup.GetOnCustomNameChanged().Remove(QueueUpdateSlots);
 		SCR_AIGroup.GetOnFlagSelected().Remove(QueueUpdateSlots);
@@ -1222,6 +1225,12 @@ class COA_SlottingMenu: ChimeraMenuBase
 		m_bSlotsDirty = true;
 	}
 
+	//------------------------------------------------------------------------------------------------
+	protected void QueueRefreshRollStates()
+	{
+		m_bRollStatesDirty = true;
+	}
+
 	void UpdateSlots()
 	{
 		// Re-initialize slot counts
@@ -1288,6 +1297,13 @@ class COA_SlottingMenu: ChimeraMenuBase
 		
 		if (!slotData || !m_fSelectedFaction)
 			return;
+
+		// A queued rebuild redraws every row
+		if (m_bSlotsDirty)
+		{
+			InsertIfPlacedInGame(slotData);
+			return;
+		}
 		
 		// Update faction slot counters (lightweight, no widget changes)
 		InitSlots();
@@ -1372,9 +1388,16 @@ class COA_SlottingMenu: ChimeraMenuBase
 		// Refresh unslotted players list
 		UpdateUnslottedPlayersList();
 
-		// If game is live and the local player was just placed into this specific slot, close and insert into unit
+		InsertIfPlacedInGame(slotData);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Closes the menu and spawns the local player when they are placed in this slot during the mission
+	//! \param[in] slotData the changed slot
+	protected void InsertIfPlacedInGame(COA_SlotData slotData)
+	{
 		if (m_Gamemode.m_GamemodeState == COA_EGamemodeState.GAME
-			&& currentPlayerId == SCR_PlayerController.GetLocalPlayerId()
+			&& slotData.GetSlotCurrentPlayerId() == SCR_PlayerController.GetLocalPlayerId()
 			&& !slotData.GetIsDeadSlot())
 			InitilizePlayer();
 	}
@@ -2397,11 +2420,17 @@ class COA_SlottingMenu: ChimeraMenuBase
 
 		super.OnMenuUpdate(tDelta);
 
-		// One rebuild per frame however many slot updates arrived
+		// One rebuild per frame however many slot updates arrived; a rebuild also redraws the dice
 		if (m_bSlotsDirty)
 		{
 			m_bSlotsDirty = false;
+			m_bRollStatesDirty = false;
 			UpdateSlots();
+		}
+		else if (m_bRollStatesDirty)
+		{
+			m_bRollStatesDirty = false;
+			RefreshRollStates();
 		}
 		
 		// Update time display

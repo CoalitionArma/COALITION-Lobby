@@ -103,7 +103,10 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 		super.OnMenuClose();
 
 		if (m_SlottingManager)
+		{
 			m_SlottingManager.GetOnSlottingUpdate().Remove(OnSlottingUpdate);
+			m_SlottingManager.GetOnRollSignUpsChanged().Remove(OnSlottingUpdate);
+		}
 
 		if (m_UIPolish)
 		{
@@ -199,6 +202,7 @@ class COA_SquadSettingsDialog : ChimeraMenuBase
 		InitRespawnCombo();
 
 		m_SlottingManager.GetOnSlottingUpdate().Insert(OnSlottingUpdate);
+		m_SlottingManager.GetOnRollSignUpsChanged().Insert(OnSlottingUpdate);
 		Refresh();
 	}
 

@@ -96,6 +96,7 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 		GetButtonClicked("Apply").Insert(OnApply);
 
 		m_SlottingManager.GetOnSlottingUpdate().Insert(OnSlottingUpdate);
+		m_SlottingManager.GetOnRollSignUpsChanged().Insert(OnSlottingUpdate);
 		m_UIPolish = new COA_MenuPolish(root, true);
 
 		Refresh();
@@ -126,7 +127,10 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 		super.OnMenuClose();
 
 		if (m_SlottingManager)
+		{
 			m_SlottingManager.GetOnSlottingUpdate().Remove(OnSlottingUpdate);
+			m_SlottingManager.GetOnRollSignUpsChanged().Remove(OnSlottingUpdate);
+		}
 
 		if (m_UIPolish)
 		{

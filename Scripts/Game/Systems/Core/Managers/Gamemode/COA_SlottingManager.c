@@ -26,6 +26,7 @@ class COA_SlottingManager : ScriptComponent
 	// Invoker for surgical per-slot player-ID changes (avoids full list rebuild on every click)
 	protected int m_iLastChangedSlotId = -1;
 	protected ref ScriptInvoker m_OnSlotChanged = new ScriptInvoker;
+	protected ref ScriptInvoker m_OnRollSignUpsChanged = new ScriptInvoker;	//!< A roll sign-up was added or removed
 	
 	// References to other managers
 	protected COA_RplBroadcastManager m_RplBroadcastManager;
@@ -370,7 +371,7 @@ class COA_SlottingManager : ScriptComponent
 			m_aRollSignUps.Insert(signUp);
 		}
 
-		m_OnSlottingUpdate.Invoke();
+		m_OnRollSignUpsChanged.Invoke();
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -595,6 +596,12 @@ class COA_SlottingManager : ScriptComponent
 		return m_OnSlottingUpdate;
 	}
 	
+	//------------------------------------------------------------------------------------------------
+	ScriptInvoker GetOnRollSignUpsChanged()
+	{
+		return m_OnRollSignUpsChanged;
+	}
+
 	//------------------------------------------------------------------------------------------------
 	//! Returns the invoker that fires when a single slot's player ID changes (surgical update path).
 	ScriptInvoker GetOnSlotChanged()
@@ -1492,7 +1499,6 @@ class COA_SlottingManager : ScriptComponent
 		SetSquadOrder(faction, squadOrder);
 
 		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
-		bool autoRollWasOn = gamemode.m_bRollOnPhaseOpen;
 		gamemode.SetRollMode(factionKey, rollMode);
 		gamemode.SetRollOptions(rollSpecialties, rollOnPhaseOpen);
 
@@ -1509,9 +1515,9 @@ class COA_SlottingManager : ScriptComponent
 			RemoveRollSignUps(cleared);
 		}
 
-		// Switching auto-roll on draws the phases already open, as opening them would have
-		if (rollOnPhaseOpen && !autoRollWasOn)
-			gamemode.DrawPhase(gamemode.m_SlottingState);
+		// With auto-roll on, the side's open slots are drawn with its new mode; Slot options sends one request per side
+		if (rollOnPhaseOpen)
+			gamemode.DrawPhase(gamemode.m_SlottingState, factionKey);
 
 		ClearStaleSignUps();
 		return true;
@@ -2062,13 +2068,17 @@ class COA_SlottingManager : ScriptComponent
 	//------------------------------------------------------------------------------------------------
 	//! Server: makes every slot open in a phase first come
 	//! \param[in] phase COA_ESlottingState
-	void MarkRollsDone(int phase)
+	//! \param[in] factionKey only this side; empty = every side
+	void MarkRollsDone(int phase, FactionKey factionKey = "")
 	{
 		if (!Replication.IsServer() || !IsRollingOpen())
 			return;
 
 		foreach (int slotId, COA_SlotData slotData : m_mSlotsMap)
 		{
+			if (!factionKey.IsEmpty() && slotData.GetSlotFactionKey() != factionKey)
+				continue;
+
 			int flags = slotData.GetRollFlags();
 			if (!(flags & COA_SlotData.ROLL_DONE) && IsSlotTypeOpenInPhase(slotData.GetSlotType(), phase))
 				UpdateSlotRollFlags(slotId, flags | COA_SlotData.ROLL_DONE);
