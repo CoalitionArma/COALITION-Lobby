@@ -57,6 +57,7 @@ class COA_AdminMenu : ChimeraMenuBase
 	protected SCR_ButtonTextComponent m_EnvironmentMenuButton;
 	protected SCR_ButtonTextComponent m_GearFixMenuButton;
 	protected SCR_ButtonTextComponent m_VehicleMenuButton;
+	protected SCR_ButtonTextComponent m_SettingsMenuButton;
 	
 	// Action buttons
 	protected SCR_ButtonTextComponent m_actionButton;
@@ -99,6 +100,19 @@ class COA_AdminMenu : ChimeraMenuBase
 	protected COA_VehicleCatalogEntry m_SelectedVehicle;
 	protected float m_fSelectedVehicleRadius;
 	protected ref COA_VehicleSearchHandler m_VehicleSearchHandler;
+
+	// Mission Settings tab
+	protected static const ResourceName SETTINGS_MENU_LAYOUT = "{C0A11F0271F3B001}UI/layouts/Menus/PauseMenu/AdminMenuWidgets/COA_MissionSettingsMenu.layout";
+	protected static const string SETTINGS_GROUP_ALL = "All settings";
+	protected static const string SETTINGS_GROUP_CHANGED = "Changed";
+
+	protected bool m_bSettingsMenuOpen;
+	protected int m_iShownSettingsRevision;
+	protected bool m_bShownRoundLock;
+	protected string m_sSettingGroup;
+	protected ref array<string> m_aSettingGroups = {};		//!< one per row of SettingGroupListBox
+	protected COA_MissionSetting m_SelectedSetting;
+	protected ref COA_SettingSearchHandler m_SettingSearchHandler;
 	
 	//-----------------------------------------------------------------------------
 	// General UI Methods
@@ -299,9 +313,14 @@ class COA_AdminMenu : ChimeraMenuBase
 		if (m_VehicleMenuButton)
 			m_VehicleMenuButton.m_OnClicked.Insert(VehicleButton);
 
+		// Mission Settings menu button
+		m_SettingsMenuButton = SCR_ButtonTextComponent.GetButtonText("SettingsButton", m_wRoot);
+		if (m_SettingsMenuButton)
+			m_SettingsMenuButton.m_OnClicked.Insert(SettingsButton);
+
 		// Nav rail hover: the item's own rounded fill fades in (it's transparent until selected), rather than
 		// the generic square overlay COA_MenuPolish would give the transparent button
-		array<SCR_ButtonTextComponent> navButtons = {m_ticketMenuButton, m_respawnMenuButton, m_teleportMenuButton, m_healMenuButton, m_resetGearMenuButton, m_hintMenuButton, m_GamemodeMenuButton, m_EnvironmentMenuButton, m_GearFixMenuButton, m_VehicleMenuButton};
+		array<SCR_ButtonTextComponent> navButtons = {m_ticketMenuButton, m_respawnMenuButton, m_teleportMenuButton, m_healMenuButton, m_resetGearMenuButton, m_hintMenuButton, m_GamemodeMenuButton, m_EnvironmentMenuButton, m_GearFixMenuButton, m_VehicleMenuButton, m_SettingsMenuButton};
 		foreach (SCR_ButtonTextComponent navButton : navButtons)
 		{
 			if (!navButton)
@@ -344,6 +363,7 @@ class COA_AdminMenu : ChimeraMenuBase
 		
 		CleanupGearFixPanel();
 		CleanupVehicleMenu();
+		CleanupSettingsMenu();
 
 		if (m_wMenuContent)
 			delete m_wMenuContent;
@@ -442,7 +462,7 @@ class COA_AdminMenu : ChimeraMenuBase
 	//! \param[in]  activeButton The button widget of the active menu button
 	protected void UpdateMenuButtonColors(SCR_ButtonTextComponent activeButton)
 	{
-		array<SCR_ButtonTextComponent> navButtons = {m_ticketMenuButton, m_respawnMenuButton, m_teleportMenuButton, m_healMenuButton, m_resetGearMenuButton, m_hintMenuButton, m_GamemodeMenuButton, m_EnvironmentMenuButton, m_GearFixMenuButton, m_VehicleMenuButton};
+		array<SCR_ButtonTextComponent> navButtons = {m_ticketMenuButton, m_respawnMenuButton, m_teleportMenuButton, m_healMenuButton, m_resetGearMenuButton, m_hintMenuButton, m_GamemodeMenuButton, m_EnvironmentMenuButton, m_GearFixMenuButton, m_VehicleMenuButton, m_SettingsMenuButton};
 		foreach (SCR_ButtonTextComponent navButton : navButtons)
 		{
 			if (navButton)
@@ -503,6 +523,7 @@ class COA_AdminMenu : ChimeraMenuBase
 		CloseContextMenu();
 		CleanupGearFixPanel();
 		CleanupVehicleMenu();
+		CleanupSettingsMenu();
 
 		// Remove menu widget
 		if (m_wMenuContent)
@@ -901,6 +922,8 @@ class COA_AdminMenu : ChimeraMenuBase
 				EnvironmentMenuUpdate();
 			if (m_GearFixPanel)
 				m_GearFixPanel.Update();
+			if (m_bSettingsMenuOpen)
+				SettingsMenuUpdate();
 			m_fUpdateBuffer = 0;
 		}
 		m_fUpdateBuffer += tDelta;
@@ -2456,7 +2479,7 @@ class COA_AdminMenu : ChimeraMenuBase
 		// Load Menu Buttons for Game Timer
 		
 		// Time Values
-		ref array<int> timeValues = {10, 5, -5, -10};	
+		ref array<int> timeValues = {10, 5, 1, -1, -5, -10};	
 		
 		foreach (int time : timeValues)
 		{
@@ -2923,6 +2946,32 @@ class COA_AdminMenu : ChimeraMenuBase
 		Widget gamerTimer = m_wMenuContent.FindAnyWidget("GameTimer");
 		TextWidget gameTimerText = TextWidget.Cast(gamerTimer.FindWidget("CurrentGameTime0"));
 		
+		// Safestart's own timer until the round is live. The same buttons change it (RpcAsk_UpdateTimer).
+		string timerTitle = "MISSION TIMER";
+		string timerHint = "Time left";
+		COA_SafestartManager safestartManager = COA_SafestartManager.GetInstance();
+		if (safestartManager && safestartManager.GetSafestartStatus())
+		{
+			timerTitle = "SAFESTART TIMER";
+			if (safestartManager.GetGoingLive())
+			{
+				timerHint = "All sides ready, live in";
+				m_sServerWorldTime = safestartManager.GetFormattedSafeStartTimeRemaining();
+			}
+			else if (safestartManager.GetCountdownMode())
+			{
+				timerHint = "Ends in";
+				m_sServerWorldTime = safestartManager.GetFormattedSafeStartTimeRemaining();
+			}
+			else
+			{
+				timerHint = "Elapsed, ends when every side is ready";
+			}
+		}
+
+		SetContentText("TimerCardTitle", timerTitle);
+		SetContentText("TimerCardHint", timerHint);
+
 		// Update Timer
 		gameTimerText.SetText(m_sServerWorldTime);
 		
@@ -3718,7 +3767,7 @@ class COA_AdminMenu : ChimeraMenuBase
 	{
 		if (!COA_VehicleCatalog.GetInstance().IsReady())
 		{
-			SetVehicleText("VehicleStatus", string.Format("Finding vehicles in loaded mods... %1%%", COA_VehicleCatalog.GetInstance().GetProgress()));
+			SetContentText("VehicleStatus", string.Format("Finding vehicles in loaded mods... %1%%", COA_VehicleCatalog.GetInstance().GetProgress()));
 			return;
 		}
 
@@ -3795,13 +3844,13 @@ class COA_AdminMenu : ChimeraMenuBase
 
 		if (count == 0)
 		{
-			SetVehicleText("VehicleStatus", "No vehicles found");
-			SetVehicleText("PageText", "");
+			SetContentText("VehicleStatus", "No vehicles found");
+			SetContentText("PageText", "");
 			return;
 		}
 
-		SetVehicleText("VehicleStatus", "");
-		SetVehicleText("PageText", string.Format("%1 - %2 of %3", first + 1, last, count));
+		SetContentText("VehicleStatus", "");
+		SetContentText("PageText", string.Format("%1 - %2 of %3", first + 1, last, count));
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -3815,15 +3864,15 @@ class COA_AdminMenu : ChimeraMenuBase
 			return;
 
 		m_SelectedVehicle = entry;
-		SetVehicleText("PreviewName", entry.m_sName);
-		SetVehicleText("PreviewMod", entry.m_sModTitle);
-		SetVehicleText("PreviewPrefab", entry.m_sPrefab.GetPath());
+		SetContentText("PreviewName", entry.m_sName);
+		SetContentText("PreviewMod", entry.m_sModTitle);
+		SetContentText("PreviewPrefab", entry.m_sPrefab.GetPath());
 		ShowVehiclePreview(entry.m_sPrefab);
 		UpdateVehicleTarget();
 	}
 
 	//------------------------------------------------------------------------------------------------
-	protected void SetVehicleText(string widgetName, string text)
+	protected void SetContentText(string widgetName, string text)
 	{
 		TextWidget widget = FindText(widgetName);
 		if (widget)
@@ -3843,11 +3892,11 @@ class COA_AdminMenu : ChimeraMenuBase
 		ItemPreviewManagerEntity previewManager = GetVehiclePreviewManager();
 		if (!preview || !previewManager)
 		{
-			SetVehicleText("PreviewEmpty", "No preview available");
+			SetContentText("PreviewEmpty", "No preview available");
 			return;
 		}
 
-		SetVehicleText("PreviewEmpty", "");
+		SetContentText("PreviewEmpty", "");
 		preview.SetVisible(true);
 		previewManager.SetPreviewItemFromPrefab(preview, prefab);
 
@@ -3952,7 +4001,7 @@ class COA_AdminMenu : ChimeraMenuBase
 		if (targetName.IsEmpty())
 			targetName = "my position";
 
-		SetVehicleText("SpawnTargetText", string.Format("%1  →  %2", vehicleName, targetName));
+		SetContentText("SpawnTargetText", string.Format("%1  →  %2", vehicleName, targetName));
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -3969,7 +4018,7 @@ class COA_AdminMenu : ChimeraMenuBase
 			targetPlayerId = GetplayerIdFromName(targetName);
 			if (targetPlayerId == 0)
 			{
-				SetVehicleText("SpawnTargetText", string.Format("%1 has left the server", targetName));
+				SetContentText("SpawnTargetText", string.Format("%1 has left the server", targetName));
 				return;
 			}
 		}
@@ -3979,6 +4028,415 @@ class COA_AdminMenu : ChimeraMenuBase
 		GetGame().GetWorld().GetCurrentCamera(camera);
 
 		COA_PlayerRplToAuthorityManager.GetInstance().RequestAdminSpawnVehicle(m_SelectedVehicle.m_sPrefab, targetPlayerId, camera[3], m_fSelectedVehicleRadius);
+	}
+
+	//-----------------------------------------------------------------------------
+	// Mission Settings Menu
+	//-----------------------------------------------------------------------------
+
+	//------------------------------------------------------------------------------------------------
+	protected void CleanupSettingsMenu()
+	{
+		m_bSettingsMenuOpen = false;
+		m_SelectedSetting = null;
+		m_aSettingGroups.Clear();
+
+		GetGame().GetCallqueue().Remove(ShowSettings);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void SettingsButton()
+	{
+		UpdateMenuButtonColors(m_SettingsMenuButton);
+		ClearMenu();
+		InitializeSettingsMenu();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void InitializeSettingsMenu()
+	{
+		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
+		if (!gamemode)
+			return;
+
+		m_wMenuContent = GetGame().GetWorkspace().CreateWidgets(SETTINGS_MENU_LAYOUT);
+		if (!m_wMenuContent)
+			return;
+
+		COA_UIPolish.AttachHoverEffects(m_wMenuContent); // hover feedback - sub-menus are separate workspace roots
+
+		SCR_ListBoxComponent groupList = FindListBox("SettingGroupListBox");
+		SCR_ListBoxComponent settingList = FindListBox("SettingListBox");
+		SCR_ListBoxComponent optionList = FindListBox("SettingOptionListBox");
+		EditBoxWidget searchBox = GetEditBox("SettingSearchBox");
+		EditBoxWidget valueBox = GetEditBox("SettingValueBox");
+		SCR_ButtonTextComponent applyButton = GetMenuButton("SettingApplyButton");
+		SCR_ButtonTextComponent resetButton = GetMenuButton("SettingResetButton");
+		if (!groupList || !settingList || !optionList || !searchBox || !valueBox || !applyButton || !resetButton)
+			return;
+
+		m_bSettingsMenuOpen = true;
+		UpdateMenuTitle("Mission Settings");
+
+		groupList.m_OnChanged.Insert(OnSettingGroupSelected);
+		settingList.m_OnChanged.Insert(OnSettingSelected);
+		applyButton.m_OnClicked.Insert(ApplySetting);
+		resetButton.m_OnClicked.Insert(ResetSetting);
+
+		m_SettingSearchHandler = new COA_SettingSearchHandler();
+		m_SettingSearchHandler.m_Menu = this;
+		searchBox.AddHandler(m_SettingSearchHandler);
+
+		m_sSettingGroup = SETTINGS_GROUP_ALL;
+		ShowSettingGroups();
+
+		RememberShownSettings();
+		ShowSettings();
+		ShowSelectedSetting();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Groups with nothing left to change are not listed
+	protected void ShowSettingGroups()
+	{
+		array<string> groups = {};
+		COA_Gamemode.GetInstance().GetMissionSettings().GetGroups(groups);
+		m_aSettingGroups.Clear();
+		m_aSettingGroups.Insert(SETTINGS_GROUP_ALL);
+		m_aSettingGroups.Insert(SETTINGS_GROUP_CHANGED);
+		m_aSettingGroups.InsertAll(groups);
+
+		SCR_ListBoxComponent groupList = FindListBox("SettingGroupListBox");
+		groupList.Clear();
+		foreach (string group : m_aSettingGroups)
+		{
+			groupList.AddItem(group);
+		}
+
+		if (!m_aSettingGroups.Contains(m_sSettingGroup))
+			m_sSettingGroup = SETTINGS_GROUP_ALL;
+
+		groupList.SetItemSelected(m_aSettingGroups.Find(m_sSettingGroup), true, false);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void RememberShownSettings()
+	{
+		COA_MissionSettings settings = COA_Gamemode.GetInstance().GetMissionSettings();
+		m_iShownSettingsRevision = settings.GetRevision();
+		m_bShownRoundLock = settings.IsLockActive(COA_EMissionSettingLock.ROUND_LIVE);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Once a second. Someone changed a setting (this admin included), or the mission moved on and locked some.
+	protected void SettingsMenuUpdate()
+	{
+		if (!COA_Gamemode.GetInstance())
+			return;
+
+		int oldRevision = m_iShownSettingsRevision;
+		bool oldRoundLock = m_bShownRoundLock;
+		RememberShownSettings();
+		bool lockChanged = m_bShownRoundLock != oldRoundLock;
+		if (m_iShownSettingsRevision == oldRevision && !lockChanged)
+			return;
+
+		if (lockChanged)
+			ShowSettingGroups();
+
+		if (lockChanged || m_sSettingGroup == SETTINGS_GROUP_CHANGED)
+			ShowSettings();
+		else
+			UpdateSettingRows();
+
+		UpdateSelectedSetting();
+	}
+
+	//-----------------------------------------------------------------------------
+	// Setting list
+	//-----------------------------------------------------------------------------
+
+	//------------------------------------------------------------------------------------------------
+	protected void OnSettingGroupSelected(SCR_ListBoxComponent list, int item, bool selected)
+	{
+		if (!selected || !m_aSettingGroups.IsIndexValid(item))
+			return;
+
+		m_sSettingGroup = m_aSettingGroups[item];
+		ShowSettings();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void QueueSettingSearch()
+	{
+		GetGame().GetCallqueue().Remove(ShowSettings);
+		GetGame().GetCallqueue().CallLater(ShowSettings, 300);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Rebuild the list from the group and the search text. The open setting stays open when it drops out.
+	protected void ShowSettings()
+	{
+		if (!m_bSettingsMenuOpen || !COA_Gamemode.GetInstance())
+			return;
+
+		SCR_ListBoxComponent settingList = FindListBox("SettingListBox");
+		settingList.Clear();
+
+		string searchText = GetEditBox("SettingSearchBox").GetText();
+		searchText.ToLower();
+
+		COA_MissionSettings settings = COA_Gamemode.GetInstance().GetMissionSettings();
+		for (int i = 0; i < settings.Count(); i++)
+		{
+			COA_MissionSetting setting = settings.Get(i);
+			if (!IsSettingShown(setting, searchText))
+				continue;
+
+			string rowText = setting.m_sLabel;
+			if (m_sSettingGroup == SETTINGS_GROUP_ALL || m_sSettingGroup == SETTINGS_GROUP_CHANGED)
+				rowText = string.Format("%1: %2", setting.m_sGroup, setting.m_sLabel);
+
+			int row = settingList.AddItem(rowText, setting);
+			if (setting == m_SelectedSetting)
+				settingList.SetItemSelected(row, true, false);
+		}
+
+		string status;
+		if (settingList.GetItemCount() == 0)
+		{
+			status = "No settings found";
+			if (m_sSettingGroup == SETTINGS_GROUP_CHANGED && searchText.IsEmpty())
+				status = "Nothing has been changed";
+		}
+
+		SetContentText("SettingListStatus", status);
+		UpdateSettingRows();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Only what still has an effect. A changed setting stays in the Changed list when it locks.
+	//! \param[in] searchText lower case
+	protected bool IsSettingShown(notnull COA_MissionSetting setting, string searchText)
+	{
+		if (m_sSettingGroup == SETTINGS_GROUP_CHANGED)
+		{
+			if (!setting.IsChanged())
+				return false;
+		}
+		else if (COA_Gamemode.GetInstance().GetMissionSettings().IsLocked(setting))
+		{
+			return false;
+		}
+		else if (m_sSettingGroup != SETTINGS_GROUP_ALL && m_sSettingGroup != setting.m_sGroup)
+		{
+			return false;
+		}
+
+		if (searchText.IsEmpty())
+			return true;
+
+		string text = setting.m_sGroup + " " + setting.m_sLabel;
+		text.ToLower();
+		return text.Contains(searchText);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Current values: changed ones in amber, rows that are locked by now dimmed
+	protected void UpdateSettingRows()
+	{
+		SCR_ListBoxComponent settingList = FindListBox("SettingListBox");
+		COA_MissionSettings settings = COA_Gamemode.GetInstance().GetMissionSettings();
+		for (int i = 0; i < settingList.GetItemCount(); i++)
+		{
+			COA_MissionSetting setting = COA_MissionSetting.Cast(settingList.GetItemData(i));
+			if (!setting)
+				continue;
+
+			Widget row = settingList.GetElementComponent(i).GetRootWidget();
+			TextWidget valueText = TextWidget.Cast(row.FindAnyWidget("Value"));
+			if (valueText)
+			{
+				valueText.SetText(setting.FormatValue(setting.m_fValue));
+				if (setting.IsChanged())
+					valueText.SetColor(Color.FromSRGBA(240, 180, 80, 255));
+				else
+					valueText.SetColor(Color.FromSRGBA(169, 180, 203, 255));
+			}
+
+			if (settings.IsLocked(setting))
+				row.SetOpacity(0.5);
+			else
+				row.SetOpacity(1);
+		}
+	}
+
+	//-----------------------------------------------------------------------------
+	// Selected setting
+	//-----------------------------------------------------------------------------
+
+	//------------------------------------------------------------------------------------------------
+	protected void OnSettingSelected(SCR_ListBoxComponent list, int item, bool selected)
+	{
+		if (!selected)
+			return;
+
+		m_SelectedSetting = COA_MissionSetting.Cast(list.GetItemData(item));
+		ShowSelectedSetting();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void SetContentVisible(string widgetName, bool visible)
+	{
+		Widget widget = m_wMenuContent.FindAnyWidget(widgetName);
+		if (widget)
+			widget.SetVisible(visible);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void ShowSelectedSetting()
+	{
+		SCR_ListBoxComponent optionList = FindListBox("SettingOptionListBox");
+		optionList.Clear();
+
+		if (m_SelectedSetting)
+		{
+			SetContentText("SettingName", m_SelectedSetting.m_sLabel);
+			SetContentText("SettingDescription", m_SelectedSetting.m_sDescription);
+
+			string limits = m_SelectedSetting.FormatLimits();
+			if (!limits.IsEmpty())
+				limits = "Allowed: " + limits;
+			SetContentText("SettingLimits", limits);
+
+			foreach (string optionName : m_SelectedSetting.m_aOptionNames)
+			{
+				optionList.AddItem(optionName);
+			}
+		}
+
+		UpdateSelectedSetting();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Everything about the open setting that can change while it is open
+	protected void UpdateSelectedSetting()
+	{
+		bool editable;
+		bool changed;
+		bool hasOptions;
+		string current;
+		string missionDefault;
+		string lockText;
+
+		if (m_SelectedSetting)
+		{
+			editable = !COA_Gamemode.GetInstance().GetMissionSettings().IsLocked(m_SelectedSetting);
+			changed = m_SelectedSetting.IsChanged();
+			hasOptions = m_SelectedSetting.HasOptions();
+			current = "Now: " + m_SelectedSetting.FormatValue(m_SelectedSetting.m_fValue);
+			missionDefault = "Mission default: " + m_SelectedSetting.FormatValue(m_SelectedSetting.m_fDefault);
+
+			if (!editable)
+				lockText = "Locked. It is too late in the round to change this.";
+			else if (m_SelectedSetting.m_eLock == COA_EMissionSettingLock.ROUND_LIVE)
+				lockText = "Can be changed until safestart ends.";
+
+			if (hasOptions)
+			{
+				int option = m_SelectedSetting.GetCurrentOption();
+				SCR_ListBoxComponent optionList = FindListBox("SettingOptionListBox");
+				if (option >= 0 && option != optionList.GetSelectedItem())
+					optionList.SetItemSelected(option, true, false);
+			}
+			else
+			{
+				GetEditBox("SettingValueBox").SetText(m_SelectedSetting.FormatValue(m_SelectedSetting.m_fValue));
+			}
+		}
+
+		SetContentText("SettingCurrent", current);
+		SetContentText("SettingDefault", missionDefault);
+		SetContentText("SettingLock", lockText);
+		SetContentText("SettingStatus", "");
+
+		bool showOptions = editable && hasOptions;
+		bool showNumber = editable && !hasOptions;
+		bool showReset = editable && changed;
+		SetContentVisible("SettingNewValueTitle", editable);
+		SetContentVisible("SettingOptionListBox", showOptions);
+		SetContentVisible("SettingOptionListBoxBG", showOptions);
+		SetContentVisible("SettingValueBox", showNumber);
+		SetContentVisible("SettingValueBoxBG", showNumber);
+		SetContentVisible("SettingLimits", showNumber);
+		SetContentVisible("SettingApplyButton", editable);
+		SetContentVisible("SettingApplyButtonBG", editable);
+		SetContentVisible("SettingResetButton", showReset);
+		SetContentVisible("SettingResetButtonBG", showReset);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void ApplySetting()
+	{
+		if (!m_SelectedSetting)
+			return;
+
+		float value;
+		if (m_SelectedSetting.HasOptions())
+		{
+			int option = FindListBox("SettingOptionListBox").GetSelectedItem();
+			if (!m_SelectedSetting.m_aOptionValues.IsIndexValid(option))
+				return;
+
+			value = m_SelectedSetting.m_aOptionValues[option];
+		}
+		else if (!ReadNumber(GetEditBox("SettingValueBox").GetText(), value))
+		{
+			SetContentText("SettingStatus", "Enter a number.");
+			return;
+		}
+
+		if (!m_SelectedSetting.IsValid(value))
+		{
+			SetContentText("SettingStatus", string.Format("The value has to be %1.", m_SelectedSetting.FormatLimits()));
+			return;
+		}
+
+		SetContentText("SettingStatus", "");
+		COA_PlayerRplToAuthorityManager.GetInstance().RequestChangeMissionSetting(m_SelectedSetting.m_sId, value);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void ResetSetting()
+	{
+		if (m_SelectedSetting)
+			COA_PlayerRplToAuthorityManager.GetInstance().RequestChangeMissionSetting(m_SelectedSetting.m_sId, m_SelectedSetting.m_fDefault);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! ToFloat turns anything it can't read into 0, which is a valid value for most settings
+	protected bool ReadNumber(string text, out float number)
+	{
+		text.TrimInPlace();
+		text.Replace(",", ".");
+
+		int digits;
+		int points;
+		for (int i = 0; i < text.Length(); i++)
+		{
+			if (text.IsDigitAt(i))
+				digits++;
+			else if (text.Get(i) == ".")
+				points++;
+			else if (text.Get(i) != "-" || i > 0)
+				return false;
+		}
+
+		if (digits == 0 || points > 1)
+			return false;
+
+		number = text.ToFloat();
+		return true;
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -4012,6 +4470,21 @@ class COA_VehicleSearchHandler : ScriptedWidgetEventHandler
 	{
 		if (m_Menu)
 			m_Menu.QueueVehicleSearch();
+
+		return false;
+	}
+}
+
+//------------------------------------------------------------------------------------------------
+class COA_SettingSearchHandler : ScriptedWidgetEventHandler
+{
+	COA_AdminMenu m_Menu;
+
+	//------------------------------------------------------------------------------------------------
+	override bool OnChange(Widget w, bool finished)
+	{
+		if (m_Menu)
+			m_Menu.QueueSettingSearch();
 
 		return false;
 	}

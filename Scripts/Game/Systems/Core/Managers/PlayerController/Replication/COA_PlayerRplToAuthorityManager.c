@@ -1863,9 +1863,21 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		// Telemetry: int
 		LogTelemetry("RpcAsk_UpdateTimer", COA_BandwidthTelemetryManager.EstimateSize_Int());
 		
+		// The mission timer starts when safestart ends: until then it is safestart's countdown that moves
+		if (m_SafestartManager.GetSafestartStatus())
+		{
+			string error;
+			if (m_SafestartManager.AddCountdownTime(delta / 1000, error))
+				m_RplBroadcastManager.LogAdminAction(string.Format("Safestart Timer Adjusted By %1 Mins", delta / 60000), -1, false, COA_EAdminLogLevel.High);
+			else
+				m_RplBroadcastManager.SendHint(error, GetCallerPlayerId());
+
+			return;
+		}
+
 		// Get current end time
 		int currentEndTime = COA_GameTimerManager.GetInstance().m_iTimeMissionEnds;
-		if ((currentEndTime + delta) < 0 || m_SafestartManager.GetSafestartStatus())
+		if ((currentEndTime + delta) < 0)
 			return;
 
 		// Set the new time, broadcast is handled by rplprop
@@ -2507,6 +2519,53 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 
 		m_RplBroadcastManager.LogAdminAction(string.Format("%1 spawned %2 at %3", playerManager.GetPlayerName(callerId), vehicleName, place), targetPlayerId, false, COA_EAdminLogLevel.Medium);
 		m_RplBroadcastManager.SendHint(string.Format("Spawned %1.", vehicleName), callerId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Admin menu, Mission Settings tab: change one setting for everyone
+	//! \param[in] settingId COA_MissionSetting.m_sId
+	void RequestChangeMissionSetting(string settingId, float value)
+	{
+		Rpc(RpcAsk_ChangeMissionSetting, settingId, value);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_ChangeMissionSetting(string settingId, float value)
+	{
+		if (!IsCallerStaff())
+			return;
+
+		int bytes = COA_BandwidthTelemetryManager.EstimateSize_String(settingId);
+		bytes += COA_BandwidthTelemetryManager.EstimateSize_Float();
+		LogTelemetry("RpcAsk_ChangeMissionSetting", bytes);
+
+		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
+		if (!gamemode)
+			return;
+
+		int callerId = GetCallerPlayerId();
+		COA_MissionSetting setting = gamemode.GetMissionSettings().FindSetting(settingId);
+		if (!setting)
+		{
+			m_RplBroadcastManager.SendHint("The server doesn't know that setting. Nothing was changed.", callerId);
+			return;
+		}
+
+		string oldValue = setting.FormatValue(setting.m_fValue);
+		string error;
+		if (!gamemode.ChangeMissionSetting(setting, value, error))
+		{
+			m_RplBroadcastManager.SendHint(error, callerId);
+			return;
+		}
+
+		string newValue = setting.FormatValue(setting.m_fValue);
+		if (newValue == oldValue)
+			return;
+
+		string adminName = GetGame().GetPlayerManager().GetPlayerName(callerId);
+		m_RplBroadcastManager.LogAdminAction(string.Format("%1 changed %2 - %3 from %4 to %5", adminName, setting.m_sGroup, setting.m_sLabel, oldValue, newValue), callerId, false, COA_EAdminLogLevel.Medium);
 	}
 
 //=============================================================================================================================================================================================================================================================================================================================================================

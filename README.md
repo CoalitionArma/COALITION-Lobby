@@ -9,7 +9,7 @@ An Arma Reforger addon providing the core mission-flow foundation used by [COALI
 - **Gearscript role catalog**: `COA_GearscriptManager`/`COA_RoleConfig` map each `COA_EGearRole` to its slotting type, icon, and spawn prefab (`Configs/Gearscripts/COA_Global_Roles_Config.conf`); `COA_VehicleGearscriptManager` handles vehicle/supply-truck loadouts.
 - **Player & character identity**: `COA_PlayerController` and its manager suite (camera, chat commands, keybinds, settings, RPC authority/ownership, poly zones, scripted markers), the `COA_PlayerCharacter`/`COA_SpectatorCharacter`/`COA_GearscriptCharacter` entity classes, and region-specific identity pools under `Configs/Identities`.
 - **Spawn points**: group, rally, static, and vehicle spawn point entities used to place players into the world once slotted.
-- **Admin tooling**: an in-pause-menu `COA_AdminMenuManager`/Admin Menu UI covering game mode control, teleport, heal, gear, respawn control, and a player ticket/report queue.
+- **Admin tooling**: an in-pause-menu `COA_AdminMenuManager`/Admin Menu UI covering game mode control, mission settings (framework and game mode options, changed while the mission runs), teleport, heal, gear, respawn control, and a player ticket/report queue.
 - **Poly zone & manual marker system**: `COA_GameBorder` triggers with faction-restriction and screen-blur effects (used for safestart/forward-deploy boundaries), plus a manual map-marker placement system.
 - **Spectator system**: spectator camera, freecam menu, damage reports, and entity/label overlays for observing matches before spawning or after death.
 - **CVON integration**: overrides layered on top of the community CVON VON addon (`ModdedOverrides/CVON`) for group/radio/VON behavior.

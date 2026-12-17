@@ -37,6 +37,10 @@ class COA_SafestartManager : ScriptComponent
 	[RplProp()]
 	protected bool m_bCountdownMode = false; // True if using time limit countdown instead of ready-up countdown
 	
+	//! Full length of the time limit countdown in seconds, with the time admins added (for the progress bar)
+	[RplProp()]
+	protected int m_iCountdownTotal;
+
 	[RplProp()]
 	protected bool m_bGoingLive = false; // Every side is ready and the final go-live countdown is running
 	
@@ -139,6 +143,48 @@ class COA_SafestartManager : ScriptComponent
 		return m_iSafeStartTimeRemaining;
 	}
 	
+	//------------------------------------------------------------------------------------------------
+	int GetCountdownTotal()
+	{
+		return m_iCountdownTotal;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: add time to the running time limit countdown, or take some away. Never leaves less than the
+	//! go-live countdown, so nobody is surprised by the round starting.
+	//! \param[out] error why nothing was changed, in words for the admin
+	bool AddCountdownTime(int seconds, out string error)
+	{
+		if (!m_bSafeStartEnabled || !m_bCountdownMode)
+		{
+			error = "This safestart has no countdown. It ends when every side is ready.";
+			return false;
+		}
+
+		// Readying up jumped the countdown to its end, and un-readying puts the old time back
+		if (m_bGoingLive || AllSidesReady())
+		{
+			error = "Every side is ready and the round is about to start. Un-ready a side first to change the time.";
+			return false;
+		}
+
+		if (seconds < 0 && m_iSafeStartTimeRemaining <= GO_LIVE_SECONDS)
+		{
+			error = string.Format("Safestart is already in its last %1 seconds.", GO_LIVE_SECONDS);
+			return false;
+		}
+
+		m_iSafeStartTimeRemaining = Math.Max(GO_LIVE_SECONDS, m_iSafeStartTimeRemaining + seconds);
+		m_iCountdownTotal = Math.Max(m_iSafeStartTimeRemaining, m_iCountdownTotal + seconds);
+		Replication.BumpMe();
+
+		string title = "[LOBBY] : Safestart Extended";
+		if (seconds < 0)
+			title = "[LOBBY] : Safestart Shortened";
+		m_RplBroadcastManager.PopUpNotification(5, title, string.Format("Safestart now ends in %1", GetFormattedSafeStartTimeRemaining()));
+		return true;
+	}
+
 	//------------------------------------------------------------------------------------------------
 	string GetFormattedSafeStartTimeRemaining()
 	{
@@ -661,6 +707,7 @@ class COA_SafestartManager : ScriptComponent
 			{
 				m_bCountdownMode = true;
 				m_iSafeStartTimeRemaining = m_Gamemode.m_iSafestartTimeLimit * 60; // Convert minutes to seconds
+				m_iCountdownTotal = m_iSafeStartTimeRemaining;
 			}
 			else
 			{

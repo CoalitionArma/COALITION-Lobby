@@ -1116,6 +1116,86 @@ FrameWidgetClass {
       }
      }
     }
+    ButtonWidgetClass "{C0A11F0271F33075}" {
+     Name "SettingsButton"
+     Slot FrameWidgetSlot "{C0A11F0271F33076}" {
+      Anchor 0 0 1 0
+      PositionX 14
+      OffsetLeft 14
+      PositionY 522
+      OffsetTop 522
+      SizeX -24
+      OffsetRight 10
+      SizeY 44
+      OffsetBottom -566
+     }
+     "Z Order" 2
+     Color 1 1 1 0
+     components {
+      SCR_ButtonTextComponent "{C0A11F0271F33077}" {
+       m_bMouseOverToFocus 1
+       m_bCanBeToggled 1
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      OverlayWidgetClass "{C0A11F0271F33078}" {
+       Name "NavOverlay"
+       Slot ButtonWidgetSlot "{C0A11F0271F33079}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       {
+        SmartPanelWidgetClass "{C0A11F0271F3307A}" {
+         Name "NavBG"
+         Slot OverlayWidgetSlot "{C0A11F0271F3307B}" {
+          HorizontalAlign 3
+          VerticalAlign 3
+         }
+         Color 0.011 0.0137 0.0212 0
+         style rounded_4px
+        }
+        ImageWidgetClass "{C0A11F0271F3307C}" {
+         Name "NavAccent"
+         Slot OverlayWidgetSlot "{C0A11F0271F3307D}" {
+          HorizontalAlign 0
+          VerticalAlign 1
+         }
+         Color 0.5841 0.0369 0.0369 0
+         Size 3 20
+        }
+        ImageWidgetClass "{C0A11F0271F3307E}" {
+         Name "NavIcon"
+         Slot OverlayWidgetSlot "{C0A11F0271F3307F}" {
+          HorizontalAlign 0
+          VerticalAlign 1
+          Padding 16 0 0 0
+         }
+         Color 0.3968 0.4564 0.6038 1
+         Texture "{44C59A924B270BCE}UI/Textures/Editor/Attributes/Categories/Attribute_Category_Admin.edds"
+         Size 22 22
+        }
+        TextWidgetClass "{C0A11F0271F33080}" {
+         Name "NavLabel"
+         Slot OverlayWidgetSlot "{C0A11F0271F33081}" {
+          HorizontalAlign 3
+          VerticalAlign 3
+          Padding 50 0 8 0
+         }
+         Color 0.3968 0.4564 0.6038 1
+         Text "Mission Settings"
+         "Font Size" 16
+         "Min Font Size" 10
+         "Horizontal Alignment" Left
+         "Vertical Alignment" Center
+         FontProperties FontProperties "{C0A11F0271F33082}" {
+          Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+         }
+        }
+       }
+      }
+     }
+    }
    }
   }
   TextWidgetClass "{6A6A0D0000000188}" {

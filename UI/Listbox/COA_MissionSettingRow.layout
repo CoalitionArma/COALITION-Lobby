@@ -1,0 +1,125 @@
+ButtonWidgetClass {
+ Name "rootFrame"
+ Slot AlignableSlot "{C0A11F0271F32010}" {
+  HorizontalAlign 3
+  Padding 0 0 0 2
+ }
+ components {
+  SCR_ListBoxElementComponent "{C0A11F0271F32011}" {
+   m_aEffects {
+    SCR_ButtonEffectColor "{C0A11F0271F32012}" {
+     m_eEvents 6159
+     m_sWidgetName "RowBG"
+     m_fAnimationTime 0.12
+     m_cDefault 0.0075 0.0086 0.0123 1
+     m_cHovered 0.011 0.0137 0.0212 1
+     m_cActivated 0.011 0.0137 0.0212 1
+     m_cActivatedHovered 0.0144 0.0168 0.0262 1
+     m_cFocusGained 0.011 0.0137 0.0212 1
+     m_cFocusLost 0.0075 0.0086 0.0123 1
+    }
+    SCR_ButtonEffectColor "{C0A11F0271F32013}" {
+     m_eEvents 6159
+     m_sWidgetName "RowAccent"
+     m_fAnimationTime 0.12
+     m_cDefault 0.5841 0.0369 0.0369 0
+     m_cHovered 0.5841 0.0369 0.0369 0.45
+     m_cActivated 0.5841 0.0369 0.0369 1
+     m_cActivatedHovered 0.5841 0.0369 0.0369 1
+     m_cFocusGained 0.5841 0.0369 0.0369 0.45
+     m_cFocusLost 0.5841 0.0369 0.0369 0
+    }
+    SCR_ButtonEffectSound "{C0A11F0271F32014}" : "{F66E5F9DD84911A8}Configs/WLib/ModularButtonEffects/ModularButtonEffect_Sound_Hovered.conf" {
+     m_eEvents EVENT_MOUSE_ENTER
+     m_sSound "SOUND_FE_BUTTON_HOVER"
+    }
+   }
+   m_bCanBeToggled 1
+   m_bToggledOnlyThroughApi 1
+  }
+ }
+ style blank
+ {
+  SizeLayoutWidgetClass "{C0A11F0271F32015}" {
+   Name "SizeLayout"
+   Slot ButtonWidgetSlot "{C0A11F0271F32016}" {
+    HorizontalAlign 3
+   }
+   AllowHeightOverride 1
+   HeightOverride 34
+   {
+    OverlayWidgetClass "{C0A11F0271F32017}" {
+     Name "Overlay"
+     Slot AlignableSlot "{C0A11F0271F32018}" {
+      HorizontalAlign 3
+      VerticalAlign 3
+     }
+     Clipping False
+     {
+      SmartPanelWidgetClass "{C0A11F0271F32019}" {
+       Name "RowBG"
+       Slot OverlayWidgetSlot "{C0A11F0271F3201A}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       Color 0.0075 0.0086 0.0123 1
+       style rounded_4px
+      }
+      ImageWidgetClass "{C0A11F0271F3201B}" {
+       Name "RowAccent"
+       Slot OverlayWidgetSlot "{C0A11F0271F3201C}" {
+        HorizontalAlign 0
+        VerticalAlign 1
+       }
+       Color 0.5841 0.0369 0.0369 0
+       Size 3 16
+      }
+      TextWidgetClass "{C0A11F0271F3201D}" {
+       Name "Text"
+       Slot OverlayWidgetSlot "{C0A11F0271F3201E}" {
+        HorizontalAlign 3
+        VerticalAlign 1
+        Padding 14 0 120 0
+       }
+       Color 0.8632 0.8879 0.9301 1
+       Text "Entry"
+       "Font Size" 16
+       "Min Font Size" 11
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{C0A11F0271F3201F}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+      TextWidgetClass "{C0A11F0271F3105A}" {
+       Name "Value"
+       Slot OverlayWidgetSlot "{C0A11F0271F3105B}" {
+        HorizontalAlign 2
+        VerticalAlign 1
+        Padding 0 0 12 0
+       }
+       Color 0.3968 0.4564 0.6038 1
+       Text ""
+       "Font Size" 16
+       "Min Font Size" 11
+       "Horizontal Alignment" Right
+       "Vertical Alignment" Center
+       FontProperties FontProperties "{C0A11F0271F3105C}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+      SmartPanelWidgetClass "{C0A11F0271F32020}" {
+       Name "Border"
+       Slot OverlayWidgetSlot "{C0A11F0271F32021}" {
+        HorizontalAlign 3
+        VerticalAlign 3
+       }
+       "Is Visible" 0
+       Color 0.5841 0.0369 0.0369 1
+       style outline_rounded_4px
+      }
+     }
+    }
+   }
+  }
+ }
+}

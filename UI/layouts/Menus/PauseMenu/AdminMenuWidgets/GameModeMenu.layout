@@ -15,7 +15,7 @@ FrameWidgetClass {
     OffsetBottom 414
    }
    Color 0.3968 0.4564 0.6038 1
-   Text "Live mission controls: timer, tickets, respawns, gear sets and ending the mission."
+   Text "Live mission controls: mission and safestart timer, tickets, respawns, gear sets and ending the mission."
    "Font Size" 14
    "Min Font Size" 10
    "Horizontal Alignment" Left
@@ -165,8 +165,8 @@ FrameWidgetClass {
       OffsetLeft 16
       PositionY 86
       OffsetTop 86
-      SizeX 116
-      OffsetRight -132
+      SizeX 74
+      OffsetRight -90
       SizeY 34
       OffsetBottom -120
      }
@@ -182,8 +182,8 @@ FrameWidgetClass {
       OffsetLeft 16
       PositionY 86
       OffsetTop 86
-      SizeX 116
-      OffsetRight -132
+      SizeX 74
+      OffsetRight -90
       SizeY 34
       OffsetBottom -120
      }
@@ -214,12 +214,12 @@ FrameWidgetClass {
      Name "-5BG"
      Slot FrameWidgetSlot "{6A6E1100000002AC}" {
       Anchor 0 0 0 0
-      PositionX 140
-      OffsetLeft 140
+      PositionX 99
+      OffsetLeft 99
       PositionY 86
       OffsetTop 86
-      SizeX 116
-      OffsetRight -256
+      SizeX 74
+      OffsetRight -173
       SizeY 34
       OffsetBottom -120
      }
@@ -231,12 +231,12 @@ FrameWidgetClass {
      Name "-5"
      Slot FrameWidgetSlot "{6A6E1100000002AA}" {
       Anchor 0 0 0 0
-      PositionX 140
-      OffsetLeft 140
+      PositionX 99
+      OffsetLeft 99
       PositionY 86
       OffsetTop 86
-      SizeX 116
-      OffsetRight -256
+      SizeX 74
+      OffsetRight -173
       SizeY 34
       OffsetBottom -120
      }
@@ -263,16 +263,122 @@ FrameWidgetClass {
       }
      }
     }
+    SmartPanelWidgetClass "{C0A11F0271F3C001}" {
+     Name "-1BG"
+     Slot FrameWidgetSlot "{C0A11F0271F3C002}" {
+      Anchor 0 0 0 0
+      PositionX 182
+      OffsetLeft 182
+      PositionY 86
+      OffsetTop 86
+      SizeX 74
+      OffsetRight -256
+      SizeY 34
+      OffsetBottom -120
+     }
+     "Z Order" 1
+     Color 0.011 0.0137 0.0212 1
+     style rounded_4px
+    }
+    ButtonWidgetClass "{C0A11F0271F3C003}" {
+     Name "-1"
+     Slot FrameWidgetSlot "{C0A11F0271F3C004}" {
+      Anchor 0 0 0 0
+      PositionX 182
+      OffsetLeft 182
+      PositionY 86
+      OffsetTop 86
+      SizeX 74
+      OffsetRight -256
+      SizeY 34
+      OffsetBottom -120
+     }
+     Color 1 1 1 0
+     "Z Order" 2
+     components {
+      SCR_ButtonTextComponent "{62993E178E05DA3C}" {
+       m_bCanBeToggled 1
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      TextWidgetClass "{C0A11F0271F3C005}" {
+       Name "ActionButtonText"
+       Slot ButtonWidgetSlot "{62992E44F11398F5}" {
+       }
+       Text "−1 min"
+       "Font Size" 15
+       "Min Font Size" 11
+       Color 0.8632 0.8879 0.9301 1
+       FontProperties FontProperties "{C0A11F0271F3C006}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+     }
+    }
+    SmartPanelWidgetClass "{C0A11F0271F3C007}" {
+     Name "1BG"
+     Slot FrameWidgetSlot "{C0A11F0271F3C008}" {
+      Anchor 0 0 0 0
+      PositionX 265
+      OffsetLeft 265
+      PositionY 86
+      OffsetTop 86
+      SizeX 74
+      OffsetRight -339
+      SizeY 34
+      OffsetBottom -120
+     }
+     "Z Order" 1
+     Color 0.011 0.0137 0.0212 1
+     style rounded_4px
+    }
+    ButtonWidgetClass "{C0A11F0271F3C009}" {
+     Name "1"
+     Slot FrameWidgetSlot "{C0A11F0271F3C00A}" {
+      Anchor 0 0 0 0
+      PositionX 265
+      OffsetLeft 265
+      PositionY 86
+      OffsetTop 86
+      SizeX 74
+      OffsetRight -339
+      SizeY 34
+      OffsetBottom -120
+     }
+     Color 1 1 1 0
+     "Z Order" 2
+     components {
+      SCR_ButtonTextComponent "{62993E178E05DA3C}" {
+       m_bCanBeToggled 1
+       m_sTextWidgetName ""
+      }
+     }
+     {
+      TextWidgetClass "{C0A11F0271F3C00B}" {
+       Name "ActionButtonText"
+       Slot ButtonWidgetSlot "{62992E44F11398F5}" {
+       }
+       Text "+1 min"
+       "Font Size" 15
+       "Min Font Size" 11
+       Color 0.8632 0.8879 0.9301 1
+       FontProperties FontProperties "{C0A11F0271F3C00C}" {
+        Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+       }
+      }
+     }
+    }
     SmartPanelWidgetClass "{6A6E1100000002B1}" {
      Name "5BG"
      Slot FrameWidgetSlot "{6A6E1100000002B0}" {
       Anchor 0 0 0 0
-      PositionX 264
-      OffsetLeft 264
+      PositionX 348
+      OffsetLeft 348
       PositionY 86
       OffsetTop 86
-      SizeX 116
-      OffsetRight -380
+      SizeX 74
+      OffsetRight -422
       SizeY 34
       OffsetBottom -120
      }
@@ -284,12 +390,12 @@ FrameWidgetClass {
      Name "5"
      Slot FrameWidgetSlot "{6A6E1100000002AE}" {
       Anchor 0 0 0 0
-      PositionX 264
-      OffsetLeft 264
+      PositionX 348
+      OffsetLeft 348
       PositionY 86
       OffsetTop 86
-      SizeX 116
-      OffsetRight -380
+      SizeX 74
+      OffsetRight -422
       SizeY 34
       OffsetBottom -120
      }
@@ -320,12 +426,12 @@ FrameWidgetClass {
      Name "10BG"
      Slot FrameWidgetSlot "{6A6E1100000002B4}" {
       Anchor 0 0 0 0
-      PositionX 388
-      OffsetLeft 388
+      PositionX 431
+      OffsetLeft 431
       PositionY 86
       OffsetTop 86
-      SizeX 116
-      OffsetRight -504
+      SizeX 74
+      OffsetRight -505
       SizeY 34
       OffsetBottom -120
      }
@@ -337,12 +443,12 @@ FrameWidgetClass {
      Name "10"
      Slot FrameWidgetSlot "{6A6E1100000002B2}" {
       Anchor 0 0 0 0
-      PositionX 388
-      OffsetLeft 388
+      PositionX 431
+      OffsetLeft 431
       PositionY 86
       OffsetTop 86
-      SizeX 116
-      OffsetRight -504
+      SizeX 74
+      OffsetRight -505
       SizeY 34
       OffsetBottom -120
      }

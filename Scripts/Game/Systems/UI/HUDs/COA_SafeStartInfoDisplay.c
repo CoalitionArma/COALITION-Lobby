@@ -39,6 +39,7 @@ class COA_SafeStartInfoDisplay : SCR_InfoDisplayExtended
 	//------------------------------------------------------------------------------------------------
 	protected bool m_bInitialized = false;
 	protected bool m_bDataLoaded = false;
+	protected int m_iSettingsRevision;	//!< mission settings the shown data was read from
 
 	// Values that mean "not available" are drawn muted (linear palette)
 	protected static ref Color s_ValueColor = new Color(0.8632, 0.8879, 0.9301, 1);
@@ -63,6 +64,13 @@ class COA_SafeStartInfoDisplay : SCR_InfoDisplayExtended
 			m_bInitialized = true;
 		}
 		
+		// An admin changed a mission setting: read it all again
+		if (m_Gamemode && m_iSettingsRevision != m_Gamemode.GetMissionSettingsRevision())
+		{
+			m_iSettingsRevision = m_Gamemode.GetMissionSettingsRevision();
+			m_bDataLoaded = false;
+		}
+
 		// Load mission data once, but only after player has taken a playable slot (not spectator)
 		if (!m_bDataLoaded && m_Gamemode)
 		{

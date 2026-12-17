@@ -239,9 +239,7 @@ foreach (int i, string name : FACTION_WIDGETS)
 			m_wTimerText.SetText(m_SafestartManager.GetFormattedSafeStartTimeRemaining());
 			m_wTimerDescription.SetText(sides + "  ·  ends automatically");
 
-			float total = 1;
-			if (m_Gamemode && m_Gamemode.m_iSafestartTimeLimit > 0)
-				total = m_Gamemode.m_iSafestartTimeLimit * 60;
+			float total = Math.Max(1, m_SafestartManager.GetCountdownTotal());
 			SetProgress(remaining / total, m_Amber);
 		}
 		else

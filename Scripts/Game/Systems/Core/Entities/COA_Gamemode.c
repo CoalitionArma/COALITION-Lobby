@@ -229,6 +229,11 @@ class COA_Gamemode : SCR_BaseGameMode
 	bool m_bRollSpecialties = true;		//!< Specialty slots can be rolled on every side
 	[RplProp()]
 	bool m_bRollOnPhaseOpen = true;		//!< Rolled slots roll when their phase opens
+
+	// Settings admins changed while the mission runs, "id|value" (see COA_MissionSettings)
+	[RplProp(onRplName: "OnMissionSettingChangesReplicated")]
+	protected ref array<string> m_aMissionSettingChanges = {};
+	protected ref COA_MissionSettings m_MissionSettings;
 	
 	// Manager References and System Components
 	//------------------------------------------------------------------------------------
@@ -1208,6 +1213,192 @@ class COA_Gamemode : SCR_BaseGameMode
 		return new array <ref COA_SlottingGroup>;
 	}
 	
+//=============================================================================================================================================================================================================================================================================================================================================================
+//	 MISSION SETTINGS (ADMIN MENU)
+//=============================================================================================================================================================================================================================================================================================================================================================
+
+	//------------------------------------------------------------------------------------------------
+	//! Everything an admin can change while the mission runs
+	COA_MissionSettings GetMissionSettings()
+	{
+		if (!m_MissionSettings)
+		{
+			m_MissionSettings = new COA_MissionSettings();
+			m_MissionSettings.Build(this);
+		}
+
+		return m_MissionSettings;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Goes up with every changed setting, 0 while nothing was changed
+	int GetMissionSettingsRevision()
+	{
+		if (!m_MissionSettings)
+			return 0;
+
+		return m_MissionSettings.GetRevision();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: change a mission setting for everyone
+	//! \param[out] error why it was refused, in words for the admin
+	bool ChangeMissionSetting(notnull COA_MissionSetting setting, float value, out string error)
+	{
+		if (!GetMissionSettings().Change(setting, value, error))
+			return false;
+
+		GetMissionSettings().GetChanges(m_aMissionSettingChanges);
+		Replication.BumpMe();
+		return true;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void OnMissionSettingChangesReplicated()
+	{
+		GetMissionSettings().ApplyChanges(m_aMissionSettingChanges);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! The game mode's own settings. Left out: respawns, tickets, gearscripts and the mission and safestart
+	//! timers, which have their own controls in the Game Mode tab, and values that no longer do anything once
+	//! the mission has started.
+	void COA_GetMissionSettings(notnull COA_MissionSettings settings)
+	{
+		settings.SetGroup("Mission");
+		settings.AddInt("m_iTimeLimitMinutes", "Time limit (minutes)", m_iTimeLimitMinutes, COA_EMissionSettingLock.ROUND_LIVE, "How long the mission runs once safestart ends. 0 = no limit. Once the round is live, change the remaining time in the Game Mode tab.").SetLimits(0, 1440);
+		settings.AddBool("m_bLockUnusedSlots", "Lock unused slots", m_bLockUnusedSlots, COA_EMissionSettingLock.ROUND_LIVE, "Locks every open slot when safestart ends, so nobody can join in progress.");
+		settings.AddFloat("m_fMissionTimeScale", "Day and night speed", m_fMissionTimeScale, COA_EMissionSettingLock.NEVER, "How fast the time of day passes. 1 = normal, 2 = twice as fast.").SetLimits(0.1, 12);
+
+		settings.SetGroup("Respawn");
+		settings.AddInt("m_iRespawnCutoffMinutes", "Respawn cutoff (minutes)", m_iRespawnCutoffMinutes, COA_EMissionSettingLock.NEVER, "Respawns stop this many minutes before the mission ends. 0 = never.").SetLimits(0, 1440);
+		settings.AddBool("m_bRallyPointsEnabled", "Rally points", m_bRallyPointsEnabled, COA_EMissionSettingLock.NEVER, "Squad leaders can place rally points. A side also needs a rally point prefab in the mission, otherwise nothing is placed.");
+		settings.AddInt("m_iDisconnectedBodyTimeoutMinutes", "Keep disconnected bodies (minutes)", m_iDisconnectedBodyTimeoutMinutes, COA_EMissionSettingLock.NEVER, "How long the body of a player who left is kept for them to come back to. After that it is removed and the slot counts as dead. 0 = keep it. Applies to players who leave after the change.").SetLimits(0, 1440);
+
+		settings.SetGroup("Players");
+		settings.AddBool("m_bDisableChat", "Block player chat", m_bDisableChat, COA_EMissionSettingLock.NEVER, "Only tickets and messages from admins and moderators are shown.");
+		settings.AddBool("m_bEnableClothesSwapping", "Clothes swapping", m_bEnableClothesSwapping, COA_EMissionSettingLock.NEVER, "Players can take off and swap the uniform their gearscript gave them.");
+		settings.AddBool("m_bMissionAllowsEspionage", "Captured enemy radios work", m_bMissionAllowsEspionage, COA_EMissionSettingLock.NEVER, "Players can listen in on the enemy's net with a captured radio. They can't talk on it. Applies to radios picked up after the change.");
+		settings.AddBool("m_bDisableAICrouching", "Stop AI from going prone", m_bDisableAICrouching, COA_EMissionSettingLock.NEVER, "AI told to lie down crouches instead.");
+
+		settings.SetGroup("Spectators");
+		settings.AddBool("m_bSeperateSpectatorsByFaction", "Separate spectator voice by side", m_bSeperateSpectatorsByFaction, COA_EMissionSettingLock.NEVER, "Spectators only hear spectators of their own side. Works while respawns are on.");
+		settings.AddBool("m_bHideOtherSpectatorFactions", "Hide other sides from spectators", m_bHideOtherSpectatorFactions, COA_EMissionSettingLock.NEVER, "Spectators can only see and follow players of their own side.");
+
+		settings.SetGroup("Tactical Camera");
+		settings.AddBool("m_bTacticalCameraEnabled", "Tactical camera", m_bTacticalCameraEnabled, COA_EMissionSettingLock.NEVER, "Platoon leaders and commanders get an overhead camera that shows friendly units and lets them give squads orders.");
+		settings.AddFloat("m_fTacticalCameraRange", "Range (metres)", m_fTacticalCameraRange);
+		settings.AddFloat("m_fTacticalCameraMaxHeight", "Height (metres)", m_fTacticalCameraMaxHeight);
+
+		array<string> sides = {"BLUFOR", "OPFOR", "INDFOR", "CIV"};
+		foreach (string side : sides)
+		{
+			// Only the sides the mission uses
+			array<ref COA_SlottingGroup> slots = GetSlots(side);
+			if (!slots || slots.IsEmpty())
+				continue;
+
+			settings.SetGroup(side);
+			GetSideMissionSettings(settings, side, GetGearScriptSettings(side));
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! One side's settings. Their names start with the side, "BLUFOR.m_bEnableBFT".
+	//! \param[in] gear null when the mission has no gearscript for the side
+	protected void GetSideMissionSettings(notnull COA_MissionSettings settings, FactionKey side, COA_GearScriptContainer gear)
+	{
+		settings.AddBool(side + ".RandomizeSpawnpoints", "Random spawn points", GetRandomizeInitialSpawn(side), COA_EMissionSettingLock.NEVER, "Players spawn at a random one of the side's default spawn points.");
+
+		if (!gear)
+			return;
+
+		string gearNote = "Applies to gear handed out after the change: at the next respawn or gear reset.";
+		settings.AddBool(side + ".m_bEnableBFT", "Friendly markers on the map (BFT)", gear.m_bEnableBFT, COA_EMissionSettingLock.NEVER, "Shows the side's own groups on its players' maps.");
+		settings.AddBool(side + ".m_bEnableLeadershipRadios", "Radios for leaders", gear.m_bEnableLeadershipRadios, COA_EMissionSettingLock.NEVER, gearNote);
+		settings.AddBool(side + ".m_bEnableGIRadios", "Radios for everyone", gear.m_bEnableGIRadios, COA_EMissionSettingLock.NEVER, gearNote);
+		settings.AddBool(side + ".m_bEnableRTORadios", "Radios for radio operators", gear.m_bEnableRTORadios, COA_EMissionSettingLock.NEVER, gearNote);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Runs on every machine, the server has already checked the value
+	//! \return false when there is no such setting
+	bool COA_SetMissionSetting(string name, float value)
+	{
+		bool enabled = value != 0;
+
+		int separator = name.IndexOf(".");
+		if (separator > 0)
+		{
+			string side = name.Substring(0, separator);
+			string sideSetting = name.Substring(separator + 1, name.Length() - separator - 1);
+			return SetSideMissionSetting(side, sideSetting, enabled, GetGearScriptSettings(side));
+		}
+
+		switch (name)
+		{
+			case "m_iTimeLimitMinutes": m_iTimeLimitMinutes = value; return true;
+			case "m_bLockUnusedSlots": m_bLockUnusedSlots = enabled; return true;
+			case "m_iRespawnCutoffMinutes": m_iRespawnCutoffMinutes = value; return true;
+			case "m_bRallyPointsEnabled": m_bRallyPointsEnabled = enabled; return true;
+			case "m_iDisconnectedBodyTimeoutMinutes": m_iDisconnectedBodyTimeoutMinutes = value; return true;
+			case "m_bDisableChat": m_bDisableChat = enabled; return true;
+			case "m_bEnableClothesSwapping": m_bEnableClothesSwapping = enabled; return true;
+			case "m_bMissionAllowsEspionage": m_bMissionAllowsEspionage = enabled; return true;
+			case "m_bDisableAICrouching": m_bDisableAICrouching = enabled; return true;
+			case "m_bSeperateSpectatorsByFaction": m_bSeperateSpectatorsByFaction = enabled; return true;
+			case "m_bHideOtherSpectatorFactions": m_bHideOtherSpectatorFactions = enabled; return true;
+			case "m_bTacticalCameraEnabled": m_bTacticalCameraEnabled = enabled; return true;
+			case "m_fTacticalCameraRange": m_fTacticalCameraRange = value; return true;
+			case "m_fTacticalCameraMaxHeight": m_fTacticalCameraMaxHeight = value; return true;
+
+			case "m_fMissionTimeScale":
+			{
+				m_fMissionTimeScale = value;
+
+				// Before the game starts, the state change applies it
+				if (Replication.IsServer() && m_GamemodeState == COA_EGamemodeState.GAME)
+					ApplyMissionTimeScale();
+
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] name without the side
+	//! \return false when there is no such setting
+	protected bool SetSideMissionSetting(FactionKey side, string name, bool enabled, COA_GearScriptContainer gear)
+	{
+		if (name == "RandomizeSpawnpoints")
+		{
+			switch (side)
+			{
+				case "BLUFOR": m_bBLUFORRandomizeSpawnpoints = enabled; return true;
+				case "OPFOR": m_bOPFORRandomizeSpawnpoints = enabled; return true;
+				case "INDFOR": m_bINDFORRandomizeSpawnpoints = enabled; return true;
+				case "CIV": m_bCIVILIANRandomizeSpawnpoints = enabled; return true;
+			}
+
+			return false;
+		}
+
+		if (!gear)
+			return false;
+
+		switch (name)
+		{
+			case "m_bEnableBFT": gear.m_bEnableBFT = enabled; return true;
+			case "m_bEnableLeadershipRadios": gear.m_bEnableLeadershipRadios = enabled; return true;
+			case "m_bEnableGIRadios": gear.m_bEnableGIRadios = enabled; return true;
+			case "m_bEnableRTORadios": gear.m_bEnableRTORadios = enabled; return true;
+		}
+
+		return false;
+	}
+
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 ACTIVE CHARACTER ACCESSORS/SETTERS
 //=============================================================================================================================================================================================================================================================================================================================================================
