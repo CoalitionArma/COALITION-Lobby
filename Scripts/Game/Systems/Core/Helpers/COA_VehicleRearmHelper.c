@@ -5,7 +5,7 @@
 //! - tops up every magazine stored in the vehicle,
 //! - puts back spare magazines from the vehicle's starting inventory that are missing.
 //! Crew and passengers are skipped, so their own gear is untouched.
-//! Permission is checked by the caller (COA_PlayerRplToAuthorityManager.RpcAsk_RearmVehicle).
+//! Permission is checked by the caller (COA_PlayerRplToAuthorityManager.RpcAsk_AdminRearmVehicle).
 class COA_VehicleRearmHelper
 {
 	//! How far from the player a vehicle may be when they are not inside one

@@ -510,9 +510,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 
 	//------------------------------------------------------------------------------------------------
 	//! Rearms the vehicle the player is in, or the nearest one to them (COA_VehicleRearmHelper)
-	void RearmVehicle(int playerId)
+	void AdminRearmVehicle(int playerId)
 	{
-		Rpc(RpcAsk_RearmVehicle, playerId);
+		Rpc(RpcAsk_AdminRearmVehicle, playerId);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -1844,13 +1844,13 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 
 	//------------------------------------------------------------------------------------------------
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
-	protected void RpcAsk_RearmVehicle(int playerId)
+	protected void RpcAsk_AdminRearmVehicle(int playerId)
 	{
 		if (!IsCallerStaff())
 			return;
 
 		// Telemetry: int
-		LogTelemetry("RpcAsk_RearmVehicle", COA_BandwidthTelemetryManager.EstimateSize_Int());
+		LogTelemetry("RpcAsk_AdminRearmVehicle", COA_BandwidthTelemetryManager.EstimateSize_Int());
 
 		int callerId = GetCallerPlayerId();
 		string playerName = GetGame().GetPlayerManager().GetPlayerName(playerId);

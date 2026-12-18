@@ -2455,7 +2455,7 @@ class COA_AdminMenu : ChimeraMenuBase
 		if (playerId == 0)
 			return;
 
-		COA_PlayerRplToAuthorityManager.GetInstance().RearmVehicle(playerId);
+		COA_PlayerRplToAuthorityManager.GetInstance().AdminRearmVehicle(playerId);
 	}
 	
 	//-----------------------------------------------------------------------------
@@ -3591,7 +3591,7 @@ class COA_AdminMenu : ChimeraMenuBase
 			}
 			case COA_EAdminContextAction.REARM_VEHICLE:
 			{
-				authorityManager.RearmVehicle(playerId);
+				authorityManager.AdminRearmVehicle(playerId);
 				break;
 			}
 			case COA_EAdminContextAction.UNSTUCK:
