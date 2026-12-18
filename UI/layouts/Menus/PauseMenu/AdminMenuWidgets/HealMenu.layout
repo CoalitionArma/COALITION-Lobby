@@ -15,7 +15,7 @@ FrameWidgetClass {
     OffsetBottom 414
    }
    Color 0.3968 0.4564 0.6038 1
-   Text "Heal a player, or repair the vehicle they're in."
+   Text "Heal a player, or repair or rearm the vehicle they're in."
    "Font Size" 14
    "Min Font Size" 10
    "Horizontal Alignment" Left
@@ -523,6 +523,83 @@ FrameWidgetClass {
    "Horizontal Alignment" Left
    "Vertical Alignment" Center
    FontProperties FontProperties "{6A6E110000000296}" {
+    Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+   }
+  }
+  SmartPanelWidgetClass "{7C0A5EA400000001}" {
+   Name "MenuButton2BG"
+   Slot FrameWidgetSlot "{7C0A5EA400000002}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -172
+    OffsetLeft -172
+    PositionY -184
+    OffsetTop -184
+    SizeX 509
+    OffsetRight -337
+    SizeY 40
+    OffsetBottom 144
+   }
+   "Z Order" 1
+   Color 0.011 0.0137 0.0212 1
+   style rounded_4px
+  }
+  ButtonWidgetClass "{7C0A5EA400000003}" {
+   Name "MenuButton2"
+   Slot FrameWidgetSlot "{7C0A5EA400000004}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -172
+    OffsetLeft -172
+    PositionY -184
+    OffsetTop -184
+    SizeX 509
+    OffsetRight -337
+    SizeY 40
+    OffsetBottom 144
+   }
+   Color 1 1 1 0
+   "Z Order" 2
+   components {
+    SCR_ButtonTextComponent "{62993E178E05DA3C}" {
+     m_bCanBeToggled 1
+     m_sTextWidgetName ""
+    }
+   }
+   {
+    TextWidgetClass "{7C0A5EA400000005}" {
+     Name "ActionButtonText"
+     Slot ButtonWidgetSlot "{62992E44F11398F5}" {
+     }
+     Text "Rearm vehicle"
+     "Font Size" 15
+     "Min Font Size" 11
+     Color 0.8632 0.8879 0.9301 1
+     FontProperties FontProperties "{7C0A5EA400000006}" {
+      Font "{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt"
+     }
+    }
+   }
+  }
+  TextWidgetClass "{7C0A5EA400000007}" {
+   Name "RearmHint"
+   Slot FrameWidgetSlot "{7C0A5EA400000008}" {
+    Anchor 0.5 0.5 0.5 0.5
+    PositionX -172
+    OffsetLeft -172
+    PositionY -138
+    OffsetTop -138
+    SizeX 509
+    OffsetRight -337
+    SizeY 36
+    OffsetBottom 102
+   }
+   Color 0.3968 0.4564 0.6038 1
+   Text "Refills the weapons and spare ammo of the vehicle the selected player is in, or the nearest one within 15 m."
+   "Font Size" 12
+   "Min Font Size" 10
+   "Horizontal Alignment" Left
+   "Vertical Alignment" Top
+   Wrap 1
+   FontProperties FontProperties "{7C0A5EA400000009}" {
     Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
    }
   }

@@ -2379,6 +2379,10 @@ class COA_AdminMenu : ChimeraMenuBase
 		menuButton1.m_OnClicked.Insert(HealPlayerVehicle);
 		searchButton0.m_OnClicked.Insert(SearchList0);
 
+		SCR_ButtonTextComponent menuButton2 = GetMenuButton("MenuButton2");
+		if (menuButton2)
+			menuButton2.m_OnClicked.Insert(RearmPlayerVehicle);
+
 		// Setup List Filters
 		SCR_ButtonTextComponent menuButtonTicketOpenToggle = GetMenuButton("OpenTicketFilterButton");
 		if (!menuButtonTicketOpenToggle)
@@ -2436,6 +2440,22 @@ class COA_AdminMenu : ChimeraMenuBase
 
 		// Heal player and vehicle
 		COA_PlayerRplToAuthorityManager.GetInstance().Heal(playerId, true, true);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Rearms the vehicle the selected player is in, or the nearest one to them
+	void RearmPlayerVehicle()
+	{
+		SCR_ListBoxComponent playerList = GetListBox("PlayerListBox0");
+		if (!playerList || playerList.GetSelectedItem() < 0)
+			return;
+
+		string playerName = TextWidget.Cast(playerList.GetElementComponent(playerList.GetSelectedItem()).GetRootWidget().FindAnyWidget("Text")).GetText();
+		int playerId = GetplayerIdFromName(playerName);
+		if (playerId == 0)
+			return;
+
+		COA_PlayerRplToAuthorityManager.GetInstance().RearmVehicle(playerId);
 	}
 	
 	//-----------------------------------------------------------------------------
@@ -3466,7 +3486,10 @@ class COA_AdminMenu : ChimeraMenuBase
 		{
 			rows += AddContextAction("Heal", COA_EAdminContextAction.HEAL);
 			if (SCR_CompartmentAccessComponent.GetVehicleIn(target))
+			{
 				rows += AddContextAction("Repair vehicle", COA_EAdminContextAction.REPAIR_VEHICLE);
+				rows += AddContextAction("Rearm vehicle", COA_EAdminContextAction.REARM_VEHICLE);
+			}
 
 			rows += AddContextAction("Unstuck", COA_EAdminContextAction.UNSTUCK);
 			if (localHasBody && !isSelf)
@@ -3564,6 +3587,11 @@ class COA_AdminMenu : ChimeraMenuBase
 			case COA_EAdminContextAction.REPAIR_VEHICLE:
 			{
 				authorityManager.Heal(playerId, true, true);
+				break;
+			}
+			case COA_EAdminContextAction.REARM_VEHICLE:
+			{
+				authorityManager.RearmVehicle(playerId);
 				break;
 			}
 			case COA_EAdminContextAction.UNSTUCK:

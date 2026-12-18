@@ -505,7 +505,14 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	//------------------------------------------------------------------------------------------------
 	void Heal(int playerId, bool logAction, bool isVehicle = false)
 	{
-		Rpc(RpcAsk_Heal, playerId, logAction, isVehicle); 
+		Rpc(RpcAsk_Heal, playerId, logAction, isVehicle);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Rearms the vehicle the player is in, or the nearest one to them (COA_VehicleRearmHelper)
+	void RearmVehicle(int playerId)
+	{
+		Rpc(RpcAsk_RearmVehicle, playerId);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -1833,6 +1840,37 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 			string logMessage = string.Format("%1 Was Healed/Vehicle Repaired", playerName);
 			m_RplBroadcastManager.LogAdminAction(logMessage, playerId, true, COA_EAdminLogLevel.Medium);
 		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RearmVehicle(int playerId)
+	{
+		if (!IsCallerStaff())
+			return;
+
+		// Telemetry: int
+		LogTelemetry("RpcAsk_RearmVehicle", COA_BandwidthTelemetryManager.EstimateSize_Int());
+
+		int callerId = GetCallerPlayerId();
+		string playerName = GetGame().GetPlayerManager().GetPlayerName(playerId);
+
+		IEntity vehicle = COA_VehicleRearmHelper.FindPlayerVehicle(playerId);
+		if (!vehicle)
+		{
+			m_RplBroadcastManager.SendHint(string.Format("%1 is not in or near a vehicle.", playerName), callerId);
+			return;
+		}
+
+		string summary;
+		if (!COA_VehicleRearmHelper.Rearm(vehicle, summary))
+		{
+			m_RplBroadcastManager.SendHint(string.Format("The vehicle near %1 has no weapons to rearm.", playerName), callerId);
+			return;
+		}
+
+		string logMessage = string.Format("%1's Vehicle Rearmed (%2)", playerName, summary);
+		m_RplBroadcastManager.LogAdminAction(logMessage, playerId, true, COA_EAdminLogLevel.Medium);
 	}
 	
 	//------------------------------------------------------------------------------------------------

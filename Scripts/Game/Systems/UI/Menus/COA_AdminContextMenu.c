@@ -25,6 +25,7 @@ enum COA_EAdminContextAction
 	ASSIGN_TICKET,
 	CLOSE_TICKET,
 	COPY_NAME,
+	REARM_VEHICLE,
 }
 
 //------------------------------------------------------------------------------------------------
