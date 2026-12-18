@@ -1,8 +1,10 @@
 FrameWidgetClass {
  Name "gameTimerFrame"
+ "Ignore Cursor" 1
  {
   ImageWidgetClass "{6A6B0E0000000001}" {
    Name "timeLeftBackground"
+   "Ignore Cursor" 1
    Slot FrameWidgetSlot "{6A6B0E0000000002}" {
     Anchor 1 1 1 1
     PositionX -232
@@ -19,6 +21,7 @@ FrameWidgetClass {
   }
   ImageWidgetClass "{6A6B0E0000000003}" {
    Name "timeLeftAccent"
+   "Ignore Cursor" 1
    Slot FrameWidgetSlot "{6A6B0E0000000004}" {
     Anchor 1 1 1 1
     PositionX -232
@@ -35,6 +38,7 @@ FrameWidgetClass {
   }
   TextWidgetClass "{6A6B0E0000000005}" {
    Name "timeLeftLabel"
+   "Ignore Cursor" 1
    Slot FrameWidgetSlot "{6A6B0E0000000006}" {
     Anchor 1 1 1 1
     PositionX -218
@@ -59,6 +63,7 @@ FrameWidgetClass {
   }
   TextWidgetClass "{6A6B0E0000000008}" {
    Name "timeLeftTimer"
+   "Ignore Cursor" 1
    Slot FrameWidgetSlot "{6A6B0E0000000009}" {
     Anchor 1 1 1 1
     PositionX -122
@@ -83,6 +88,7 @@ FrameWidgetClass {
   }
   FrameWidgetClass "{6A6B0E000000003D}" {
    Name "TicketDrawer"
+   "Ignore Cursor" 1
    Slot FrameWidgetSlot "{6A6B0E000000003E}" {
     Anchor 1 1 1 1
     PositionX -280
@@ -98,6 +104,7 @@ FrameWidgetClass {
    {
     ImageWidgetClass "{6A6B0E000000000B}" {
      Name "TicketTabBG"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E000000000C}" {
       Anchor 0 1 0 1
       PositionX 0
@@ -113,6 +120,7 @@ FrameWidgetClass {
     }
     ImageWidgetClass "{6A6B0E000000000D}" {
      Name "TicketTabAccent"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E000000000E}" {
       Anchor 0 1 0 1
       PositionX 0
@@ -128,6 +136,7 @@ FrameWidgetClass {
     }
     TextWidgetClass "{6A6B0E000000000F}" {
      Name "TicketTabArrow"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E0000000010}" {
       Anchor 0 1 0 1
       PositionX 0
@@ -151,6 +160,7 @@ FrameWidgetClass {
     }
     TextWidgetClass "{6A6B0E0000000012}" {
      Name "TicketTabLabel"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E0000000013}" {
       Anchor 0 1 0 1
       PositionX 0
@@ -174,6 +184,7 @@ FrameWidgetClass {
     }
     ImageWidgetClass "{6A6B0E0000000015}" {
      Name "TicketOneBackground"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E0000000016}" {
       Anchor 0 1 0 1
       PositionX 48
@@ -190,6 +201,7 @@ FrameWidgetClass {
     }
     ImageWidgetClass "{6A6B0E0000000017}" {
      Name "TicketOneImage"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E0000000018}" {
       Anchor 0 1 0 1
       PositionX 48
@@ -206,6 +218,7 @@ FrameWidgetClass {
     }
     TextWidgetClass "{6A6B0E0000000019}" {
      Name "TicketOneText"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E000000001A}" {
       Anchor 0 1 0 1
       PositionX 62
@@ -230,6 +243,7 @@ FrameWidgetClass {
     }
     TextWidgetClass "{6A6B0E000000001C}" {
      Name "TicketOneNumber"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E000000001D}" {
       Anchor 0 1 0 1
       PositionX 158
@@ -254,6 +268,7 @@ FrameWidgetClass {
     }
     ImageWidgetClass "{6A6B0E000000001F}" {
      Name "TicketTwoBackground"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E0000000020}" {
       Anchor 0 1 0 1
       PositionX 48
@@ -270,6 +285,7 @@ FrameWidgetClass {
     }
     ImageWidgetClass "{6A6B0E0000000021}" {
      Name "TicketTwoImage"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E0000000022}" {
       Anchor 0 1 0 1
       PositionX 48
@@ -286,6 +302,7 @@ FrameWidgetClass {
     }
     TextWidgetClass "{6A6B0E0000000023}" {
      Name "TicketTwoText"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E0000000024}" {
       Anchor 0 1 0 1
       PositionX 62
@@ -310,6 +327,7 @@ FrameWidgetClass {
     }
     TextWidgetClass "{6A6B0E0000000026}" {
      Name "TicketTwoNumber"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E0000000027}" {
       Anchor 0 1 0 1
       PositionX 158
@@ -334,6 +352,7 @@ FrameWidgetClass {
     }
     ImageWidgetClass "{6A6B0E0000000029}" {
      Name "TicketThreeBackground"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E000000002A}" {
       Anchor 0 1 0 1
       PositionX 48
@@ -350,6 +369,7 @@ FrameWidgetClass {
     }
     ImageWidgetClass "{6A6B0E000000002B}" {
      Name "TicketThreeImage"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E000000002C}" {
       Anchor 0 1 0 1
       PositionX 48
@@ -366,6 +386,7 @@ FrameWidgetClass {
     }
     TextWidgetClass "{6A6B0E000000002D}" {
      Name "TicketThreeText"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E000000002E}" {
       Anchor 0 1 0 1
       PositionX 62
@@ -390,6 +411,7 @@ FrameWidgetClass {
     }
     TextWidgetClass "{6A6B0E0000000030}" {
      Name "TicketThreeNumber"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E0000000031}" {
       Anchor 0 1 0 1
       PositionX 158
@@ -414,6 +436,7 @@ FrameWidgetClass {
     }
     ImageWidgetClass "{6A6B0E0000000033}" {
      Name "TicketFourBackground"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E0000000034}" {
       Anchor 0 1 0 1
       PositionX 48
@@ -430,6 +453,7 @@ FrameWidgetClass {
     }
     ImageWidgetClass "{6A6B0E0000000035}" {
      Name "TicketFourImage"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E0000000036}" {
       Anchor 0 1 0 1
       PositionX 48
@@ -446,6 +470,7 @@ FrameWidgetClass {
     }
     TextWidgetClass "{6A6B0E0000000037}" {
      Name "TicketFourText"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E0000000038}" {
       Anchor 0 1 0 1
       PositionX 62
@@ -470,6 +495,7 @@ FrameWidgetClass {
     }
     TextWidgetClass "{6A6B0E000000003A}" {
      Name "TicketFourNumber"
+     "Ignore Cursor" 1
      Slot FrameWidgetSlot "{6A6B0E000000003B}" {
       Anchor 0 1 0 1
       PositionX 158

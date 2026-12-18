@@ -119,7 +119,8 @@ class COA_RespawnMenu: ChimeraMenuBase
 		UnregisterInputHandlers();
 		m_Markers.Clear();
 
-		if (m_MapEntity)
+		// Only our own map - not one another menu (the spectator underneath) has open
+		if (m_MapEntity && m_MapEntity.IsOpen() && m_MapEntity.GetMapMenuRoot() == GetRootWidget())
 			m_MapEntity.CloseMap();
 	}
 

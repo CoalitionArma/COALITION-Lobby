@@ -961,14 +961,14 @@ class COA_SpectatorMenu: ChimeraMenuBase
 			return;
 		
 		int localPlayerId = SCR_PlayerController.GetLocalPlayerId();
-		Faction localPlayerFaction = COA_SlottingManager.GetInstance().GetPlayerSlotFaction(localPlayerId);
-		
-		// If player has no faction, don't restrict anything
+		Faction localPlayerFaction = COA_SlottingManager.GetInstance().GetSpectatorSideFilter(localPlayerId);
+
+		// No slot (or an admin): don't restrict anything
 		if (!localPlayerFaction)
 			return;
-		
+
 		string localFactionKey = localPlayerFaction.GetFactionKey();
-		
+
 		// Disable faction buttons that don't match the player's faction
 		if (localFactionKey != "BLUFOR" && m_wBluforButton)
 			m_wBluforButton.SetEnabled(false);
@@ -995,8 +995,8 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		if (m_Gamemode && m_Gamemode.m_bHideOtherSpectatorFactions)
 		{
 			int localPlayerId = SCR_PlayerController.GetLocalPlayerId();
-			Faction localPlayerFaction = slottingManager.GetPlayerSlotFaction(localPlayerId);
-			
+			Faction localPlayerFaction = slottingManager.GetSpectatorSideFilter(localPlayerId);
+
 			if (localPlayerFaction)
 			{
 				string localFactionKey = localPlayerFaction.GetFactionKey();
@@ -1470,10 +1470,10 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		
 		// Get the local spectator's faction
 		int localPlayerId = SCR_PlayerController.GetLocalPlayerId();
-		Faction localPlayerFaction = COA_SlottingManager.GetInstance().GetPlayerSlotFaction(localPlayerId);
-		
+		Faction localPlayerFaction = COA_SlottingManager.GetInstance().GetSpectatorSideFilter(localPlayerId);
+
 		if (!localPlayerFaction)
-			return true; // If local player has no faction, show all icons
+			return true; // No slot (or an admin): show all icons
 		
 		// Get the entity's faction
 		FactionAffiliationComponent factionComp = FactionAffiliationComponent.Cast(entity.FindComponent(FactionAffiliationComponent));
@@ -1600,10 +1600,10 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		
 		// Get the local spectator's faction
 		int localPlayerId = SCR_PlayerController.GetLocalPlayerId();
-		Faction localPlayerFaction = COA_SlottingManager.GetInstance().GetPlayerSlotFaction(localPlayerId);
-		
+		Faction localPlayerFaction = COA_SlottingManager.GetInstance().GetSpectatorSideFilter(localPlayerId);
+
 		if (!localPlayerFaction)
-			return true; // If local player has no faction, show all group icons
+			return true; // No slot (or an admin): show all group icons
 		
 		// Get the group's faction
 		Faction groupFaction = group.GetFaction();
@@ -2705,7 +2705,7 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		if (m_Gamemode && m_Gamemode.m_bHideOtherSpectatorFactions)
 		{
 			int localPlayerId = SCR_PlayerController.GetLocalPlayerId();
-			Faction localPlayerFaction = COA_SlottingManager.GetInstance().GetPlayerSlotFaction(localPlayerId);
+			Faction localPlayerFaction = COA_SlottingManager.GetInstance().GetSpectatorSideFilter(localPlayerId);
 			Faction targetFaction = GetGame().GetFactionManager().GetFactionByKey(slotData.GetSlotFactionKey());
 			
 			// Prevent spectating players from other factions
@@ -2769,6 +2769,14 @@ class COA_SpectatorMenu: ChimeraMenuBase
 
 		StopRadioListening();
 		GetGame().GetCallqueue().Remove(TryAutoFollowSquad);
+
+		// Close our map with the menu (U to the slotting menu, or a respawn, with the map up). Left
+		// open, SCR_MapEntity stays "open" with its root gone: the map UI components keep running and
+		// the scripted map markers were rebuilt on the workspace root, over every menu, eating clicks
+		// (CRF #1110, #1744, #1745). Only our own map, as the respawn menu does.
+		Widget ourMapRoot = m_wMapFrame;
+		if (m_MapEntity && m_MapEntity.IsOpen() && ourMapRoot && m_MapEntity.GetMapMenuRoot() == ourMapRoot)
+			CloseMap();
 
 		// Call parent class cleanup
 		super.OnMenuClose();
@@ -3122,7 +3130,7 @@ class COA_SpectatorMenu: ChimeraMenuBase
 
 		Faction localFaction;
 		if (m_Gamemode && m_Gamemode.m_bHideOtherSpectatorFactions)
-			localFaction = slottingManager.GetPlayerSlotFaction(SCR_PlayerController.GetLocalPlayerId());
+			localFaction = slottingManager.GetSpectatorSideFilter(SCR_PlayerController.GetLocalPlayerId());
 
 		array<int> playerIds = {};
 		GetGame().GetPlayerManager().GetPlayers(playerIds);
@@ -4041,7 +4049,7 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		bool hideOtherFactions = m_Gamemode && m_Gamemode.m_bHideOtherSpectatorFactions;
 		Faction localFaction;
 		if (hideOtherFactions)
-			localFaction = COA_SlottingManager.GetInstance().GetPlayerSlotFaction(SCR_PlayerController.GetLocalPlayerId());
+			localFaction = COA_SlottingManager.GetInstance().GetSpectatorSideFilter(SCR_PlayerController.GetLocalPlayerId());
 
 		array<COA_PlayerCharacter> characters;
 		if (m_Gamemode)
@@ -4131,7 +4139,13 @@ class COA_SpectatorMenu: ChimeraMenuBase
 	{
 		if (!m_MapEntity)
 			return;
-			
+
+		// Only while this menu is on top. Under the respawn menu the map entity is the respawn menu's
+		// own map: toggling here closed it (leaving its icons frozen on screen) and a second press opened
+		// ours underneath it as a second copy.
+		if (GetGame().GetMenuManager().GetTopMenu() != this)
+			return;
+
 		if (!m_MapEntity.IsOpen())
 		{
 			OpenMap();

@@ -61,9 +61,95 @@ class COA_PlayerHelper
 		// effectively idempotent here (re-transfers ownership, re-invokes m_OnPossessed) and matches
 		// the behaviour this path has always had on re-init.
 		if (playerController.GetControlledEntity() != character && RequestPossessSpawn(playerController, character))
+		{
+			// RequestSpawn returning true only means the request was sent. The authority can still drop
+			// or refuse it with nothing logged, which leaves the player on their dead body with a frozen
+			// camera, and the respawn screen can't help them either (#1754, deaths in aircraft).
+			RplComponent characterRpl = RplComponent.Cast(character.FindComponent(RplComponent));
+			if (characterRpl)
+				GetGame().GetCallqueue().CallLater(VerifyPossession, POSSESSION_CHECK_MS, false, playerController.GetPlayerId(), characterRpl.Id());
+
 			return;
+		}
 
 		playerController.SetInitialMainEntity(character);
+	}
+
+	protected static const int POSSESSION_CHECK_MS = 2000; //!< Possession is done within a few frames; this is far past that
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: if the possess-spawn for a character has not happened and the player is still on a dead
+	//! (or no) body, hand the character over directly and tell the client again.
+	//! \param[in] playerId
+	//! \param[in] characterId the character AssignCharacterToPlayer asked to give the player
+	protected static void VerifyPossession(int playerId, RplId characterId)
+	{
+		PlayerManager playerManager = GetGame().GetPlayerManager();
+		if (!playerManager.IsPlayerConnected(playerId))
+			return;
+
+		SCR_PlayerController playerController = SCR_PlayerController.Cast(playerManager.GetPlayerController(playerId));
+		IEntity character = COA_EntityHelper.GetEntityFromRplId(characterId);
+		if (!playerController || !character || character.IsDeleted())
+			return;
+
+		IEntity current = playerController.GetControlledEntity();
+		if (current == character)
+			return;
+
+		// Only a player left without a living body, or a spectator whose respawn into their slot's
+		// character didn't happen. One who has another living entity was given it on purpose since
+		// (a later respawn, Zeus) and keeps it.
+		if (current && !IsDeadCharacter(current) && !(COA_EntityHelper.IsSpectator(current) && IsPlayerSlotCharacter(playerId, characterId)))
+			return;
+
+		// The character has to still be free for the player
+		if (IsDeadCharacter(character) || playerManager.GetPlayerIdFromControlledEntity(character) != 0)
+			return;
+
+		IEntity vehicle;
+		if (current)
+			vehicle = CompartmentAccessComponent.GetVehicleIn(current);
+
+		Print(string.Format("[Coalition Lobby] WARNING: possess-spawn of %1 for player %2 did not happen (player still on %3, in vehicle %4) - assigning it directly",
+			character, playerId, current, vehicle), LogLevel.WARNING);
+
+		playerController.SetInitialMainEntity(character);
+
+		if (playerController.GetControlledEntity() != character)
+		{
+			Print(string.Format("[Coalition Lobby] ERROR: player %1 could not be given control of %2 (still on %3, in vehicle %4)",
+				playerId, character, playerController.GetControlledEntity(), vehicle), LogLevel.ERROR);
+			return;
+		}
+
+		// The client's set-up for this character gives up after a few seconds when the character never
+		// streams in, and one the player doesn't control may not, so send it again now that they do
+		COA_RplBroadcastManager broadcastManager = COA_RplBroadcastManager.GetInstance();
+		if (broadcastManager)
+			broadcastManager.InitilizePlayerBroadcast(playerId, characterId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected static bool IsPlayerSlotCharacter(int playerId, RplId characterId)
+	{
+		COA_SlottingManager slottingManager = COA_SlottingManager.GetInstance();
+		if (!slottingManager)
+			return false;
+
+		COA_SlotData slotData = slottingManager.GetPlayerSlotData(playerId);
+		return slotData && slotData.GetSlotCurrentCharacter() == characterId;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected static bool IsDeadCharacter(IEntity entity)
+	{
+		ChimeraCharacter chimera = ChimeraCharacter.Cast(entity);
+		if (!chimera)
+			return false;
+
+		CharacterControllerComponent controller = chimera.GetCharacterController();
+		return controller && controller.IsDead();
 	}
 
 	//------------------------------------------------------------------------------------------------

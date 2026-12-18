@@ -10,8 +10,10 @@ modded class SCR_MapMarkersUI
 
 	// Map entity reference
 	static SCR_MapEntity m_MapEntity;
-	// Flag to track if the map is currently open
-	static bool m_bIsMapOpen = false;
+	// This component's map is open. Per instance: each map configuration has its own SCR_MapMarkersUI,
+	// and a static flag let a stale one (whose map menu was gone) rebuild its markers while another map
+	// was open - with its root gone they landed on the workspace root, over every menu (CRF #1110).
+	protected bool m_bIsMapOpen = false;
 
 	// Array to store time values for marker updates
 	protected ref array<float> m_aMarkerUpdateTimes = {};
@@ -41,6 +43,7 @@ modded class SCR_MapMarkersUI
 		
 		// Schedule marker initialization
 		GetGame().GetCallqueue().Call(LoadStoredMarkers);
+		m_PlayerScriptedMarkerManager.GetOnMarkerUpdate().Remove(LoadStoredMarkers); // never twice
 		m_PlayerScriptedMarkerManager.GetOnMarkerUpdate().Insert(LoadStoredMarkers);
 	}
 	
@@ -48,20 +51,22 @@ modded class SCR_MapMarkersUI
 	// Loads and creates markers from player's stored data
 	void LoadStoredMarkers()
 	{
-		// Do not create widgets when the map is not open
-		if (!m_bIsMapOpen)
+		// Do not create widgets when the map is not open, or its layout is gone (the menu hosting it
+		// closed without closing the map). CreateWidgets with a null parent puts them on the workspace
+		// root: visible and clickable over every menu.
+		if (!m_bIsMapOpen || !m_RootWidget || !m_PlayerScriptedMarkerManager)
 			return;
-		
+
+		// Clean up any existing markers - also when the last one was removed
+		CleanupExistingMarkers();
+
 		// Get stored marker data from player controller
 		array<string> markerDataArray = m_PlayerScriptedMarkerManager.GetScriptedMarkersArray();
-		
+
 		// Return if no markers to display
 		if(!markerDataArray || markerDataArray.IsEmpty())
 			return;
-		
-		// Clean up any existing markers
-		CleanupExistingMarkers();
-		
+
 		// Create each marker from the stored data
 		foreach(int index, string markerData : markerDataArray)
 		{	
@@ -75,7 +80,8 @@ modded class SCR_MapMarkersUI
 	{
 		foreach(Widget markerWidget, string data : m_mMarkerWidgetData)
 		{
-			delete markerWidget;
+			if (markerWidget)
+				markerWidget.RemoveFromHierarchy();
 		}
 		
 		m_mMarkerWidgetData.Clear();
@@ -85,12 +91,16 @@ modded class SCR_MapMarkersUI
 	// Creates a single marker from the provided data string
 	protected void CreateMarkerFromData(string markerData)
 	{
+		// Never on the workspace root (see LoadStoredMarkers)
+		if (!m_RootWidget)
+			return;
+
 		// Parse marker data
 		TStringArray markerProperties = {};
 		markerData.Split("||", markerProperties, false);
 		if (markerProperties.Count() < 7)
 			return;
-		
+
 		// Create marker widget
 		Widget markerWidget = GetGame().GetWorkspace().CreateWidgets("{DD15734EB89D74E2}UI/layouts/Map/MapMarkerBase.layout", m_RootWidget);
 		

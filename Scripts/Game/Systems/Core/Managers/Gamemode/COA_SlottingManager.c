@@ -856,7 +856,28 @@ class COA_SlottingManager : ScriptComponent
 			
 		return factionManager.GetFactionByKey(factionKey);
 	}
-	
+
+	//------------------------------------------------------------------------------------------------
+	//! The only side a spectator may see and follow under the mission's "Hide other sides from
+	//! spectators" setting, or null when they may see every side: the setting is off, the player holds
+	//! no slot (joined to spectate or never slotted), or they're an admin.
+	//! Decided by the slot the player holds, never by a faction fallback: GetPlayerSlotFaction() calls
+	//! slotless players CIV, which hid every player from them in missions without CIV slots. A player
+	//! really slotted on CIV (hostages) is still limited to CIV.
+	//! \param[in] playerId
+	//! \return the side to limit the spectator to, or null for no limit
+	Faction GetSpectatorSideFilter(int playerId)
+	{
+		COA_Gamemode gamemode = COA_Gamemode.GetInstance();
+		if (!gamemode || !gamemode.m_bHideOtherSpectatorFactions)
+			return null;
+
+		if (SCR_Global.IsAdmin(playerId))
+			return null;
+
+		return GetPlayerSlotFaction(playerId, true);
+	}
+
 	//------------------------------------------------------------------------------------------------
 	ResourceName GetPlayerSlotResource(int playerId)
 	{

@@ -348,10 +348,13 @@ class COA_ManualMarker : GenericEntity
 		if (!IsCurrentFactionVisibility())
 			return;
 		
-		// Get map frame
-		Widget mapFrame = m_MapEntity.GetMapMenuRoot().FindAnyWidget(SCR_MapConstants.MAP_FRAME_NAME);
-		if (!mapFrame) mapFrame = m_MapEntity.GetMapMenuRoot();
-		if (!mapFrame) return; // Somethig gone wrong
+		// Get map frame. No menu root: the map's menu closed without closing it - nothing to draw on
+		Widget mapRoot = m_MapEntity.GetMapMenuRoot();
+		if (!mapRoot)
+			return;
+
+		Widget mapFrame = mapRoot.FindAnyWidget(SCR_MapConstants.MAP_FRAME_NAME);
+		if (!mapFrame) mapFrame = mapRoot;
 		
 		// Create and init marker
 		m_wRoot = GetGame().GetWorkspace().CreateWidgets(m_sMarkerPrefab, mapFrame);

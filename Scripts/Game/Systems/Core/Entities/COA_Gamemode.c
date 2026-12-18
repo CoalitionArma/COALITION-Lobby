@@ -68,6 +68,7 @@ class COA_Gamemode : SCR_BaseGameMode
 
 	protected static const int DEAD_SLOT_RELEASE_MS = 300000; //!< How long a dead player's slot waits for them after they leave (respawn missions)
 	protected static const int BODILESS_CHECK_MS = 1000; //!< Wait after a player's body is deleted before re-initializing a player left without one
+	protected static const int DEATH_CHECK_MS = 2000; //!< Wait after a player's character dies before checking OnPlayerKilled handled it
 	
 	[Attribute("45", UIWidgets.Hidden)]
 	int m_iTimeLimitMinutes;
@@ -936,10 +937,29 @@ class COA_Gamemode : SCR_BaseGameMode
 		if (COA_GearscriptCharacter.Cast(entity))
 			m_GarbageManager.m_aDeadBodies.Insert(entity);
 
+		int victimPlayerId = GetGame().GetPlayerManager().GetPlayerIdFromControlledEntity(entity);
+
+		// A player's own death goes on to OnPlayerKilled, which marks the slot dead and moves the player
+		// to respawn or spectator. If that is skipped or breaks off part way, the player is left on their
+		// corpse for good (#1754, deaths in aircraft), so check it happened.
+		if (m_SlottingManager && victimPlayerId > 0)
+		{
+			RplComponent bodyRpl = RplComponent.Cast(entity.FindComponent(RplComponent));
+			if (bodyRpl)
+			{
+				string deathKillerName;
+				int deathKillerId = instigator.GetInstigatorPlayerID();
+				if (deathKillerId > 0)
+					deathKillerName = GetGame().GetPlayerManager().GetPlayerName(deathKillerId);
+
+				GetGame().GetCallqueue().CallLater(EnsureSlotDeathHandled, DEATH_CHECK_MS, false, victimPlayerId, bodyRpl.Id(), deathKillerName);
+			}
+		}
+
 		// A slotted body killed while its player is disconnected never reaches OnPlayerKilled (no
 		// player controls it), so record the death here. Without this the slot stays "alive" and
 		// the returning player would be handed a fresh body - a free life in a one-life mission.
-		if (m_SlottingManager && GetGame().GetPlayerManager().GetPlayerIdFromControlledEntity(entity) <= 0)
+		if (m_SlottingManager && victimPlayerId <= 0)
 		{
 			int slotID = m_SlottingManager.GetCharacterSlotID(entity);
 			if (slotID != -1 && !m_SlottingManager.GetSlotData(slotID).GetIsDeadSlot())
@@ -955,6 +975,40 @@ class COA_Gamemode : SCR_BaseGameMode
 				GetGame().GetCallqueue().CallLater(ReleaseDeadSlot, DEAD_SLOT_RELEASE_MS, false, slotID, m_SlottingManager.GetSlotData(slotID).GetSlotCurrentPlayerId());
 			}
 		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: a player's slot character died DEATH_CHECK_MS ago. OnPlayerKilled should have marked the
+	//! slot dead by now; if the player is still on that body with the slot alive, it never did.
+	//! \param[in] playerId
+	//! \param[in] bodyId the character that died
+	//! \param[in] killerName shown to spectators
+	protected void EnsureSlotDeathHandled(int playerId, RplId bodyId, string killerName)
+	{
+		if (!m_SlottingManager || m_GamemodeState != COA_EGamemodeState.GAME)
+			return;
+
+		PlayerManager playerManager = GetGame().GetPlayerManager();
+		if (!playerManager.IsPlayerConnected(playerId))
+			return;
+
+		// A deleted body is OnPlayerDeleted's job
+		IEntity body = COA_EntityHelper.GetEntityFromRplId(bodyId);
+		if (!body || body.IsDeleted())
+			return;
+
+		// Moved on already (spectator, respawn)
+		if (playerManager.GetPlayerControlledEntity(playerId) != body || m_aPendingPlayerInitializations.Contains(playerId))
+			return;
+
+		COA_SlotData slotData = m_SlottingManager.GetSlotData(m_SlottingManager.GetCharacterSlotID(body));
+		if (!slotData || slotData.GetSlotCurrentPlayerId() != playerId || slotData.GetIsDeadSlot() || !IsCharacterDead(body))
+			return;
+
+		Print(string.Format("[Coalition Lobby] WARNING: death of player %1 (%2, in vehicle %3) was not handled by OnPlayerKilled - handling it now",
+			playerId, body, CompartmentAccessComponent.GetVehicleIn(body)), LogLevel.WARNING);
+
+		HandleSlotPlayerDeath(playerId, body, killerName);
 	}
 	
 //=============================================================================================================================================================================================================================================================================================================================================================

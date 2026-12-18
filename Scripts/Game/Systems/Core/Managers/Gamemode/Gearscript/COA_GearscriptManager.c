@@ -743,6 +743,7 @@ class COA_GearscriptManager : ScriptComponent
 			
 		COA_CharacterIdentity gsCharIdentity = LoadIdentityConfig(gearConfig.m_FactionIdentity);
 		
+		bool voiceSet;
 		if (gsCharIdentity)
 		{
 			COA_Character_Visual_Identity gsVisIdentity;
@@ -764,14 +765,57 @@ class COA_GearscriptManager : ScriptComponent
 			{
 	        		sndIdentity.SetVoiceID(gsSndIdentity.m_VoiceID);
 				sndIdentity.SetPitch(gsSndIdentity.m_VoicePitch);
+				voiceSet = true;
 			};
-			
-			// Apply it here, then send it to every client: SetIdentity replicates, CommitChanges alone
-			// only rebuilds the character on this machine
-	        identityComp.CommitChanges();
-			identityComp.SetIdentity(identityComp.GetIdentity());
 		};
+		
+		// No voice in the gearscript's identity config (or no identity config at all): use the side's
+		// voices from its faction identity (COA_Lobby.et: BLUFOR US, OPFOR Soviet, INDFOR FIA). The
+		// character prefab overrides its identity, so the faction's voices are never picked otherwise.
+		if (!voiceSet)
+			voiceSet = SetFactionVoice(factionKey, sndIdentity);
+		
+		if (!gsCharIdentity && !voiceSet)
+			return;
+		
+		// Apply it here, then send it to every client: SetIdentity replicates, CommitChanges alone
+		// only rebuilds the character on this machine
+        identityComp.CommitChanges();
+		identityComp.SetIdentity(identityComp.GetIdentity());
     }
+	
+	//------------------------------------------------------------------------------------------------
+	//! Copy a random voice from the faction's identity ("Identity of soldiers") onto a sound identity
+	//! \param[in] factionKey Faction to take the voice from
+	//! \param[in] sndIdentity Sound identity to change
+	//! \return true if a voice was set
+	protected bool SetFactionVoice(FactionKey factionKey, notnull SoundIdentity sndIdentity)
+	{
+		FactionManager factionManager = GetGame().GetFactionManager();
+		if (!factionManager)
+			return false;
+		
+		Faction faction = factionManager.GetFactionByKey(factionKey);
+		if (!faction)
+			return false;
+		
+		FactionIdentity factionIdentity = faction.GetFactionIdentity();
+		if (!factionIdentity)
+			return false;
+		
+		array<ref SoundIdentity> factionVoices = {};
+		factionIdentity.GetSoundIdentities(factionVoices);
+		if (factionVoices.IsEmpty())
+			return false;
+		
+		SoundIdentity factionVoice = factionVoices.GetRandomElement();
+		if (!factionVoice)
+			return false;
+		
+		sndIdentity.SetVoiceID(factionVoice.GetVoiceID());
+		sndIdentity.SetPitch(factionVoice.GetPitch());
+		return true;
+	}
 	
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 ROLE CONFIG ACCESSORS/LOADERS

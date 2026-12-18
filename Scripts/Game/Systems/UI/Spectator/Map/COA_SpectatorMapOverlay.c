@@ -1242,7 +1242,7 @@ class COA_SpectatorMapOverlay : Managed
 			bool hideOtherFactions = gamemode && gamemode.m_bHideOtherSpectatorFactions;
 			Faction localFaction;
 			if (hideOtherFactions)
-				localFaction = COA_SlottingManager.GetInstance().GetPlayerSlotFaction(SCR_PlayerController.GetLocalPlayerId());
+				localFaction = COA_SlottingManager.GetInstance().GetSpectatorSideFilter(SCR_PlayerController.GetLocalPlayerId());
 
 			array<COA_ThrownGrenade> grenades = {};
 			tracker.GetActiveGrenades(grenades);
@@ -1626,7 +1626,8 @@ class COA_SpectatorMapOverlay : Managed
 		if (!gamemode || !gamemode.m_bHideOtherSpectatorFactions)
 			return true;
 
-		Faction localFaction = COA_SlottingManager.GetInstance().GetPlayerSlotFaction(SCR_PlayerController.GetLocalPlayerId());
+		// Null without a slot or for an admin: every side
+		Faction localFaction = COA_SlottingManager.GetInstance().GetSpectatorSideFilter(SCR_PlayerController.GetLocalPlayerId());
 		if (!localFaction)
 			return true;
 

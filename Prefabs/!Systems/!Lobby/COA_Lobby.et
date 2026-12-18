@@ -1029,6 +1029,32 @@ COA_Gamemode : "{1B76F75A3175E85C}Prefabs/MP/Modes/Plain/GameMode_Plain.et" {
       m_sNameUpper "OPFOR"
      }
      "Identity of soldiers" FactionIdentity "{62D8F84F060C0F95}" : "{CA5DDD91CE5C7824}Configs/Identities/COA_DefaultFactionIdentity.conf" {
+      SoundIdentityArray {
+       SoundIdentity "{62D8F84F4058FF0E}" {
+        VoiceID 101
+        VoicePitch 0
+       }
+       SoundIdentity "{62D8F84F4058FF0A}" {
+        VoiceID 101
+        VoicePitch 0.8
+       }
+       SoundIdentity "{62D8F84F4058FF09}" {
+        VoiceID 101
+        VoicePitch -1
+       }
+       SoundIdentity "{62D8F84F405887F1}" {
+        VoiceID 102
+        VoicePitch 0
+       }
+       SoundIdentity "{62D8F84F405887FF}" {
+        VoiceID 102
+        VoicePitch 0.9
+       }
+       SoundIdentity "{62D8F84F405887FC}" {
+        VoiceID 102
+        VoicePitch -1
+       }
+      }
      }
      m_iOrder 1
      m_OutlineFactionColor 0.168 0.006 0.007 1
@@ -1578,6 +1604,32 @@ COA_Gamemode : "{1B76F75A3175E85C}Prefabs/MP/Modes/Plain/GameMode_Plain.et" {
       m_sNameUpper "INDFOR"
      }
      "Identity of soldiers" FactionIdentity "{6864102F1A4666FE}" : "{CA5DDD91CE5C7824}Configs/Identities/COA_DefaultFactionIdentity.conf" {
+      SoundIdentityArray {
+       SoundIdentity "{62D8F84F4058FF0E}" {
+        VoiceID 201
+        VoicePitch 0
+       }
+       SoundIdentity "{62D8F84F4058FF0A}" {
+        VoiceID 201
+        VoicePitch 1
+       }
+       SoundIdentity "{62D8F84F4058FF09}" {
+        VoiceID 201
+        VoicePitch -1
+       }
+       SoundIdentity "{62D8F84F405887F1}" {
+        VoiceID 202
+        VoicePitch 0
+       }
+       SoundIdentity "{62D8F84F405887FF}" {
+        VoiceID 202
+        VoicePitch 1
+       }
+       SoundIdentity "{62D8F84F405887FC}" {
+        VoiceID 202
+        VoicePitch -1
+       }
+      }
      }
      m_iOrder 2
      m_OutlineFactionColor 0.001 0.082 0.023 1
