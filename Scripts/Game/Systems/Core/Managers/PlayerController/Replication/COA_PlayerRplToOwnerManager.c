@@ -61,26 +61,29 @@ class COA_PlayerRplToOwnerManager : ScriptComponent
 	void ReceiveOpenTickets(int playerID, array<int> tickets)
 	{
 		// Never hand Rpc() a null array
-		if (!tickets)
-			tickets = {};
+		// (a parameter is a weak reference, so the replacement array needs a local to own it)
+		array<int> safeTickets = tickets;
+		if (!safeTickets)
+			safeTickets = {};
 
 		if (IsLocallyOwned())
-			RpcDo_ReceiveOpenTickets(playerID, tickets);
+			RpcDo_ReceiveOpenTickets(playerID, safeTickets);
 		else
-			Rpc(RpcDo_ReceiveOpenTickets, playerID, tickets);
+			Rpc(RpcDo_ReceiveOpenTickets, playerID, safeTickets);
 	}
 
 	//------------------------------------------------------------------------------------------------
 	void ReceiveTicketMessages(int playerID, array<ref COA_TicketMessageData> messages)
 	{
 		// Never hand Rpc() a null array (a closed ticket has no message list)
-		if (!messages)
-			messages = {};
+		array<ref COA_TicketMessageData> safeMessages = messages;
+		if (!safeMessages)
+			safeMessages = {};
 
 		if (IsLocallyOwned())
-			RpcDo_ReceiveTicketMessages(playerID, messages);
+			RpcDo_ReceiveTicketMessages(playerID, safeMessages);
 		else
-			Rpc(RpcDo_ReceiveTicketMessages, playerID, messages);
+			Rpc(RpcDo_ReceiveTicketMessages, playerID, safeMessages);
 	}
 
 	//------------------------------------------------------------------------------------------------
