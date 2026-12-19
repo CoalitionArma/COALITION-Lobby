@@ -73,8 +73,8 @@ ButtonWidgetClass {
           OffsetLeft 26
           PositionY 0
           OffsetTop 0
-          SizeX -38
-          OffsetRight 12
+          SizeX -62
+          OffsetRight 36
           SizeY 0
           OffsetBottom 0
          }
@@ -87,6 +87,36 @@ ButtonWidgetClass {
          Wrap 0
          FontProperties FontProperties "{6A62000000000013}" {
           Font "{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt"
+         }
+        }
+        ButtonWidgetClass "{6B10C1A000000001}" : "{6B10A1C0D2E3F414}UI/layouts/WidgetLibrary/COA_IconButton.layout" {
+         Name "MuteButton"
+         Slot FrameWidgetSlot "{6B10B00500000001}" {
+          Anchor 1 0.5 1 0.5
+          PositionX -30
+          OffsetLeft -30
+          PositionY -12
+          OffsetTop -12
+          SizeX 24
+          OffsetRight 6
+          SizeY 24
+          OffsetBottom -12
+         }
+         "no focus" 1
+         components {
+          COA_IconButtonComponent "{6B10B00500000002}" {
+           m_sTexture "{D17288006833490F}UI/Textures/Icons/icons_wrapperUI-32.imageset"
+           m_sImageName "sound-on"
+           m_fIconSize 18
+           m_fWidth 24
+           m_fHeight 24
+           m_bHiddenAtStart 1
+           m_IdleColor 1 1 1 0
+           m_IdleIconColor 0.3968 0.4564 0.6038 1
+           m_ActiveColor 1 1 1 0
+           m_ActiveIconColor 0.807 0.117 0.117 1
+           m_fDisabledOpacity 1
+          }
          }
         }
        }

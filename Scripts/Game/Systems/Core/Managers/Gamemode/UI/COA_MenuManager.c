@@ -409,6 +409,128 @@ class COA_MenuManager : ScriptComponent
 	}
 	
 //=============================================================================================================================================================================================================================================================================================================================================================
+//	 SPECTATOR MUTE
+//=============================================================================================================================================================================================================================================================================================================================================================
+
+	[RplProp(onRplName: "OnSpectatorMutesReplicated")]
+	protected ref array<int> m_aSpectatorMutedPlayers = {};				//!< Muted players' IDs, read by every client
+
+	protected ref set<string> m_MutedIdentities = new set<string>();		//!< Server: muted accounts, kept across reconnects
+	protected ref ScriptInvoker m_OnSpectatorMutesChanged = new ScriptInvoker();	//!< Fired on every machine when the muted list changes
+
+	//------------------------------------------------------------------------------------------------
+	//! True when the player's spectator channel voice is muted for everyone
+	//! \param[in] playerId
+	//! \return
+	bool IsSpectatorMuted(int playerId)
+	{
+		return m_aSpectatorMutedPlayers.Contains(playerId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Fired on every machine when the muted list changes
+	ScriptInvoker GetOnSpectatorMutesChanged()
+	{
+		return m_OnSpectatorMutesChanged;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Mutes or unmutes a player's spectator channel voice and logs it to staff
+	//! \param[in] staffId player who asked
+	//! \param[in] targetId
+	//! \param[in] muted
+	//! \return false when refused: the target isn't connected, is already in that state, or is staff (mute only)
+	bool SetSpectatorMuted_S(int staffId, int targetId, bool muted)
+	{
+		if (!Replication.IsServer())
+			return false;
+
+		PlayerManager playerManager = GetGame().GetPlayerManager();
+		if (!playerManager.IsPlayerConnected(targetId) || IsSpectatorMuted(targetId) == muted)
+			return false;
+
+		COA_PermissionManager permissionManager = COA_PermissionManager.GetInstance();
+		if (muted && (SCR_Global.IsAdmin(targetId) || (permissionManager && permissionManager.IsModerator(targetId))))
+			return false;
+
+		ApplySpectatorMute_S(targetId, SCR_PlayerIdentityUtils.GetPlayerIdentityId(targetId), muted);
+
+		string verb = "Unmuted";
+		if (muted)
+			verb = "Muted";
+
+		COA_RplBroadcastManager broadcastManager = COA_RplBroadcastManager.GetInstance();
+		if (broadcastManager)
+			broadcastManager.LogAdminAction(string.Format("%1 %2 %3 In Spectator Voice", playerManager.GetPlayerName(staffId), verb, playerManager.GetPlayerName(targetId)), targetId, true, COA_EAdminLogLevel.High);
+
+		return true;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Mutes a muted account again under its new player ID
+	//! \param[in] playerId
+	//! \param[in] identityId
+	void OnPlayerJoined_S(int playerId, string identityId)
+	{
+		if (identityId.IsEmpty() || !m_MutedIdentities.Contains(identityId) || IsSpectatorMuted(playerId))
+			return;
+
+		m_aSpectatorMutedPlayers.Insert(playerId);
+		OnSpectatorMutesChanged_S();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Drops the player ID from the list; the account stays muted
+	//! \param[in] playerId
+	void OnPlayerLeft_S(int playerId)
+	{
+		if (!IsSpectatorMuted(playerId))
+			return;
+
+		m_aSpectatorMutedPlayers.RemoveItem(playerId);
+		OnSpectatorMutesChanged_S();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] playerId
+	//! \param[in] identityId empty: muted by player ID for this connection only
+	//! \param[in] muted
+	protected void ApplySpectatorMute_S(int playerId, string identityId, bool muted)
+	{
+		if (muted)
+		{
+			if (!identityId.IsEmpty())
+				m_MutedIdentities.Insert(identityId);
+
+			if (!IsSpectatorMuted(playerId))
+				m_aSpectatorMutedPlayers.Insert(playerId);
+		}
+		else
+		{
+			if (!identityId.IsEmpty())
+				m_MutedIdentities.RemoveItem(identityId);
+
+			m_aSpectatorMutedPlayers.RemoveItem(playerId);
+		}
+
+		OnSpectatorMutesChanged_S();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Replicates the list; the server fires the invoker itself, as the RplProp callback runs only on clients
+	protected void OnSpectatorMutesChanged_S()
+	{
+		Replication.BumpMe();
+		m_OnSpectatorMutesChanged.Invoke();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void OnSpectatorMutesReplicated()
+	{
+		m_OnSpectatorMutesChanged.Invoke();
+	}
+
+//=============================================================================================================================================================================================================================================================================================================================================================
 //	 HELPER METHODS
 //=============================================================================================================================================================================================================================================================================================================================================================
 	

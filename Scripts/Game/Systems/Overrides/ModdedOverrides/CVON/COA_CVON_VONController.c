@@ -261,6 +261,14 @@ modded class SCR_VONController
 		
 		if (SpectatorCheck(playerId))
 		{
+			// Muted by staff: silent to everyone
+			if (m_CRFMenuManager && m_CRFMenuManager.IsSpectatorMuted(playerId))
+			{
+				outLeft = 0;
+				outRight = 0;
+				return;
+			}
+
 			if (!m_RespawnManager)
 				m_RespawnManager = COA_RespawnManager.GetInstance();
 			
@@ -343,6 +351,11 @@ modded class SCR_VONController
 		{
 			left = 1;
 			right = 1;
+			if (m_CRFMenuManager && m_CRFMenuManager.IsSpectatorMuted(playerId))
+			{
+				left = 0;
+				right = 0;
+			}
 			return true;
 		}
 

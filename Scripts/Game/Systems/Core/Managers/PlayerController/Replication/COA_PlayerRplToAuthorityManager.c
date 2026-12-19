@@ -430,6 +430,15 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! Staff only: mutes or unmutes a player's spectator channel voice
+	//! \param[in] targetId
+	//! \param[in] muted
+	void SetSpectatorMuted(int targetId, bool muted)
+	{
+		Rpc(RpcAsk_SetSpectatorMuted, targetId, muted);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	void SpawnOnGroup(int playerId, int playerIDToSpawnOn, int groupID, bool logAction)
 	{
 		Rpc(RpcAsk_SpawnOnGroup, playerId, playerIDToSpawnOn, groupID, logAction); 
@@ -1290,6 +1299,22 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		}
 
 		m_MenuManager.AddPlayerToChannel(playerId, channel, false);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_SetSpectatorMuted(int targetId, bool muted)
+	{
+		if (!IsCallerStaff())
+			return;
+
+		// Telemetry: int + bool
+		int bytes = COA_BandwidthTelemetryManager.EstimateSize_Int();
+		bytes += COA_BandwidthTelemetryManager.EstimateSize_Bool();
+		LogTelemetry("RpcAsk_SetSpectatorMuted", bytes);
+
+		if (m_MenuManager)
+			m_MenuManager.SetSpectatorMuted_S(GetCallerPlayerId(), targetId, muted);
 	}
 
 

@@ -589,6 +589,11 @@ class COA_Gamemode : SCR_BaseGameMode
 		if (IsMaster() && !playerGUID.IsEmpty())
 			m_mPlayerGuidById.Set(iPlayerID, playerGUID);
 
+		// A spectator-muted account stays muted after a reconnect
+		COA_MenuManager menuManager = COA_MenuManager.GetInstance();
+		if (IsMaster() && menuManager)
+			menuManager.OnPlayerJoined_S(iPlayerID, playerGUID);
+
 		// Check if player is the mission designer and grant admin chat
 		SCR_MissionHeader missionHeader = SCR_MissionHeader.Cast(GetGame().GetMissionHeader());
 
@@ -622,6 +627,10 @@ class COA_Gamemode : SCR_BaseGameMode
 
 			if (m_SlottingManager)
 				m_SlottingManager.OnPlayerLeft(playerId);
+
+			COA_MenuManager menuManager = COA_MenuManager.GetInstance();
+			if (menuManager)
+				menuManager.OnPlayerLeft_S(playerId);
 		}
 
 		m_OnPlayerDisconnected.Invoke(playerId, cause, timeout);

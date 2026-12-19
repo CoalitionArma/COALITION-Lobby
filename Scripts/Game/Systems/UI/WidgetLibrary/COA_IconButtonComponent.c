@@ -115,6 +115,19 @@ class COA_IconButtonComponent : SCR_ButtonBaseComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! Shows another image of m_sTexture; does nothing without m_sTexture
+	//! \param[in] imageName image name in m_sTexture
+	void SetIcon(string imageName)
+	{
+		if (!m_wIcon || m_sTexture.IsEmpty())
+			return;
+
+		m_sImageName = imageName;
+		m_wIcon.LoadImageFromSet(0, m_sTexture, imageName);
+		m_wIcon.SetSize(m_fIconSize, m_fIconSize);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	void SetShown(bool shown)
 	{
 		m_wRoot.SetVisible(shown);

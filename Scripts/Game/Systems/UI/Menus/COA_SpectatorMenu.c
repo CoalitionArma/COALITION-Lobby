@@ -280,6 +280,9 @@ class COA_SpectatorMenu: ChimeraMenuBase
 			// remains as a fallback for structural channel create/remove.
 			m_MenuManager.GetOnPlayerChannelChanged().Insert(OnPlayerChannelChanged);
 		}
+
+		// Mute buttons and icons in the channel list follow the muted list
+		m_MenuManager.GetOnSpectatorMutesChanged().Insert(OnSpectatorMutesChanged);
 		
 		// Update slots and register for slot updates
 		UpdateSlots();
@@ -2119,11 +2122,110 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		COA_ListBoxElementComponent playerComponent = m_wVONChannels.GetCRFElementComponent(playerIndex);
 		if (playerComponent)
 		{
-			playerComponent.m_iPlayerId = SCR_PlayerController.GetLocalPlayerId();
+			playerComponent.m_iPlayerId = playerId;
 			playerComponent.m_bIsPlayer = true;
+			SetupMuteButton(playerComponent, playerId);
 		}
 
 		m_mChannelPlayerRowIndex.Get(channelIndex).Set(playerId, playerIndex);
+	}
+
+	protected const string MUTE_BUTTON_NAME = "MuteButton";	//!< COA_IconButton in PlayerListboxElementVON.layout
+	protected const string MUTED_ICON = "sound-off";		//!< wrapperUI-32 image for a muted player
+	protected const string UNMUTED_ICON = "sound-on";		//!< wrapperUI-32 image for an unmuted player
+
+	//------------------------------------------------------------------------------------------------
+	//! Staff get a mute toggle on other players' rows; everyone sees the muted icon
+	//! \param[in] row
+	//! \param[in] playerId the row's player
+	protected void SetupMuteButton(notnull COA_ListBoxElementComponent row, int playerId)
+	{
+		COA_IconButtonComponent button = COA_IconButtonComponent.GetIconButton(MUTE_BUTTON_NAME, row.GetRootWidget());
+		if (!button)
+			return;
+
+		if (CanMuteSpectator(playerId))
+		{
+			button.m_OnClicked.Insert(OnMuteButtonClicked);
+			COA_UIHoverEffect.AttachAuto(button.GetRootWidget());
+		}
+		else
+		{
+			button.SetEnabled(false, false);
+		}
+
+		UpdateMuteButton(button, playerId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! True when the local player is staff and the row's player isn't
+	//! \param[in] playerId the row's player
+	//! \return
+	protected bool CanMuteSpectator(int playerId)
+	{
+		COA_PermissionManager permissionManager = COA_PermissionManager.GetInstance();
+		if (!permissionManager)
+			return false;
+
+		bool localStaff = SCR_Global.IsAdmin() || permissionManager.IsModerator();
+		bool targetStaff = permissionManager.IsAdminOnline(playerId) || permissionManager.IsModerator(playerId);
+		return localStaff && !targetStaff;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Shown to staff who may click it, and to everyone while the player is muted
+	//! \param[in] button
+	//! \param[in] playerId the row's player
+	protected void UpdateMuteButton(notnull COA_IconButtonComponent button, int playerId)
+	{
+		bool muted = m_MenuManager.IsSpectatorMuted(playerId);
+		button.SetShown(muted || button.IsEnabled());
+		if (muted)
+			button.SetIcon(MUTED_ICON);
+		else
+			button.SetIcon(UNMUTED_ICON);
+
+		button.SetActive(muted);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void OnMuteButtonClicked(SCR_ButtonBaseComponent button)
+	{
+		// The row component sits on an ancestor of the button
+		Widget widget = button.GetRootWidget();
+		COA_ListBoxElementComponent row;
+		for (int i = 0; i < 8 && widget && !row; i++)
+		{
+			widget = widget.GetParent();
+			if (widget)
+				row = COA_ListBoxElementComponent.Cast(widget.FindHandler(COA_ListBoxElementComponent));
+		}
+
+		COA_PlayerRplToAuthorityManager authorityManager = COA_PlayerRplToAuthorityManager.GetInstance();
+		if (row && authorityManager)
+			authorityManager.SetSpectatorMuted(row.m_iPlayerId, !m_MenuManager.IsSpectatorMuted(row.m_iPlayerId));
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void OnSpectatorMutesChanged()
+	{
+		foreach (int channelIndex, map<int, int> playerRowIndex : m_mChannelPlayerRowIndex)
+		{
+			foreach (int playerId, int rowIndex : playerRowIndex)
+			{
+				COA_ListBoxElementComponent row = m_wVONChannels.GetCRFElementComponent(rowIndex);
+				if (!row)
+					continue;
+
+				COA_IconButtonComponent button = COA_IconButtonComponent.GetIconButton(MUTE_BUTTON_NAME, row.GetRootWidget());
+				if (button)
+					UpdateMuteButton(button, playerId);
+			}
+		}
+
+		// Without CVON a newly muted player's channel radio stops at once
+		if (!CVON_VONGameModeComponent.GetInstance() && m_MenuManager.IsSpectatorMuted(SCR_PlayerController.GetLocalPlayerId()))
+			LobbyVoNDisableDelayed();
 	}
 
 	/**
@@ -2847,7 +2949,10 @@ class COA_SpectatorMenu: ChimeraMenuBase
 
 		// Unregister from VON channel updates
 		if (m_MenuManager)
+		{
 			m_MenuManager.GetOnPlayerChannelChanged().Remove(OnPlayerChannelChanged);
+			m_MenuManager.GetOnSpectatorMutesChanged().Remove(OnSpectatorMutesChanged);
+		}
 		
 		// Remove all action listeners
 		InputManager inputManager = GetGame().GetInputManager();
@@ -3980,6 +4085,10 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		// Check if player is in a valid channel
 		int playerChannel = COA_MenuManager.GetInstance().GetChannel(SCR_PlayerController.GetLocalPlayerId());
 		if (playerChannel == 0)
+			return;
+
+		// Muted by staff: no channel voice
+		if (COA_MenuManager.GetInstance().IsSpectatorMuted(SCR_PlayerController.GetLocalPlayerId()))
 			return;
 
 		// Cancel any pending VoN disable calls
