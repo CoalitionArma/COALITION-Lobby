@@ -163,6 +163,8 @@ class COA_SpectatorMenu: ChimeraMenuBase
 	protected ImageWidget m_wDamageRegionLeftLeg;
 	protected ImageWidget m_wDamageRegionRightLeg;
 	protected ref array<ref COA_SpectatorDamageReportEntry> m_aDamageReportEntries = {};
+	protected IEntity m_eDamageReportEntity;	// who the report was last built for
+	protected int m_iDamageReportLifeStart;		// index in m_aDamageReportEntries where the subject's current life begins
 
 	// Respawn / wave ETA panel (top centre) for players who died in a slot - see UpdateRespawnStatus
 	protected static const int RESPAWN_STATUS_HIDDEN = 0;
@@ -409,8 +411,12 @@ class COA_SpectatorMenu: ChimeraMenuBase
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! Rebuilds the panel. Called when an event arrives, when the panel opens and when the spectated
+	//! entity changes - never every frame.
 	void RefreshDamageReport()
 	{
+		m_eDamageReportEntity = m_eSpecEntity;
+
 		if (!m_wDamageReportPanel || !m_wDamageReportPanel.IsVisible())
 			return;
 
@@ -421,7 +427,26 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		if (m_wDamageReportSubject)
 			m_wDamageReportSubject.SetText(subjectName);
 
-		string fatalRegion = COA_SpectatorDamageReportStore.GetFatalBodyRegion(playerId);
+		// The hit map and the fatal region are about one life: the hits taken since the last death that
+		// was followed by more hits (a respawn). Without this a respawned player keeps the previous
+		// death's red region and the damage of every earlier life.
+		m_iDamageReportLifeStart = 0;
+		bool lastTakenFatal;
+		foreach (int entryIndex, COA_SpectatorDamageReportEntry takenEntry : m_aDamageReportEntries)
+		{
+			if (takenEntry.m_iVictimPlayerId != playerId)
+				continue;
+
+			if (lastTakenFatal)
+				m_iDamageReportLifeStart = entryIndex;
+
+			lastTakenFatal = takenEntry.m_bFatal;
+		}
+
+		string fatalRegion;
+		if (lastTakenFatal)
+			fatalRegion = COA_SpectatorDamageReportStore.GetFatalBodyRegion(playerId);
+
 		SetDamageReportFatalRegion(fatalRegion);
 		SetDamageRegionColors(fatalRegion, playerId);
 		UpdateDamageReportSummary(playerId);
@@ -436,7 +461,9 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		}
 
 		// One readable line per hit, colour-coded: TAKEN (red) / DEALT (green), damage in bold,
-		// then where, how and who; KILL flagged at the end
+		// then where, how and who. Flagged at the end: DOWN (knocked the victim out), KILL (the kill is
+		// this attacker's - also the knock-out of a victim somebody else then finished) and FINISH
+		// (killing hit on a victim somebody else had knocked out; not a kill)
 		string reportText;
 		int startIndex = Math.Max(0, m_aDamageReportEntries.Count() - 14);
 		for (int i = startIndex; i < m_aDamageReportEntries.Count(); i++)
@@ -452,20 +479,39 @@ class COA_SpectatorMenu: ChimeraMenuBase
 				otherName = "from <b>" + entry.m_sAttackerName + "</b>";
 			}
 
+			if (entry.m_iAttackerPlayerId == entry.m_iVictimPlayerId)
+				otherName = "self-inflicted";
+
 			string rangeText = "?";
 			if (entry.m_fRangeMeters >= 0)
 				rangeText = Math.Round(entry.m_fRangeMeters).ToString();
 
+			// A merged event (one blast over several hit zones) names its worst-hit zone
 			string where = entry.m_sBodyRegion;
-			if (!entry.m_sHitZone.IsEmpty() && entry.m_sHitZone != entry.m_sBodyRegion)
+			if (entry.m_iHitCount > 1)
+				where = string.Format("%1 zones, worst %2", entry.m_iHitCount, entry.m_sBodyRegion);
+			else if (!entry.m_sHitZone.IsEmpty() && entry.m_sHitZone != entry.m_sBodyRegion)
 				where = where + " (" + entry.m_sHitZone + ")";
+
+			// Gunshots name the weapon
+			string how = entry.m_sDamageType;
+			if (!entry.m_sWeaponName.IsEmpty())
+				how = entry.m_sWeaponName;
 
 			string line = string.Format("<color rgba='140,150,171,255'>%1</color>   %2   <b>%3</b> dmg   %4   <color rgba='169,180,204,255'>%5 · %6m</color>   %7",
 				FormatDamageReportTime(entry.m_iWorldTime), direction, Math.Round(entry.m_fDamageValue), where,
-				entry.m_sDamageType, rangeText, otherName);
+				how, rangeText, otherName);
 
-			if (entry.m_bFatal)
+			if (entry.m_bVictimDown && !entry.m_bFatal)
+				line = line + "   <color rgba='140,150,171,255'>unconscious</color>";
+
+			if (entry.m_bDowned)
+				line = line + "   <color rgba='240,176,80,255'><b>DOWN</b></color>";
+
+			if (entry.IsKill())
 				line = line + "   <color rgba='240,96,96,255'><b>KILL</b></color>";
+			else if (entry.m_bFinish)
+				line = line + "   <color rgba='200,130,130,255'><b>FINISH</b></color>";
 
 			if (reportText.IsEmpty())
 				reportText = line;
@@ -477,13 +523,13 @@ class COA_SpectatorMenu: ChimeraMenuBase
 	}
 
 	//------------------------------------------------------------------------------------------------
-	//! "3 hits taken · 120 dmg · 2 kills" for the header
+	//! "3 hits taken · 120 dmg · 2 kills · 3 downs · 1 finish" for the header (downs and finishes only when there are any)
 	protected void UpdateDamageReportSummary(int playerId)
 	{
 		if (!m_wDamageReportSummary)
 			return;
 
-		int hitsTaken, kills;
+		int hitsTaken, kills, downs, finishes;
 		float damageTaken;
 		foreach (COA_SpectatorDamageReportEntry entry : m_aDamageReportEntries)
 		{
@@ -492,13 +538,24 @@ class COA_SpectatorMenu: ChimeraMenuBase
 				hitsTaken++;
 				damageTaken += entry.m_fDamageValue;
 			}
-			else if (entry.m_bFatal)
+			else
 			{
-				kills++;
+				if (entry.IsKill())
+					kills++;
+				else if (entry.m_bFinish)
+					finishes++;
+
+				if (entry.m_bDowned)
+					downs++;
 			}
 		}
 
 		string summary = string.Format("%1 hits taken  ·  %2 dmg  ·  %3 kills", hitsTaken, Math.Round(damageTaken), kills);
+		if (downs > 0)
+			summary = summary + string.Format("  ·  %1 downs", downs);
+
+		if (finishes > 0)
+			summary = summary + string.Format("  ·  %1 finishes", finishes);
 		m_wDamageReportSummary.SetText(summary);
 	}
 
@@ -591,13 +648,14 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		ResetDamageRegionColors();
 
 		// Damage per region overlay: head, torso, left arm, right arm, left leg, right leg
+		// (this life only, see m_iDamageReportLifeStart)
 		array<float> damage = {0, 0, 0, 0, 0, 0};
-		foreach (COA_SpectatorDamageReportEntry entry : m_aDamageReportEntries)
+		foreach (int entryIndex, COA_SpectatorDamageReportEntry entry : m_aDamageReportEntries)
 		{
-			if (entry.m_iVictimPlayerId != playerId)
+			if (entryIndex < m_iDamageReportLifeStart || entry.m_iVictimPlayerId != playerId)
 				continue;
 
-			AddRegionDamage(damage, entry.m_sBodyRegion, entry.m_fDamageValue);
+			COA_SpectatorDamageReportStore.AddEntryRegionDamage(damage, entry);
 		}
 
 		float maxDamage;
@@ -639,17 +697,7 @@ class COA_SpectatorMenu: ChimeraMenuBase
 	//! "Arm"/"Leg" without a side mark both overlays
 	protected void AddRegionDamage(notnull array<float> damage, string region, float value)
 	{
-		switch (region)
-		{
-			case "Head": { damage[0] = damage[0] + value; break; }
-			case "Torso": { damage[1] = damage[1] + value; break; }
-			case "Left Arm": { damage[2] = damage[2] + value; break; }
-			case "Right Arm": { damage[3] = damage[3] + value; break; }
-			case "Left Leg": { damage[4] = damage[4] + value; break; }
-			case "Right Leg": { damage[5] = damage[5] + value; break; }
-			case "Arm": { damage[2] = damage[2] + value; damage[3] = damage[3] + value; break; }
-			case "Leg": { damage[4] = damage[4] + value; damage[5] = damage[5] + value; break; }
-		}
+		COA_SpectatorDamageReportStore.AddRegionDamage(damage, region, value);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -1122,7 +1170,11 @@ class COA_SpectatorMenu: ChimeraMenuBase
 		m_EntityInfoDisplay.UpdateEntityInfoDisplay(m_eSpecEntity);
 		if (m_wCameraModeButtons)
 			m_wCameraModeButtons.SetVisible(m_eSpecEntity != null);
-		RefreshDamageReport();
+
+		// Damage report: rebuilt when its events change (see RefreshDamageReport); here only when the
+		// spectated entity changed
+		if (m_eSpecEntity != m_eDamageReportEntity)
+			RefreshDamageReport();
 		
 		// Process channel requests
 		ProcessChannelRequests(tDelta);

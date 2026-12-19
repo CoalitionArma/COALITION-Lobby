@@ -823,12 +823,28 @@ class COA_Gamemode : SCR_BaseGameMode
 
 		// Cache the killer's name at death time while GetInstigatorPlayerID() is reliable server-side.
 		// Clients cannot perform this lookup accurately once the killer dies/respawns/disconnects.
-		int killerPlayerId = killer.GetInstigatorPlayerID();
-		string killerName = "";
-		if (killerPlayerId > 0)
-			killerName = GetGame().GetPlayerManager().GetPlayerName(killerPlayerId);
+		HandleSlotPlayerDeath(playerId, playerEntity, GetDeathKillerName(playerEntity, killer));
+	}
 
-		HandleSlotPlayerDeath(playerId, playerEntity, killerName);
+	//------------------------------------------------------------------------------------------------
+	//! Server: the name shown to spectators as a body's killer. A character that was knocked out by a
+	//! player and died without waking up was killed by that player, whoever fired the last shot
+	//! (see COA_SpectatorDamageReport.c).
+	protected string GetDeathKillerName(IEntity body, notnull Instigator instigator)
+	{
+		int killerPlayerId = instigator.GetInstigatorPlayerID();
+
+		SCR_DamageManagerComponent damageManager;
+		if (body)
+			damageManager = SCR_DamageManagerComponent.GetDamageManager(body);
+
+		if (damageManager && damageManager.COA_GetDownedByPlayerId() > 0)
+			killerPlayerId = damageManager.COA_GetDownedByPlayerId();
+
+		if (killerPlayerId <= 0)
+			return string.Empty;
+
+		return GetGame().GetPlayerManager().GetPlayerName(killerPlayerId);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -947,11 +963,7 @@ class COA_Gamemode : SCR_BaseGameMode
 			RplComponent bodyRpl = RplComponent.Cast(entity.FindComponent(RplComponent));
 			if (bodyRpl)
 			{
-				string deathKillerName;
-				int deathKillerId = instigator.GetInstigatorPlayerID();
-				if (deathKillerId > 0)
-					deathKillerName = GetGame().GetPlayerManager().GetPlayerName(deathKillerId);
-
+				string deathKillerName = GetDeathKillerName(entity, instigator);
 				GetGame().GetCallqueue().CallLater(EnsureSlotDeathHandled, DEATH_CHECK_MS, false, victimPlayerId, bodyRpl.Id(), deathKillerName);
 			}
 		}
@@ -966,11 +978,7 @@ class COA_Gamemode : SCR_BaseGameMode
 			{
 				m_SlottingManager.UpdateSlotDeathState(slotID, true);
 
-				string killerName;
-				int killerPlayerId = instigator.GetInstigatorPlayerID();
-				if (killerPlayerId > 0)
-					killerName = GetGame().GetPlayerManager().GetPlayerName(killerPlayerId);
-				m_SlottingManager.UpdateSlotKillerName(slotID, killerName);
+				m_SlottingManager.UpdateSlotKillerName(slotID, GetDeathKillerName(entity, instigator));
 
 				GetGame().GetCallqueue().CallLater(ReleaseDeadSlot, DEAD_SLOT_RELEASE_MS, false, slotID, m_SlottingManager.GetSlotData(slotID).GetSlotCurrentPlayerId());
 			}

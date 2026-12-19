@@ -41,11 +41,25 @@ class COA_KilledByCard
 			return;
 
 		s_iShownForWorldTime = entry.m_iWorldTime;
+
+		// Knocked out by one player and finished by another: the kill, and the card, belong to the first
+		if (entry.m_bFinish)
+		{
+			COA_SpectatorDamageReportEntry credited = COA_SpectatorDamageReportStore.GetLatestKillCreditEntry(victimPlayerId);
+			if (credited)
+			{
+				Show(credited, entry);
+				return;
+			}
+		}
+
 		Show(entry);
 	}
 
 	//------------------------------------------------------------------------------------------------
-	protected static void Show(COA_SpectatorDamageReportEntry entry)
+	//! \param[in] entry the hit the kill belongs to
+	//! \param[in] finishedBy the later hit that actually killed the (unconscious) victim, if that was another one
+	protected static void Show(COA_SpectatorDamageReportEntry entry, COA_SpectatorDamageReportEntry finishedBy = null)
 	{
 		if (!s_wRoot)
 			s_wRoot = GetGame().GetWorkspace().CreateWidgets(LAYOUT);
@@ -76,6 +90,14 @@ class COA_KilledByCard
 			friendlyFire.SetVisible(!selfInflicted && IsFriendlyFire(entry));
 
 		string detailText = BuildDetails(entry);
+		if (finishedBy && finishedBy.m_iAttackerPlayerId > 0 && finishedBy.m_iAttackerPlayerId != finishedBy.m_iVictimPlayerId)
+		{
+			if (!detailText.IsEmpty())
+				detailText = detailText + "  ·  ";
+
+			detailText = detailText + "Finished by " + finishedBy.m_sAttackerName;
+		}
+
 		details.SetText(detailText);
 		details.SetVisible(!detailText.IsEmpty());
 
@@ -104,6 +126,9 @@ class COA_KilledByCard
 			return entry.m_sAttackerName;
 
 		// No player instigator: AI, or genuinely the environment (falls, fire, vehicles...)
+		if (entry.m_sAttackerName == "AI")
+			return "AI";
+
 		if (entry.m_sDamageType == "Gunshot")
 			return "Unknown shooter";
 

@@ -14,6 +14,17 @@ modded class SCR_CharacterDamageManagerComponent
 	}
 	
 	//------------------------------------------------------------------------------------------------
+	//! Passed out, woke up or died. Spectator damage report: who knocked this character out
+	//! (server-only, handled inside).
+	override void OnLifeStateChanged(ECharacterLifeState previousLifeState, ECharacterLifeState newLifeState, bool isJIP)
+	{
+		super.OnLifeStateChanged(previousLifeState, newLifeState, isJIP);
+
+		if (!isJIP)
+			COA_OnSpectatorDamageReportLifeState(previousLifeState, newLifeState);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	//!	Invoked when damage state changes.
 	protected override void OnDamageStateChanged(EDamageState newState, EDamageState previousDamageState, bool isJIP)
 	{
@@ -47,10 +58,10 @@ modded class SCR_CharacterDamageManagerComponent
 			
 			// Track damage for weapon logging (server-only, handled inside)
 			if (lastValidDamageEffect)
-			{
 				m_eFatalDamageEffect = lastValidDamageEffect;
-				COA_MarkLatestSpectatorDamageReportFatal();
-			}
+
+			// Spectator damage report: flag the hit this character died of (server-only, handled inside)
+			COA_MarkLatestSpectatorDamageReportFatal();
 		}
 	}
 }

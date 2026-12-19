@@ -63,6 +63,9 @@ class COA_RplBroadcastManager : ScriptComponent
 		super.OnPostInit(owner);
 		InitializeManagerReferences();
 		m_GrenadeTracker = new COA_GrenadeTracker();
+
+		// The damage report store is static: start every mission with an empty one
+		COA_SpectatorDamageReportStore.Clear();
 	}
 	
 	//------------------------------------------------------------------------------------------------
@@ -1056,31 +1059,43 @@ class COA_RplBroadcastManager : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
-	void BroadcastSpectatorDamageReport(int victimPlayerId, string victimName, int attackerPlayerId, string attackerName, float damageValue, float rangeMeters, string damageType, string hitZone, string bodyRegion, bool fatal, int worldTime, string weaponName = "")
+	//! Server: send one damage report event (see COA_SpectatorDamageReport.c) to every client
+	void BroadcastSpectatorDamageReport(notnull COA_SpectatorDamageReportEntry entry)
 	{
-		string packedData = PackSpectatorDamageReportStrings(victimName, attackerName, damageType, hitZone, bodyRegion, weaponName);
+		string packedData = PackSpectatorDamageReportStrings(entry);
 
 		#ifdef WORKBENCH
-		RpcDo_BroadcastSpectatorDamageReport(victimPlayerId, attackerPlayerId, damageValue, rangeMeters, fatal, worldTime, packedData);
+		RpcDo_BroadcastSpectatorDamageReport(entry.m_iEventId, entry.m_iVictimPlayerId, entry.m_iAttackerPlayerId, entry.m_fDamageValue, entry.m_fRangeMeters, entry.GetFlags(), entry.m_iWorldTime, packedData);
 		#else
-		Rpc(RpcDo_BroadcastSpectatorDamageReport, victimPlayerId, attackerPlayerId, damageValue, rangeMeters, fatal, worldTime, packedData);
+		Rpc(RpcDo_BroadcastSpectatorDamageReport, entry.m_iEventId, entry.m_iVictimPlayerId, entry.m_iAttackerPlayerId, entry.m_fDamageValue, entry.m_fRangeMeters, entry.GetFlags(), entry.m_iWorldTime, packedData);
 		#endif
 	}
 
 
 	//------------------------------------------------------------------------------------------------
-	void BroadcastSpectatorDamageReportFatal(int victimPlayerId)
+	//! Server: an event that already went out turned out to be the one the victim died of, the one
+	//! that knocked them out, ... (COA_SpectatorDamageReportStore.FLAG_*)
+	void BroadcastSpectatorDamageReportFlags(int victimPlayerId, int eventId, int flags)
 	{
 		#ifdef WORKBENCH
-		RpcDo_MarkSpectatorDamageReportFatal(victimPlayerId);
+		RpcDo_MarkSpectatorDamageReportFlags(victimPlayerId, eventId, flags);
 		#else
-		Rpc(RpcDo_MarkSpectatorDamageReportFatal, victimPlayerId);
+		Rpc(RpcDo_MarkSpectatorDamageReportFlags, victimPlayerId, eventId, flags);
 		#endif
 	}
 
 	//------------------------------------------------------------------------------------------------
-	protected string PackSpectatorDamageReportStrings(string victimName, string attackerName, string damageType, string hitZone, string bodyRegion, string weaponName)
+	//! An RPC takes 8 parameters at most, so the strings, the hit count and the per-region damage of
+	//! a merged event travel as one "|"-separated string
+	protected string PackSpectatorDamageReportStrings(notnull COA_SpectatorDamageReportEntry entry)
 	{
+		string victimName = entry.m_sVictimName;
+		string attackerName = entry.m_sAttackerName;
+		string damageType = entry.m_sDamageType;
+		string hitZone = entry.m_sHitZone;
+		string bodyRegion = entry.m_sBodyRegion;
+		string weaponName = entry.m_sWeaponName;
+
 		victimName.Replace("|", "/");
 		attackerName.Replace("|", "/");
 		damageType.Replace("|", "/");
@@ -1088,7 +1103,21 @@ class COA_RplBroadcastManager : ScriptComponent
 		bodyRegion.Replace("|", "/");
 		weaponName.Replace("|", "/");
 
-		return string.Format("%1|%2|%3|%4|%5|%6", victimName, attackerName, damageType, hitZone, bodyRegion, weaponName);
+		// Merged events only: whole damage points per body region, "12,40,0,0,8,8"
+		string regionDamage;
+		if (entry.m_aRegionDamage)
+		{
+			foreach (int i, float value : entry.m_aRegionDamage)
+			{
+				int rounded = Math.Round(value);
+				if (i > 0)
+					regionDamage += ",";
+
+				regionDamage += rounded.ToString();
+			}
+		}
+
+		return string.Format("%1|%2|%3|%4|%5|%6|%7|%8", victimName, attackerName, damageType, hitZone, bodyRegion, weaponName, entry.m_iHitCount, regionDamage);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -1955,8 +1984,10 @@ class COA_RplBroadcastManager : ScriptComponent
 
 	//------------------------------------------------------------------------------------------------
 	[RplRpc(RplChannel.Reliable, RplRcver.Broadcast)]
-	void RpcDo_BroadcastSpectatorDamageReport(int victimPlayerId, int attackerPlayerId, float damageValue, float rangeMeters, bool fatal, int worldTime, string packedData)
+	void RpcDo_BroadcastSpectatorDamageReport(int eventId, int victimPlayerId, int attackerPlayerId, float damageValue, float rangeMeters, int flags, int worldTime, string packedData)
 	{
+		bool fatal = (flags & COA_SpectatorDamageReportStore.FLAG_FATAL) != 0;
+
 		array<string> parts = {};
 		packedData.Split("|", parts, false);
 
@@ -1966,8 +1997,24 @@ class COA_RplBroadcastManager : ScriptComponent
 		string hitZone = GetSpectatorDamageReportPart(parts, 3, "Unknown");
 		string bodyRegion = GetSpectatorDamageReportPart(parts, 4, "Unknown");
 		string weaponName = GetSpectatorDamageReportPart(parts, 5, "");
+		int hitCount = GetSpectatorDamageReportPart(parts, 6, "1").ToInt();
 
-		COA_SpectatorDamageReportStore.InsertEvent(victimPlayerId, victimName, attackerPlayerId, attackerName, damageValue, rangeMeters, damageType, hitZone, bodyRegion, fatal, worldTime, weaponName);
+		// Merged events carry their damage per body region
+		array<float> regionDamage;
+		string packedRegionDamage = GetSpectatorDamageReportPart(parts, 7, "");
+		if (!packedRegionDamage.IsEmpty())
+		{
+			array<string> regionParts = {};
+			packedRegionDamage.Split(",", regionParts, false);
+
+			regionDamage = {};
+			foreach (string regionPart : regionParts)
+			{
+				regionDamage.Insert(regionPart.ToFloat());
+			}
+		}
+
+		COA_SpectatorDamageReportStore.InsertEvent(victimPlayerId, victimName, attackerPlayerId, attackerName, damageValue, rangeMeters, damageType, hitZone, bodyRegion, fatal, worldTime, weaponName, eventId, hitCount, regionDamage, flags);
 
 		COA_SpectatorMenu spectatorMenu = COA_SpectatorMenu.Cast(GetGame().GetMenuManager().GetTopMenu());
 		if (spectatorMenu)
@@ -2000,15 +2047,18 @@ class COA_RplBroadcastManager : ScriptComponent
 
 	//------------------------------------------------------------------------------------------------
 	[RplRpc(RplChannel.Reliable, RplRcver.Broadcast)]
-	void RpcDo_MarkSpectatorDamageReportFatal(int victimPlayerId)
+	void RpcDo_MarkSpectatorDamageReportFlags(int victimPlayerId, int eventId, int flags)
 	{
-		COA_SpectatorDamageReportStore.MarkLatestVictimEventFatal(victimPlayerId);
+		// Not in the store (any more): nothing to flag, and no card to show for it
+		if (!COA_SpectatorDamageReportStore.MarkEventFlags(victimPlayerId, eventId, flags))
+			return;
 
 		COA_SpectatorMenu spectatorMenu = COA_SpectatorMenu.Cast(GetGame().GetMenuManager().GetTopMenu());
 		if (spectatorMenu)
 			spectatorMenu.RefreshDamageReport();
 
-		COA_KilledByCard.OnFatalEvent(victimPlayerId);
+		if (flags & COA_SpectatorDamageReportStore.FLAG_FATAL)
+			COA_KilledByCard.OnFatalEvent(victimPlayerId);
 	}
 	
 	//------------------------------------------------------------------------------------------------
