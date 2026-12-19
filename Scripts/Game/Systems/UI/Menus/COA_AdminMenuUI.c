@@ -1432,13 +1432,13 @@ class COA_AdminMenu : ChimeraMenuBase
 		if (!playerList)
 			return;
 		
-		// Check if a ticket is selected
-		if (playerList.GetSelectedItem() == -1 && m_iSelectedTicket == -1)
+		// Check if a ticket is selected (the ticket ID is a player ID, so always above 0)
+		if (m_iSelectedTicket < 1)
 			return;
-		
+
 		// Get ID of the admin
 		int adminID = SCR_PlayerController.GetLocalPlayerId();
-		
+
 		// Add the reply to ticket
 		COA_PlayerRplToAuthorityManager.GetInstance().AssignAdminTicket(m_iSelectedTicket, adminID, false);
 	}
@@ -1458,10 +1458,10 @@ class COA_AdminMenu : ChimeraMenuBase
 		// Reinitilaize the ticket menu
 		TicketButton();
 		
-		// Check if a ticket is selected
-		if (playerList.GetSelectedItem() == -1 && m_iSelectedTicket == -1)
+		// Check if a ticket is selected (the ticket ID is a player ID, so always above 0)
+		if (m_iSelectedTicket < 1)
 			return;
-		
+
 		// Broadcast the removal of ticket
 		COA_PlayerRplToAuthorityManager.GetInstance().CloseAdminTicket(m_iSelectedTicket, adminID, true);
 		
@@ -1469,6 +1469,24 @@ class COA_AdminMenu : ChimeraMenuBase
 		m_iSelectedTicket = -1;
 	}
 	
+	//------------------------------------------------------------------------------------------------
+	//! A ticket was closed (by any admin): forget it if it was the one selected here, so list
+	//! refreshes stop asking the server for its messages
+	void OnTicketClosed(int ticketID)
+	{
+		if (m_iSelectedTicket != ticketID)
+			return;
+
+		m_iSelectedTicket = -1;
+
+		if (GetCurrentOpenTab() != "Tickets")
+			return;
+
+		SCR_ListBoxComponent ticketMessagesList = GetListBox("TicketMessagesListBox0");
+		if (ticketMessagesList)
+			ticketMessagesList.Clear();
+	}
+
 	//------------------------------------------------------------------------------------------------
 	//! Reply to a ticket selected in list1
 	void ReplyToTicket()
@@ -1488,7 +1506,7 @@ class COA_AdminMenu : ChimeraMenuBase
 			return;
 		
 		// If no player is selected or if one was selected before a refresh
-		if (playerList.GetSelectedItem() < 0 && m_iSelectedTicket < 1)
+		if (m_iSelectedTicket < 1)
 			return;
 		
 		// Get player ID of the admin replying to the message

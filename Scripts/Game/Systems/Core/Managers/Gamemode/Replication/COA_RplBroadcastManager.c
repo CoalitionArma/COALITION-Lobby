@@ -386,18 +386,32 @@ class COA_RplBroadcastManager : ScriptComponent
 	//! Server: send the open ticket list to the requesting admin only
 	void GetOpenTickets(int playerID)
 	{
+		COA_AdminMenuManager adminMenuManager = COA_AdminMenuManager.GetInstance();
 		COA_PlayerRplToOwnerManager ownerManager = COA_PlayerRplToOwnerManager.GetForPlayer(playerID);
-		if (ownerManager)
-			ownerManager.ReceiveOpenTickets(playerID, COA_AdminMenuManager.GetInstance().GetOpenTickets());
+		if (!adminMenuManager || !ownerManager)
+			return;
+
+		ownerManager.ReceiveOpenTickets(playerID, adminMenuManager.GetOpenTickets());
 	}
 
 	//------------------------------------------------------------------------------------------------
 	//! Server: send a ticket's message history to the requesting admin only
 	void GetTicketMessages(int playerID, int ticketID)
 	{
+		COA_AdminMenuManager adminMenuManager = COA_AdminMenuManager.GetInstance();
 		COA_PlayerRplToOwnerManager ownerManager = COA_PlayerRplToOwnerManager.GetForPlayer(playerID);
-		if (ownerManager)
-			ownerManager.ReceiveTicketMessages(playerID, COA_AdminMenuManager.GetInstance().GetTicketMessages(ticketID));
+		if (!adminMenuManager || !ownerManager)
+			return;
+
+		// A ticket closed a moment ago has no messages (GetTicketMessages returns null). Every staff menu
+		// on the Tickets tab asks again for its selected ticket after each close, so this happens on
+		// every close. A null array must never reach Rpc(): send an empty one, which also clears the
+		// stale messages on that admin's screen.
+		array<ref COA_TicketMessageData> messages = adminMenuManager.GetTicketMessages(ticketID);
+		if (!messages)
+			messages = {};
+
+		ownerManager.ReceiveTicketMessages(playerID, messages);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -1383,10 +1397,19 @@ class COA_RplBroadcastManager : ScriptComponent
 		
 		if (logAction)
 			LogAdminAction(string.Format("%1 Closed %2's Ticket", adminName, playerName), -1, false, COA_EAdminLogLevel.Low);
-		
+
 		if (!SCR_Global.IsAdmin() && !m_PermissionManager.IsModerator())
 			return;
-		
+
+		// Another admin may still have this ticket selected: drop it so their menu stops asking for it
+		MenuManager menuManager = GetGame().GetMenuManager();
+		if (menuManager)
+		{
+			COA_AdminMenu adminMenu = COA_AdminMenu.Cast(menuManager.GetTopMenu());
+			if (adminMenu)
+				adminMenu.OnTicketClosed(ticketID);
+		}
+
 		SCR_ChatComponent chatComponent = GetLocalChatComponent();
 		if (!chatComponent)
 			return;

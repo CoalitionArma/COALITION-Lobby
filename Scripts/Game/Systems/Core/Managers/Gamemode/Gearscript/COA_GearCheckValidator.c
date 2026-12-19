@@ -532,6 +532,35 @@ class COA_GearCheckValidator
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! Estimated volume of everything the role stores in its clothing (magazines + kit items; gadgets
+	//! go in gadget slots, items without volume data are not counted). Same estimate as CheckRoleCapacity.
+	static float GetRoleNeededVolume(COA_GearScriptConfig gearConfig, COA_GearScriptContainer gearSettings, COA_RoleConfig roleConfig, int role)
+	{
+		if (!gearConfig || !gearSettings || !roleConfig)
+			return 0;
+
+		map<ResourceName, int> stored = new map<ResourceName, int>();
+		COA_GearFixSlotHelper.GetKitItems(gearConfig, gearSettings, roleConfig, role, stored);
+		AddRoleMagazines(gearConfig, roleConfig, role, stored);
+
+		float neededVolume;
+		foreach (ResourceName prefab, int count : stored)
+		{
+			if (!COA_GearPrefabHelper.IsValidPrefab(prefab))
+				continue;
+
+			if (COA_GearPrefabHelper.GetKind(prefab) == COA_GearPrefabHelper.KIND_GADGET)
+				continue;
+
+			float itemVolume = COA_GearPrefabHelper.GetItemVolume(prefab);
+			if (itemVolume > 0)
+				neededVolume += itemVolume * count;
+		}
+
+		return neededVolume;
+	}
+
+	//------------------------------------------------------------------------------------------------
 	//! Magazines the role is issued (first entry of each pool)
 	protected static void AddRoleMagazines(COA_GearScriptConfig gearConfig, COA_RoleConfig roleConfig, int role, notnull map<ResourceName, int> stored)
 	{

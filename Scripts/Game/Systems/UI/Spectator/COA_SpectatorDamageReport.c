@@ -159,8 +159,9 @@ class COA_SpectatorDamageReportStore
 	protected static ref ScriptInvoker s_OnPlayerDowned;
 
 	//------------------------------------------------------------------------------------------------
-	//! Server: invoked with (int victimPlayerId, int downerPlayerId) when a player knocks another
-	//! player unconscious. Stats are kept by other mods; this is their hook.
+	//! Server: invoked with (int victimPlayerId, int downerPlayerId) when a player is knocked
+	//! unconscious. downerPlayerId is the player who gets the credit, 0 when nobody does (AI, a fall,
+	//! their own grenade). Stats and recordings are kept by other mods; this is their hook.
 	static ScriptInvoker GetOnPlayerDowned()
 	{
 		if (!s_OnPlayerDowned)
@@ -653,6 +654,7 @@ modded class SCR_DamageManagerComponent
 		{
 			// Nobody's credit, but the log still shows which hit put them down
 			COA_AddSpectatorDamageReportFlags(state, lastHit, COA_SpectatorDamageReportStore.FLAG_DOWNED);
+			COA_SpectatorDamageReportStore.GetOnPlayerDowned().Invoke(state.m_iVictimPlayerId, 0);
 			return;
 		}
 

@@ -60,6 +60,10 @@ class COA_PlayerRplToOwnerManager : ScriptComponent
 	//------------------------------------------------------------------------------------------------
 	void ReceiveOpenTickets(int playerID, array<int> tickets)
 	{
+		// Never hand Rpc() a null array
+		if (!tickets)
+			tickets = {};
+
 		if (IsLocallyOwned())
 			RpcDo_ReceiveOpenTickets(playerID, tickets);
 		else
@@ -69,6 +73,10 @@ class COA_PlayerRplToOwnerManager : ScriptComponent
 	//------------------------------------------------------------------------------------------------
 	void ReceiveTicketMessages(int playerID, array<ref COA_TicketMessageData> messages)
 	{
+		// Never hand Rpc() a null array (a closed ticket has no message list)
+		if (!messages)
+			messages = {};
+
 		if (IsLocallyOwned())
 			RpcDo_ReceiveTicketMessages(playerID, messages);
 		else

@@ -1545,6 +1545,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		if (playerID <= 0)
 			return;
 
+		if (!m_AdminMenuManager || !m_RplBroadcastManager)
+			return;
+
 		// Send the new ticket/message to admins
 		bool ticketExists = m_AdminMenuManager.TicketExists(playerID);
 		m_RplBroadcastManager.SendAdminMessage(data, playerID, ticketExists);
@@ -1572,6 +1575,11 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 			return;
 		adminID = GetCallerPlayerId();
 
+		// A ticket ID is a player ID. Anything else (a stale menu selection sends -1) would open a
+		// phantom ticket nobody can be found for.
+		if (playerId <= 0 || !m_AdminMenuManager || !m_RplBroadcastManager)
+			return;
+
 		// Create a new ticket or/and add reply to existing ticket
 		m_AdminMenuManager.NewTicketMessage(playerId, adminID, data);
 		
@@ -1593,10 +1601,17 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 			return;
 		adminID = GetCallerPlayerId();
 
-		// The ticket ID is the requesting player's ID
+		if (!m_AdminMenuManager || !m_RplBroadcastManager)
+			return;
+
+		// Already closed (two admins closing the same ticket, a double click, a stale menu): nothing
+		// to do, and no second "closed" announcement or refresh round for every staff client
+		if (!m_AdminMenuManager.TicketExists(ticketID))
+			return;
+
+		// The ticket ID is the requesting player's ID. They may have left: the name is then empty.
 		PlayerManager playerManager = GetGame().GetPlayerManager();
-		if (m_AdminMenuManager.TicketExists(ticketID))
-			COA_SessionLog.Ticket("closed", playerManager.GetPlayerName(ticketID), playerManager.GetPlayerName(adminID));
+		COA_SessionLog.Ticket("closed", playerManager.GetPlayerName(ticketID), playerManager.GetPlayerName(adminID));
 
 		m_AdminMenuManager.CloseTicket(ticketID);
 
@@ -1617,6 +1632,9 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		if (!IsCallerStaff())
 			return;
 		adminID = GetCallerPlayerId();
+
+		if (!m_AdminMenuManager)
+			return;
 
 		if (m_AdminMenuManager.TicketExists(ticketID))
 		{
@@ -1656,7 +1674,7 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_GetOpenTickets(int playerID)
 	{
-		if (!IsCallerStaff())
+		if (!IsCallerStaff() || !m_RplBroadcastManager)
 			return;
 
 		m_RplBroadcastManager.GetOpenTickets(GetCallerPlayerId());
@@ -1667,7 +1685,7 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_GetTicketMessages(int playerID, int ticketID)
 	{
-		if (!IsCallerStaff())
+		if (!IsCallerStaff() || !m_RplBroadcastManager)
 			return;
 
 		m_RplBroadcastManager.GetTicketMessages(GetCallerPlayerId(), ticketID);

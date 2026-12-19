@@ -109,7 +109,11 @@ class COA_GearscriptManager : ScriptComponent
 		EntitySpawnParams spawnParams = COA_EntityHelper.CreateSpawnParams(entity.GetOrigin());
 		
 		// Apply gear
-		ApplyClothing(gearConfig, role, spawnParams, inventory, inventoryManager);
+		// Where the kit would not fit an unlucky roll of the clothing pools, steer the roll
+		map<int, ResourceName> clothingPicks = new map<int, ResourceName>();
+		COA_GearCapacityHelper.PickClothing(factionKey, gearScriptResourceName, gearConfig, gearScriptSettings, role, clothingPicks);
+
+		ApplyClothing(gearConfig, role, spawnParams, inventory, inventoryManager, clothingPicks);
 		
 		// Apply weapons
 		ApplyWeapons(gearConfig, role, gearScriptSettings, spawnParams, inventory, inventoryManager);
@@ -175,15 +179,16 @@ class COA_GearscriptManager : ScriptComponent
 	//! \param[in] spawnParams Spawn parameters
 	//! \param[in] inventory Inventory component
 	//! \param[in] inventoryManager Inventory manager component
-	protected void ApplyClothing(COA_GearScriptConfig gearConfig, COA_EGearRole role, EntitySpawnParams spawnParams, 
-		SCR_CharacterInventoryStorageComponent inventory, SCR_InventoryStorageManagerComponent inventoryManager)
+	//! \param[in] clothingPicks Clothing type -> prefab chosen by COA_GearCapacityHelper so the kit fits; types without an entry are rolled at random
+	protected void ApplyClothing(COA_GearScriptConfig gearConfig, COA_EGearRole role, EntitySpawnParams spawnParams,
+		SCR_CharacterInventoryStorageComponent inventory, SCR_InventoryStorageManagerComponent inventoryManager, map<int, ResourceName> clothingPicks = null)
 	{
 		// Apply default faction clothing
 		if (gearConfig)
 		{
 			foreach (COA_Clothing clothing : gearConfig.m_DefaultClothing)
 			{
-				COA_ClothingHelper.UpdateClothingSlot(clothing.m_ClothingPrefabs, clothing.m_iClothingType, role, false, spawnParams, inventory, inventoryManager);
+				COA_ClothingHelper.UpdateClothingSlot(GetClothingOptions(clothing, clothingPicks), clothing.m_iClothingType, role, false, spawnParams, inventory, inventoryManager);
 			}
 		}
 		
@@ -197,10 +202,26 @@ class COA_GearscriptManager : ScriptComponent
 		
 				foreach (COA_Clothing clothing : customGear.m_Clothing)
 				{
-					COA_ClothingHelper.UpdateClothingSlot(clothing.m_ClothingPrefabs, clothing.m_iClothingType, role, true, spawnParams, inventory, inventoryManager);
+					COA_ClothingHelper.UpdateClothingSlot(GetClothingOptions(clothing, clothingPicks), clothing.m_iClothingType, role, true, spawnParams, inventory, inventoryManager);
 				}
 			}
 		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! The pool to roll for a clothing entry: just the capacity pick when there is one for its type
+	//! and it comes from this pool, otherwise the whole pool
+	protected array<ResourceName> GetClothingOptions(COA_Clothing clothing, map<int, ResourceName> clothingPicks)
+	{
+		ResourceName pick;
+		if (!clothingPicks || !clothingPicks.Find(clothing.m_iClothingType, pick))
+			return clothing.m_ClothingPrefabs;
+
+		if (!clothing.m_ClothingPrefabs.Contains(pick))
+			return clothing.m_ClothingPrefabs;
+
+		array<ResourceName> single = {pick};
+		return single;
 	}
 	
 	//------------------------------------------------------------------------------------------------
