@@ -598,8 +598,42 @@ class COA_Gamemode : SCR_BaseGameMode
 				m_PermissionManager.SetPlayerStatus(iPlayerID, "mod");
 		}
 	}
-	
-	
+
+	//------------------------------------------------------------------------------------------------
+	//! A role change can cause another one before it has finished: giving a player an admin role makes
+	//! the editor build their modes, which gives them the Game Master role on the spot. Vanilla then
+	//! invokes the role-change event from inside itself, which throws ("ScriptInvoker: Recursive call
+	//! of Invoke!") and aborts whatever granted the first role (the rest of OnPlayerAuditSuccess).
+	//! The inner change is handled on the next frame instead, with the roles the player has by then.
+	protected bool m_bRoleChangeRunning;
+
+	protected override void OnPlayerRoleChange(int playerId, EPlayerRole roleFlags)
+	{
+		if (m_bRoleChangeRunning)
+		{
+			GetGame().GetCallqueue().CallLater(DeferredRoleChange, 0, false, playerId);
+			return;
+		}
+
+		m_bRoleChangeRunning = true;
+		super.OnPlayerRoleChange(playerId, roleFlags);
+		m_bRoleChangeRunning = false;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Runs from the call queue, so no role change can be in progress: clearing the flag here also
+	//! recovers from a handler that threw and left it set.
+	protected void DeferredRoleChange(int playerId)
+	{
+		m_bRoleChangeRunning = false;
+
+		PlayerManager playerManager = GetGame().GetPlayerManager();
+		if (!playerManager || !playerManager.IsPlayerConnected(playerId))
+			return;
+
+		OnPlayerRoleChange(playerId, playerManager.GetPlayerRoles(playerId));
+	}
+
 	//------------------------------------------------------------------------------------------------
 	//! Called after a player is disconnected.
 	protected override void OnPlayerDisconnected(int playerId, KickCauseCode cause, int timeout)
