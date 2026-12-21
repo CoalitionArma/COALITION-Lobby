@@ -409,12 +409,58 @@ class COA_SpectatorMapOverlay : Managed
 	// Palette (linear)
 	protected static ref Color s_Ring = new Color(0.0033, 0.0037, 0.0052, 0.92);
 	protected static ref Color s_White = new Color(0.8632, 0.8879, 0.9301, 1);
-	protected static ref Color s_Muted = new Color(0.3968, 0.4564, 0.6038, 1);
-	protected static ref Color s_Dead = new Color(0.0262, 0.0284, 0.0343, 1);
-	protected static ref Color s_Amber = new Color(0.8070, 0.4020, 0.0648, 1);
-	protected static ref Color s_Neutral = new Color(0.3968, 0.4564, 0.6038, 1);
+	protected static ref Color s_Lazy_s_Muted;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static Color s_Muted()
+	{
+		if (!s_Lazy_s_Muted)
+		{
+			s_Lazy_s_Muted = new Color(0.3968, 0.4564, 0.6038, 1);
+		}
+		return s_Lazy_s_Muted;
+	}
+	protected static ref Color s_Lazy_s_Dead;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static Color s_Dead()
+	{
+		if (!s_Lazy_s_Dead)
+		{
+			s_Lazy_s_Dead = new Color(0.0262, 0.0284, 0.0343, 1);
+		}
+		return s_Lazy_s_Dead;
+	}
+	protected static ref Color s_Lazy_s_Amber;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static Color s_Amber()
+	{
+		if (!s_Lazy_s_Amber)
+		{
+			s_Lazy_s_Amber = new Color(0.8070, 0.4020, 0.0648, 1);
+		}
+		return s_Lazy_s_Amber;
+	}
+	protected static ref Color s_Lazy_s_Neutral;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static Color s_Neutral()
+	{
+		if (!s_Lazy_s_Neutral)
+		{
+			s_Lazy_s_Neutral = new Color(0.3968, 0.4564, 0.6038, 1);
+		}
+		return s_Lazy_s_Neutral;
+	}
 
-	protected static ref array<ref COA_SpecMapKillEvent> s_aKills = {};
+	protected static ref array<ref COA_SpecMapKillEvent> s_Lazy_s_aKills;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static array<ref COA_SpecMapKillEvent> s_aKills()
+	{
+		if (!s_Lazy_s_aKills)
+		{
+			array<ref COA_SpecMapKillEvent> values = {};
+			s_Lazy_s_aKills = values;
+		}
+		return s_Lazy_s_aKills;
+	}
 
 	protected Widget m_wRoot;
 	protected SCR_MapEntity m_MapEntity;
@@ -451,13 +497,13 @@ class COA_SpectatorMapOverlay : Managed
 		kill.m_vPosition = position;
 		kill.m_Color = color;
 		kill.m_fTime = GetGame().GetWorld().GetWorldTime();
-		s_aKills.Insert(kill);
+		s_aKills().Insert(kill);
 
-		while (s_aKills.Count() > KILL_MAX)
+		while (s_aKills().Count() > KILL_MAX)
 		{
-			if (s_aKills[0].m_wRoot)
-				s_aKills[0].m_wRoot.RemoveFromHierarchy();
-			s_aKills.RemoveOrdered(0);
+			if (s_aKills()[0].m_wRoot)
+				s_aKills()[0].m_wRoot.RemoveFromHierarchy();
+			s_aKills().RemoveOrdered(0);
 		}
 	}
 
@@ -498,7 +544,7 @@ class COA_SpectatorMapOverlay : Managed
 		}
 		m_mSquads.Clear();
 
-		foreach (COA_SpecMapKillEvent kill : s_aKills)
+		foreach (COA_SpecMapKillEvent kill : s_aKills())
 		{
 			if (kill.m_wRoot)
 				kill.m_wRoot.RemoveFromHierarchy();
@@ -758,9 +804,9 @@ class COA_SpectatorMapOverlay : Managed
 
 		if (!unit.m_bAlive)
 		{
-			pin.SetColors(s_Dead, s_Ring);
+			pin.SetColors(s_Dead(), s_Ring);
 			pin.SetIconImage(ATLAS, "Dead");
-			pin.SetIconColor(s_Muted);
+			pin.SetIconColor(s_Muted());
 			pin.SetStateIcon(ATLAS, "", s_White);
 			return;
 		}
@@ -775,7 +821,7 @@ class COA_SpectatorMapOverlay : Managed
 		pin.SetIconFromInfo(info, CHARS, "Rifleman");
 
 		if (unit.m_bUncon)
-			pin.SetStateIcon(ATLAS, "Wounded", s_Amber);
+			pin.SetStateIcon(ATLAS, "Wounded", s_Amber());
 		else if (unit.m_bLeader)
 			pin.SetStateIcon(ATLAS, "Leader", s_White);
 		else
@@ -1091,15 +1137,15 @@ class COA_SpectatorMapOverlay : Managed
 			if (unit.m_bAlive)
 				pin.SetColors(FactionColor(unit.m_Faction), s_White);
 			else
-				pin.SetColors(s_Dead, s_White);
+				pin.SetColors(s_Dead(), s_White);
 			unit.m_wRoot.SetZOrder(Z_FOCUS);
 		}
 		else
 		{
 			if (!unit.m_bAlive)
-				pin.SetColors(s_Dead, s_Ring);
+				pin.SetColors(s_Dead(), s_Ring);
 			else if (unit.m_bUncon)
-				pin.SetColors(FactionColor(unit.m_Faction), s_Amber);
+				pin.SetColors(FactionColor(unit.m_Faction), s_Amber());
 			else
 				pin.SetColors(FactionColor(unit.m_Faction), s_Ring);
 			unit.m_wRoot.SetZOrder(Z_UNIT);
@@ -1185,19 +1231,19 @@ class COA_SpectatorMapOverlay : Managed
 	//! Recent deaths: a pulse when new, then a fading skull in the victim's faction colour
 	protected void UpdateKills()
 	{
-		if (s_aKills.IsEmpty())
+		if (s_aKills().IsEmpty())
 			return;
 
 		float now = GetGame().GetWorld().GetWorldTime();
-		for (int i = s_aKills.Count() - 1; i >= 0; i--)
+		for (int i = s_aKills().Count() - 1; i >= 0; i--)
 		{
-			COA_SpecMapKillEvent kill = s_aKills[i];
+			COA_SpecMapKillEvent kill = s_aKills()[i];
 			float age = (now - kill.m_fTime) / 1000;
 			if (age > KILL_LIFETIME || age < 0)
 			{
 				if (kill.m_wRoot)
 					kill.m_wRoot.RemoveFromHierarchy();
-				s_aKills.RemoveOrdered(i);
+				s_aKills().RemoveOrdered(i);
 				continue;
 			}
 
@@ -1640,7 +1686,7 @@ class COA_SpectatorMapOverlay : Managed
 		if (faction)
 			return faction.GetFactionColor();
 
-		return s_Neutral;
+		return s_Neutral();
 	}
 
 	//------------------------------------------------------------------------------------------------

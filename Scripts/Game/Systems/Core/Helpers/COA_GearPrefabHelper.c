@@ -14,15 +14,96 @@
 //------------------------------------------------------------------------------------------------
 class COA_GearPrefabHelper
 {
-	protected static ref map<ResourceName, bool> s_mValid = new map<ResourceName, bool>();
-	protected static ref map<ResourceName, string> s_mMagazineWell = new map<ResourceName, string>();
-	protected static ref map<ResourceName, ref array<string>> s_mOwnWells = new map<ResourceName, ref array<string>>();
-	protected static ref map<ResourceName, ref array<string>> s_mSlotTypes = new map<ResourceName, ref array<string>>();
-	protected static ref map<ResourceName, string> s_mAttachmentType = new map<ResourceName, string>();
-	protected static ref map<ResourceName, float> s_mVolume = new map<ResourceName, float>();
-	protected static ref map<ResourceName, float> s_mWeight = new map<ResourceName, float>();
-	protected static ref map<ResourceName, float> s_mStorageVolume = new map<ResourceName, float>();
-	protected static ref map<ResourceName, int> s_mKind = new map<ResourceName, int>();
+	protected static ref map<ResourceName, bool> s_Lazy_s_mValid;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static map<ResourceName, bool> s_mValid()
+	{
+		if (!s_Lazy_s_mValid)
+		{
+			s_Lazy_s_mValid = new map<ResourceName, bool>();
+		}
+		return s_Lazy_s_mValid;
+	}
+	protected static ref map<ResourceName, string> s_Lazy_s_mMagazineWell;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static map<ResourceName, string> s_mMagazineWell()
+	{
+		if (!s_Lazy_s_mMagazineWell)
+		{
+			s_Lazy_s_mMagazineWell = new map<ResourceName, string>();
+		}
+		return s_Lazy_s_mMagazineWell;
+	}
+	protected static ref map<ResourceName, ref array<string>> s_Lazy_s_mOwnWells;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static map<ResourceName, ref array<string>> s_mOwnWells()
+	{
+		if (!s_Lazy_s_mOwnWells)
+		{
+			s_Lazy_s_mOwnWells = new map<ResourceName, ref array<string>>();
+		}
+		return s_Lazy_s_mOwnWells;
+	}
+	protected static ref map<ResourceName, ref array<string>> s_Lazy_s_mSlotTypes;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static map<ResourceName, ref array<string>> s_mSlotTypes()
+	{
+		if (!s_Lazy_s_mSlotTypes)
+		{
+			s_Lazy_s_mSlotTypes = new map<ResourceName, ref array<string>>();
+		}
+		return s_Lazy_s_mSlotTypes;
+	}
+	protected static ref map<ResourceName, string> s_Lazy_s_mAttachmentType;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static map<ResourceName, string> s_mAttachmentType()
+	{
+		if (!s_Lazy_s_mAttachmentType)
+		{
+			s_Lazy_s_mAttachmentType = new map<ResourceName, string>();
+		}
+		return s_Lazy_s_mAttachmentType;
+	}
+	protected static ref map<ResourceName, float> s_Lazy_s_mVolume;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static map<ResourceName, float> s_mVolume()
+	{
+		if (!s_Lazy_s_mVolume)
+		{
+			s_Lazy_s_mVolume = new map<ResourceName, float>();
+		}
+		return s_Lazy_s_mVolume;
+	}
+	protected static ref map<ResourceName, float> s_Lazy_s_mWeight;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static map<ResourceName, float> s_mWeight()
+	{
+		if (!s_Lazy_s_mWeight)
+		{
+			s_Lazy_s_mWeight = new map<ResourceName, float>();
+		}
+		return s_Lazy_s_mWeight;
+	}
+	protected static ref map<ResourceName, float> s_Lazy_s_mStorageVolume;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static map<ResourceName, float> s_mStorageVolume()
+	{
+		if (!s_Lazy_s_mStorageVolume)
+		{
+			s_Lazy_s_mStorageVolume = new map<ResourceName, float>();
+		}
+		return s_Lazy_s_mStorageVolume;
+	}
+	protected static ref map<ResourceName, int> s_Lazy_s_mKind;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static map<ResourceName, int> s_mKind()
+	{
+		if (!s_Lazy_s_mKind)
+		{
+			s_Lazy_s_mKind = new map<ResourceName, int>();
+		}
+		return s_Lazy_s_mKind;
+	}
 
 
 	static const int KIND_INVALID = -1;
@@ -40,7 +121,7 @@ class COA_GearPrefabHelper
 			return false;
 
 		bool cached;
-		if (s_mValid.Find(prefab, cached))
+		if (s_mValid().Find(prefab, cached))
 			return cached;
 
 		bool valid = false;
@@ -51,7 +132,7 @@ class COA_GearPrefabHelper
 			valid = entitySource != null;
 		}
 
-		s_mValid.Set(prefab, valid);
+		s_mValid().Set(prefab, valid);
 		return valid;
 	}
 
@@ -63,7 +144,7 @@ class COA_GearPrefabHelper
 			return KIND_INVALID;
 
 		int cached;
-		if (s_mKind.Find(prefab, cached))
+		if (s_mKind().Find(prefab, cached))
 			return cached;
 
 		int kind = KIND_INVALID;
@@ -85,7 +166,7 @@ class COA_GearPrefabHelper
 			}
 		}
 
-		s_mKind.Set(prefab, kind);
+		s_mKind().Set(prefab, kind);
 		return kind;
 	}
 
@@ -145,7 +226,7 @@ class COA_GearPrefabHelper
 			return string.Empty;
 
 		string cached;
-		if (s_mMagazineWell.Find(magazine, cached))
+		if (s_mMagazineWell().Find(magazine, cached))
 			return cached;
 
 		string wellName;
@@ -162,7 +243,7 @@ class COA_GearPrefabHelper
 			}
 		}
 
-		s_mMagazineWell.Set(magazine, wellName);
+		s_mMagazineWell().Set(magazine, wellName);
 		return wellName;
 	}
 
@@ -173,7 +254,7 @@ class COA_GearPrefabHelper
 		if (weapon.IsEmpty())
 			return;
 
-		array<string> cached = s_mOwnWells.Get(weapon);
+		array<string> cached = s_mOwnWells().Get(weapon);
 		if (!cached)
 		{
 			cached = {};
@@ -191,7 +272,7 @@ class COA_GearPrefabHelper
 				}
 			}
 
-			s_mOwnWells.Set(weapon, cached);
+			s_mOwnWells().Set(weapon, cached);
 		}
 
 		foreach (string well : cached)
@@ -362,7 +443,7 @@ class COA_GearPrefabHelper
 		if (weapon.IsEmpty())
 			return;
 
-		array<string> cached = s_mSlotTypes.Get(weapon);
+		array<string> cached = s_mSlotTypes().Get(weapon);
 		if (!cached)
 		{
 			cached = {};
@@ -373,7 +454,7 @@ class COA_GearPrefabHelper
 			foreach (ResourceName attachment : defaults)
 				ReadSlotTypes(attachment, cached);
 
-			s_mSlotTypes.Set(weapon, cached);
+			s_mSlotTypes().Set(weapon, cached);
 		}
 
 		foreach (string slotType : cached)
@@ -409,7 +490,7 @@ class COA_GearPrefabHelper
 			return string.Empty;
 
 		string cached;
-		if (s_mAttachmentType.Find(attachment, cached))
+		if (s_mAttachmentType().Find(attachment, cached))
 			return cached;
 
 		string typeName;
@@ -440,7 +521,7 @@ class COA_GearPrefabHelper
 			}
 		}
 
-		s_mAttachmentType.Set(attachment, typeName);
+		s_mAttachmentType().Set(attachment, typeName);
 		return typeName;
 	}
 
@@ -475,11 +556,11 @@ class COA_GearPrefabHelper
 	static float GetItemVolume(ResourceName prefab)
 	{
 		float cached;
-		if (s_mVolume.Find(prefab, cached))
+		if (s_mVolume().Find(prefab, cached))
 			return cached;
 
 		float volume = ReadPhysAttribute(prefab, "ItemVolume");
-		s_mVolume.Set(prefab, volume);
+		s_mVolume().Set(prefab, volume);
 		return volume;
 	}
 
@@ -488,11 +569,11 @@ class COA_GearPrefabHelper
 	static float GetItemWeight(ResourceName prefab)
 	{
 		float cached;
-		if (s_mWeight.Find(prefab, cached))
+		if (s_mWeight().Find(prefab, cached))
 			return cached;
 
 		float weight = ReadPhysAttribute(prefab, "Weight");
-		s_mWeight.Set(prefab, weight);
+		s_mWeight().Set(prefab, weight);
 		return weight;
 	}
 
@@ -533,7 +614,7 @@ class COA_GearPrefabHelper
 			return 0;
 
 		float cached;
-		if (s_mStorageVolume.Find(prefab, cached))
+		if (s_mStorageVolume().Find(prefab, cached))
 			return cached;
 
 		bool unknown;
@@ -541,7 +622,7 @@ class COA_GearPrefabHelper
 		if (total <= 0 && unknown)
 			total = -1;
 
-		s_mStorageVolume.Set(prefab, total);
+		s_mStorageVolume().Set(prefab, total);
 		return total;
 	}
 

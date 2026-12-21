@@ -10,7 +10,16 @@ class COA_LoadoutPreviewHelper
 	protected static const string DETAIL_COLOR = "101,116,154,255";
 
 	// Prefab -> display name. Prefab names never change at runtime, so this lives for the session.
-	protected static ref map<ResourceName, string> s_mDisplayNames = new map<ResourceName, string>();
+	protected static ref map<ResourceName, string> s_Lazy_s_mDisplayNames;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static map<ResourceName, string> s_mDisplayNames()
+	{
+		if (!s_Lazy_s_mDisplayNames)
+		{
+			s_Lazy_s_mDisplayNames = new map<ResourceName, string>();
+		}
+		return s_Lazy_s_mDisplayNames;
+	}
 
 	//------------------------------------------------------------------------------------------------
 	//! Rich text listing weapons, ammo, radios, optics and medical gear for a role.
@@ -82,7 +91,7 @@ class COA_LoadoutPreviewHelper
 			return string.Empty;
 
 		string cached;
-		if (s_mDisplayNames.Find(prefab, cached))
+		if (s_mDisplayNames().Find(prefab, cached))
 			return cached;
 
 		string displayName;
@@ -102,7 +111,7 @@ class COA_LoadoutPreviewHelper
 		if (displayName.IsEmpty())
 			displayName = FilePath.StripExtension(FilePath.StripPath(prefab));
 
-		s_mDisplayNames.Set(prefab, displayName);
+		s_mDisplayNames().Set(prefab, displayName);
 		return displayName;
 	}
 

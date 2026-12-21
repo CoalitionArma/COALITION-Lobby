@@ -472,7 +472,17 @@ class COA_TacticalIssuedOrder
 //! COA_PlayerRplToOwnerManager.ReceiveTacticalOrderIssued; a CANCEL order clears the squad's entry.
 class COA_TacticalOrderBoard
 {
-	protected static ref array<ref COA_TacticalIssuedOrder> s_aOrders = {};
+	protected static ref array<ref COA_TacticalIssuedOrder> s_Lazy_s_aOrders;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static array<ref COA_TacticalIssuedOrder> s_aOrders()
+	{
+		if (!s_Lazy_s_aOrders)
+		{
+			array<ref COA_TacticalIssuedOrder> values = {};
+			s_Lazy_s_aOrders = values;
+		}
+		return s_Lazy_s_aOrders;
+	}
 
 	//------------------------------------------------------------------------------------------------
 	static void Record(RplId groupId, COA_ETacticalOrder order, vector position, string issuerName)
@@ -483,7 +493,7 @@ class COA_TacticalOrderBoard
 		if (entry)
 		{
 			COA_TacticalOrderClient.RemoveMarker(entry.m_Marker);
-			s_aOrders.RemoveItem(entry);
+			s_aOrders().RemoveItem(entry);
 		}
 
 		if (order == COA_ETacticalOrder.CANCEL)
@@ -502,13 +512,13 @@ class COA_TacticalOrderBoard
 		entry.m_sSquadName = COA_TacticalCamera.GetSquadName(group);
 		entry.m_fIssuedAt = GetGame().GetWorld().GetWorldTime();
 		entry.m_Marker = COA_TacticalOrderClient.CreateMarker(order, position, entry.m_sSquadName + ": " + COA_TacticalCamera.GetOrderName(order));
-		s_aOrders.Insert(entry);
+		s_aOrders().Insert(entry);
 	}
 
 	//------------------------------------------------------------------------------------------------
 	static COA_TacticalIssuedOrder Find(RplId groupId)
 	{
-		foreach (COA_TacticalIssuedOrder entry : s_aOrders)
+		foreach (COA_TacticalIssuedOrder entry : s_aOrders())
 		{
 			if (entry && entry.m_GroupId == groupId)
 				return entry;
@@ -532,7 +542,7 @@ class COA_TacticalOrderBoard
 	{
 		Purge();
 		outOrders.Clear();
-		foreach (COA_TacticalIssuedOrder entry : s_aOrders)
+		foreach (COA_TacticalIssuedOrder entry : s_aOrders())
 		{
 			outOrders.Insert(entry);
 		}
@@ -544,16 +554,16 @@ class COA_TacticalOrderBoard
 	//! Forget squads that were deleted (squad disbanded, or a new mission loaded)
 	protected static void Purge()
 	{
-		for (int i = s_aOrders.Count() - 1; i >= 0; i--)
+		for (int i = s_aOrders().Count() - 1; i >= 0; i--)
 		{
-			COA_TacticalIssuedOrder entry = s_aOrders[i];
+			COA_TacticalIssuedOrder entry = s_aOrders()[i];
 			if (entry && entry.m_Group)
 				continue;
 
 			if (entry)
 				COA_TacticalOrderClient.RemoveMarker(entry.m_Marker);
 
-			s_aOrders.Remove(i);
+			s_aOrders().Remove(i);
 		}
 	}
 }

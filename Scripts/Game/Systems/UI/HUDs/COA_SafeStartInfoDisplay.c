@@ -42,8 +42,26 @@ class COA_SafeStartInfoDisplay : SCR_InfoDisplayExtended
 	protected int m_iSettingsRevision;	//!< mission settings the shown data was read from
 
 	// Values that mean "not available" are drawn muted (linear palette)
-	protected static ref Color s_ValueColor = new Color(0.8632, 0.8879, 0.9301, 1);
-	protected static ref Color s_MutedColor = new Color(0.3968, 0.4564, 0.6038, 1);
+	protected static ref Color s_Lazy_s_ValueColor;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static Color s_ValueColor()
+	{
+		if (!s_Lazy_s_ValueColor)
+		{
+			s_Lazy_s_ValueColor = new Color(0.8632, 0.8879, 0.9301, 1);
+		}
+		return s_Lazy_s_ValueColor;
+	}
+	protected static ref Color s_Lazy_s_MutedColor;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static Color s_MutedColor()
+	{
+		if (!s_Lazy_s_MutedColor)
+		{
+			s_Lazy_s_MutedColor = new Color(0.3968, 0.4564, 0.6038, 1);
+		}
+		return s_Lazy_s_MutedColor;
+	}
 	
 	//------------------------------------------------------------------------------------------------
 	// Override functions
@@ -174,9 +192,9 @@ class COA_SafeStartInfoDisplay : SCR_InfoDisplayExtended
 		string lower = value;
 		lower.ToLower();
 		if (lower == "no" || lower == "off" || lower == "n/a" || lower == "none" || lower == "unknown")
-			widget.SetColor(s_MutedColor);
+			widget.SetColor(s_MutedColor());
 		else
-			widget.SetColor(s_ValueColor);
+			widget.SetColor(s_ValueColor());
 	}
 
 	//------------------------------------------------------------------------------------------------

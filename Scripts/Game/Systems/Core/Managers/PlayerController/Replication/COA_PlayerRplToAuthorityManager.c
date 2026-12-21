@@ -778,7 +778,16 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 	
 	//------------------------------------------------------------------------------------------------
 	// Server: world time (ms) of each player's last medic request, for the cooldown
-	protected static ref map<int, int> s_mLastMedicRequest = new map<int, int>();
+	protected static ref map<int, int> s_Lazy_s_mLastMedicRequest;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static map<int, int> s_mLastMedicRequest()
+	{
+		if (!s_Lazy_s_mLastMedicRequest)
+		{
+			s_Lazy_s_mLastMedicRequest = new map<int, int>();
+		}
+		return s_Lazy_s_mLastMedicRequest;
+	}
 	protected static const int MEDIC_REQUEST_COOLDOWN_MS = 30000;
 
 	//------------------------------------------------------------------------------------------------
@@ -797,7 +806,7 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 
 		int now = GetGame().GetWorld().GetWorldTime();
 		int lastRequest;
-		if (s_mLastMedicRequest.Find(playerId, lastRequest) && now - lastRequest < MEDIC_REQUEST_COOLDOWN_MS)
+		if (s_mLastMedicRequest().Find(playerId, lastRequest) && now - lastRequest < MEDIC_REQUEST_COOLDOWN_MS)
 		{
 			callerOwnerManager.ReceiveMedicRequestResult(-1);
 			return;
@@ -808,7 +817,7 @@ class COA_PlayerRplToAuthorityManager : ScriptComponent
 		if (!caller || !callerFaction || !COA_DamageHelper.CheckIfEntityAlive(caller))
 			return;
 
-		s_mLastMedicRequest.Set(playerId, now);
+		s_mLastMedicRequest().Set(playerId, now);
 
 		string groupName;
 		SCR_AIGroup callerGroup = slottingManager.GetPlayerSlotGroup(playerId);

@@ -2,7 +2,16 @@ class COA_RoleHelper
 {	
 	//------------------------------------------------------------------------------------------------
 	//! Prefab -> the role prefab it is or inherits from (itself when it is neither), filled as prefabs are asked about
-	protected static ref map<ResourceName, ResourceName> s_mRoleResources = new map<ResourceName, ResourceName>();
+	protected static ref map<ResourceName, ResourceName> s_Lazy_s_mRoleResources;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static map<ResourceName, ResourceName> s_mRoleResources()
+	{
+		if (!s_Lazy_s_mRoleResources)
+		{
+			s_Lazy_s_mRoleResources = new map<ResourceName, ResourceName>();
+		}
+		return s_Lazy_s_mRoleResources;
+	}
 
 	//------------------------------------------------------------------------------------------------
 	//! The registered role prefab a prefab stands for: itself, or the role prefab it inherits from.
@@ -15,7 +24,7 @@ class COA_RoleHelper
 			return resource;
 
 		ResourceName resolved;
-		if (s_mRoleResources.Find(resource, resolved))
+		if (s_mRoleResources().Find(resource, resolved))
 			return resolved;
 
 		resolved = resource;
@@ -38,7 +47,7 @@ class COA_RoleHelper
 			}
 		}
 
-		s_mRoleResources.Set(resource, resolved);
+		s_mRoleResources().Set(resource, resolved);
 		return resolved;
 	}
 

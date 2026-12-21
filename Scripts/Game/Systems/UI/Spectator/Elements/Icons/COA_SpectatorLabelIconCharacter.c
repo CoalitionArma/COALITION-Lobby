@@ -61,10 +61,37 @@ class COA_SpectatorLabelIconCharacter : COA_SpectatorLabelIcon
 	//------------------------------------------------------------------------------------------------
 	// Palette (linear)
 	//------------------------------------------------------------------------------------------------
-	protected static ref Color s_HoverColor = new Color(0.8632, 0.8879, 0.9301, 1);
+	protected static ref Color s_Lazy_s_HoverColor;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static Color s_HoverColor()
+	{
+		if (!s_Lazy_s_HoverColor)
+		{
+			s_Lazy_s_HoverColor = new Color(0.8632, 0.8879, 0.9301, 1);
+		}
+		return s_Lazy_s_HoverColor;
+	}
 	protected static ref Color s_WoundedColor = new Color(0.8070, 0.4020, 0.0648, 1);
-	protected static ref Color s_DeadColor = new Color(0.0262, 0.0284, 0.0343, 1);
-	protected static ref Color s_GhostColor = new Color(0.3968, 0.4564, 0.6038, 0.7);
+	protected static ref Color s_Lazy_s_DeadColor;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static Color s_DeadColor()
+	{
+		if (!s_Lazy_s_DeadColor)
+		{
+			s_Lazy_s_DeadColor = new Color(0.0262, 0.0284, 0.0343, 1);
+		}
+		return s_Lazy_s_DeadColor;
+	}
+	protected static ref Color s_Lazy_s_GhostColor;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static Color s_GhostColor()
+	{
+		if (!s_Lazy_s_GhostColor)
+		{
+			s_Lazy_s_GhostColor = new Color(0.3968, 0.4564, 0.6038, 0.7);
+		}
+		return s_Lazy_s_GhostColor;
+	}
 
 	//------------------------------------------------------------------------------------------------
 	// Widget initialization
@@ -252,7 +279,7 @@ class COA_SpectatorLabelIconCharacter : COA_SpectatorLabelIcon
 		if (uiInfo)
 			uiInfo.SetIconTo(m_wSpectatorLabelIcon);
 
-		m_wSpectatorLabelIcon.SetColor(s_HoverColor);
+		m_wSpectatorLabelIcon.SetColor(s_HoverColor());
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -339,9 +366,9 @@ class COA_SpectatorLabelIconCharacter : COA_SpectatorLabelIcon
 		if (m_wSpectatorLabelIconBackground)
 		{
 			if (m_bGhost)
-				m_wSpectatorLabelIconBackground.SetColor(s_GhostColor);
+				m_wSpectatorLabelIconBackground.SetColor(s_GhostColor());
 			else if (m_bDead)
-				m_wSpectatorLabelIconBackground.SetColor(s_DeadColor);
+				m_wSpectatorLabelIconBackground.SetColor(s_DeadColor());
 			else
 				m_wSpectatorLabelIconBackground.SetColor(m_FactionColor);
 		}
@@ -371,7 +398,7 @@ class COA_SpectatorLabelIconCharacter : COA_SpectatorLabelIcon
 		if (m_wLabelAccent)
 		{
 			if (m_bDead)
-				m_wLabelAccent.SetColor(s_DeadColor);
+				m_wLabelAccent.SetColor(s_DeadColor());
 			else
 				m_wLabelAccent.SetColor(m_FactionColor);
 		}

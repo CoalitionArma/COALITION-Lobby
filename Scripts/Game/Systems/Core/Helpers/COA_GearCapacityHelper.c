@@ -15,7 +15,16 @@ class COA_GearCapacityHelper
 	//! volume data and items do not pack perfectly across several small storages.
 	protected static const float HEADROOM = 1.15;
 
-	protected static ref map<string, float> s_mNeededVolume = new map<string, float>();
+	protected static ref map<string, float> s_Lazy_s_mNeededVolume;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static map<string, float> s_mNeededVolume()
+	{
+		if (!s_Lazy_s_mNeededVolume)
+		{
+			s_Lazy_s_mNeededVolume = new map<string, float>();
+		}
+		return s_Lazy_s_mNeededVolume;
+	}
 
 	//------------------------------------------------------------------------------------------------
 	//! \param[in] gearScript Gearscript resource, used with faction and role as the cache key
@@ -167,11 +176,11 @@ class COA_GearCapacityHelper
 		string key = string.Format("%1|%2|%3", gearScript, faction, role);
 
 		float needed;
-		if (s_mNeededVolume.Find(key, needed))
+		if (s_mNeededVolume().Find(key, needed))
 			return needed;
 
 		needed = COA_GearCheckValidator.GetRoleNeededVolume(gearConfig, gearSettings, roleConfig, role);
-		s_mNeededVolume.Set(key, needed);
+		s_mNeededVolume().Set(key, needed);
 		return needed;
 	}
 }

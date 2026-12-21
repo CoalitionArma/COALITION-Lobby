@@ -154,7 +154,16 @@ class COA_SpectatorDamageReportStore
 	static const int DOWN_CREDIT_WINDOW_MS = 60000;
 
 	protected const int MAX_DAMAGE_EVENTS = 1000;
-	protected static ref array<ref COA_SpectatorDamageReportEntry> s_aEntries = new array<ref COA_SpectatorDamageReportEntry>();
+	protected static ref array<ref COA_SpectatorDamageReportEntry> s_Lazy_s_aEntries;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static array<ref COA_SpectatorDamageReportEntry> s_aEntries()
+	{
+		if (!s_Lazy_s_aEntries)
+		{
+			s_Lazy_s_aEntries = new array<ref COA_SpectatorDamageReportEntry>();
+		}
+		return s_Lazy_s_aEntries;
+	}
 	protected static int s_iNextEventId;
 	protected static ref ScriptInvoker s_OnPlayerDowned;
 
@@ -175,7 +184,7 @@ class COA_SpectatorDamageReportStore
 	//! mission's hits against whoever holds the same player ids now
 	static void Clear()
 	{
-		s_aEntries.Clear();
+		s_aEntries().Clear();
 		s_iNextEventId = 0;
 	}
 
@@ -264,10 +273,10 @@ class COA_SpectatorDamageReportStore
 			entry.m_aRegionDamage.Copy(regionDamage);
 		}
 
-		s_aEntries.Insert(entry);
+		s_aEntries().Insert(entry);
 
-		while (s_aEntries.Count() > MAX_DAMAGE_EVENTS)
-			s_aEntries.RemoveOrdered(0);
+		while (s_aEntries().Count() > MAX_DAMAGE_EVENTS)
+			s_aEntries().RemoveOrdered(0);
 	}
 
 	static void GetEventsForPlayer(int playerId, notnull array<ref COA_SpectatorDamageReportEntry> outEntries)
@@ -277,7 +286,7 @@ class COA_SpectatorDamageReportStore
 		if (playerId <= 0)
 			return;
 
-		foreach (COA_SpectatorDamageReportEntry entry : s_aEntries)
+		foreach (COA_SpectatorDamageReportEntry entry : s_aEntries())
 		{
 			if (entry.m_iVictimPlayerId == playerId || entry.m_iAttackerPlayerId == playerId)
 				outEntries.Insert(entry);
@@ -286,9 +295,9 @@ class COA_SpectatorDamageReportStore
 
 	static string GetFatalBodyRegion(int playerId)
 	{
-		for (int i = s_aEntries.Count() - 1; i >= 0; i--)
+		for (int i = s_aEntries().Count() - 1; i >= 0; i--)
 		{
-			COA_SpectatorDamageReportEntry entry = s_aEntries[i];
+			COA_SpectatorDamageReportEntry entry = s_aEntries()[i];
 			if (entry.m_iVictimPlayerId == playerId && entry.m_bFatal)
 				return entry.m_sBodyRegion;
 		}
@@ -299,9 +308,9 @@ class COA_SpectatorDamageReportStore
 	//! Most recent fatal event for a victim, or null
 	static COA_SpectatorDamageReportEntry GetLatestFatalEntry(int playerId)
 	{
-		for (int i = s_aEntries.Count() - 1; i >= 0; i--)
+		for (int i = s_aEntries().Count() - 1; i >= 0; i--)
 		{
-			COA_SpectatorDamageReportEntry entry = s_aEntries[i];
+			COA_SpectatorDamageReportEntry entry = s_aEntries()[i];
 			if (entry.m_iVictimPlayerId == playerId && entry.m_bFatal)
 				return entry;
 		}
@@ -314,9 +323,9 @@ class COA_SpectatorDamageReportStore
 	static COA_SpectatorDamageReportEntry GetLatestKillCreditEntry(int playerId)
 	{
 		bool fatalSeen;
-		for (int i = s_aEntries.Count() - 1; i >= 0; i--)
+		for (int i = s_aEntries().Count() - 1; i >= 0; i--)
 		{
-			COA_SpectatorDamageReportEntry entry = s_aEntries[i];
+			COA_SpectatorDamageReportEntry entry = s_aEntries()[i];
 			if (entry.m_iVictimPlayerId != playerId)
 				continue;
 
@@ -344,9 +353,9 @@ class COA_SpectatorDamageReportStore
 		if (victimPlayerId <= 0 || eventId <= 0)
 			return false;
 
-		for (int i = s_aEntries.Count() - 1; i >= 0; i--)
+		for (int i = s_aEntries().Count() - 1; i >= 0; i--)
 		{
-			COA_SpectatorDamageReportEntry entry = s_aEntries[i];
+			COA_SpectatorDamageReportEntry entry = s_aEntries()[i];
 			if (entry.m_iEventId != eventId)
 				continue;
 

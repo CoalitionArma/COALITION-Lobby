@@ -14,7 +14,17 @@ class COA_GearFixClient
 	//! (bool success, string message) - outcome of this admin's own request
 	static ref ScriptInvoker s_OnResult = new ScriptInvoker();
 
-	protected static ref array<ref COA_GearCheckIssue> s_aIncomingIssues = {};
+	protected static ref array<ref COA_GearCheckIssue> s_Lazy_s_aIncomingIssues;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static array<ref COA_GearCheckIssue> s_aIncomingIssues()
+	{
+		if (!s_Lazy_s_aIncomingIssues)
+		{
+			array<ref COA_GearCheckIssue> values = {};
+			s_Lazy_s_aIncomingIssues = values;
+		}
+		return s_Lazy_s_aIncomingIssues;
+	}
 
 	protected static bool s_bPendingOpen;
 	protected static string s_sPendingFaction;
@@ -44,7 +54,7 @@ class COA_GearFixClient
 	static void ReceiveIssues(array<string> issues, bool first, bool last, int errors, int warnings, bool showCard)
 	{
 		if (first)
-			s_aIncomingIssues.Clear();
+			s_aIncomingIssues().Clear();
 
 		if (issues)
 		{
@@ -52,7 +62,7 @@ class COA_GearFixClient
 			{
 				COA_GearCheckIssue issue = COA_GearCheckIssue.Unpack(packed);
 				if (issue)
-					s_aIncomingIssues.Insert(issue);
+					s_aIncomingIssues().Insert(issue);
 			}
 		}
 
@@ -60,10 +70,10 @@ class COA_GearFixClient
 			return;
 
 		s_aIssues.Clear();
-		foreach (COA_GearCheckIssue incoming : s_aIncomingIssues)
+		foreach (COA_GearCheckIssue incoming : s_aIncomingIssues())
 			s_aIssues.Insert(incoming);
 
-		s_aIncomingIssues.Clear();
+		s_aIncomingIssues().Clear();
 		s_iErrors = errors;
 		s_iWarnings = warnings;
 		s_OnChanged.Invoke();
@@ -299,18 +309,37 @@ class COA_GearCheckCard
 //! add to them, such as CRF's generated "CRF loaded mods" lists. Built on first use, once per session.
 class COA_GearFixCatalog
 {
-	protected static const ref array<string> CATALOGS = {
+	protected static ref array<string> s_Lazy_CATALOGS;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static array<string> CATALOGS()
+	{
+		if (!s_Lazy_CATALOGS)
+		{
+			array<string> values = {
 		"{5F7EC52FC40A03E2}Configs/EntityCatalog/US/InventoryItems_EntityCatalog_US.conf",
 		"{C53421647C3D0D2E}Configs/EntityCatalog/USSR/InventoryItems_EntityCatalog_USSR.conf",
 		"{9D7E5804BB2E9B28}Configs/EntityCatalog/CIV/InventoryItems_EntityCatalog_CIV.conf"
 	};
+			s_Lazy_CATALOGS = values;
+		}
+		return s_Lazy_CATALOGS;
+	}
 
 	static ref array<ResourceName> s_aWeapons = {};
 	static ref array<ResourceName> s_aMagazines = {};
 	static ref array<ResourceName> s_aItems = {};
 
 	protected static bool s_bBuilt;
-	protected static ref set<string> s_Seen = new set<string>();
+	protected static ref set<string> s_Lazy_s_Seen;
+	//! Created on first use: a static initialiser that runs code counts against the Game module's shared static-init budget
+	protected static set<string> s_Seen()
+	{
+		if (!s_Lazy_s_Seen)
+		{
+			s_Lazy_s_Seen = new set<string>();
+		}
+		return s_Lazy_s_Seen;
+	}
 
 	//------------------------------------------------------------------------------------------------
 	static void Build()
@@ -337,10 +366,10 @@ class COA_GearFixCatalog
 		if (catalogManager)
 			AddCatalog(catalogManager.GetEntityCatalogOfType(EEntityCatalogType.ITEM, false));
 
-		foreach (string catalogResource : CATALOGS)
+		foreach (string catalogResource : CATALOGS())
 			LoadCatalog(catalogResource);
 
-		s_Seen.Clear();
+		s_Seen().Clear();
 		SortByFileName(s_aWeapons);
 	}
 
@@ -423,10 +452,10 @@ class COA_GearFixCatalog
 			return;
 
 		string guid = SCR_ResourceNameUtils.GetPrefabGUID(prefab);
-		if (s_Seen.Contains(guid))
+		if (s_Seen().Contains(guid))
 			return;
 
-		s_Seen.Insert(guid);
+		s_Seen().Insert(guid);
 
 		SCR_ArsenalItem arsenalItem = SCR_ArsenalItem.Cast(entry.GetEntityDataOfType(SCR_ArsenalItem));
 		if (!arsenalItem)
