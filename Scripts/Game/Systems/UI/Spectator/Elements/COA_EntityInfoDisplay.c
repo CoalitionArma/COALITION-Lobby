@@ -70,7 +70,7 @@ class COA_EntityInfoDisplay : SCR_ScriptedWidgetComponent
 		}
 
 		// Truncate with ellipsis if the name is too long (~36 chars at bold font 18)
-		const int NAME_MAX_CHARS = 36;
+		int NAME_MAX_CHARS = 36;
 		if (playerName.Length() > NAME_MAX_CHARS)
 			playerName = playerName.Substring(0, NAME_MAX_CHARS - 1) + "…";
 
@@ -121,7 +121,7 @@ class COA_EntityInfoDisplay : SCR_ScriptedWidgetComponent
 		}
 
 		// Truncate with ellipsis if the string is too long to fit the role line (~48 chars at font 14)
-		const int ROLE_MAX_CHARS = 48;
+		int ROLE_MAX_CHARS = 48;
 		if (roleName.Length() > ROLE_MAX_CHARS)
 			roleName = roleName.Substring(0, ROLE_MAX_CHARS - 1) + "…";
 

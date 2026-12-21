@@ -224,7 +224,17 @@ class COA_PlayerRplToOwnerManager : ScriptComponent
 
 	//------------------------------------------------------------------------------------------------
 	//! "N", "NE", ... for a world-space offset (+Z is north)
-	protected static const ref array<string> COMPASS_DIRECTIONS = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+	protected static ref array<string> s_Lazy_COMPASS_DIRECTIONS;
+	//! Filled on first use: a static array initialiser counts against the Game module's shared static-init budget
+	protected static array<string> COMPASS_DIRECTIONS()
+	{
+		if (!s_Lazy_COMPASS_DIRECTIONS)
+		{
+			array<string> values = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+			s_Lazy_COMPASS_DIRECTIONS = values;
+		}
+		return s_Lazy_COMPASS_DIRECTIONS;
+	}
 
 	protected static string CompassDirection(vector offset)
 	{
@@ -233,7 +243,7 @@ class COA_PlayerRplToOwnerManager : ScriptComponent
 			bearing += 360;
 
 		int index = Math.Round(bearing / 45);
-		return COMPASS_DIRECTIONS[index % 8];
+		return COMPASS_DIRECTIONS()[index % 8];
 	}
 
 	//------------------------------------------------------------------------------------------------

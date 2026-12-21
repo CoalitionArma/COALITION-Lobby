@@ -1139,7 +1139,7 @@ class COA_AdminMenu : ChimeraMenuBase
 			return;
 			
 		//Add map
-		const string mapPrefab = "{13772C903CB5E4F7}Prefabs/Items/Equipment/Maps/PaperMap_01_folded.et";
+		string mapPrefab = "{13772C903CB5E4F7}Prefabs/Items/Equipment/Maps/PaperMap_01_folded.et";
 		COA_PlayerRplToAuthorityManager.GetInstance().AddItem(playerId, mapPrefab, true);
 	}
 
@@ -1162,7 +1162,7 @@ class COA_AdminMenu : ChimeraMenuBase
 			return;
 			
 		// Add wrench
-		const string wrenchPrefab = "{33B2DFDCD0EBA3DB}Prefabs/Items/Equipment/Kits/RepairKit_01/RepairKit_01_wrench.et";
+		string wrenchPrefab = "{33B2DFDCD0EBA3DB}Prefabs/Items/Equipment/Kits/RepairKit_01/RepairKit_01_wrench.et";
 		COA_PlayerRplToAuthorityManager.GetInstance().AddItem(playerId, wrenchPrefab, true);
 	}
 

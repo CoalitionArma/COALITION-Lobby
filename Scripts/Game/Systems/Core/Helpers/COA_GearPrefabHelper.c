@@ -24,6 +24,7 @@ class COA_GearPrefabHelper
 	protected static ref map<ResourceName, float> s_mStorageVolume = new map<ResourceName, float>();
 	protected static ref map<ResourceName, int> s_mKind = new map<ResourceName, int>();
 
+
 	static const int KIND_INVALID = -1;
 	static const int KIND_ITEM = 0;
 	static const int KIND_WEAPON = 1;
@@ -520,8 +521,10 @@ class COA_GearPrefabHelper
 	}
 
 	//------------------------------------------------------------------------------------------------
-	//! Total MaxCumulativeVolume of the general-purpose storages on a clothing prefab (its own and
-	//! nested pouch/node storages). Gadget/equipment slots are not counted.
+	//! Total MaxCumulativeVolume of the general-purpose storages on a clothing prefab: its own (nested
+	//! node storages included) and those of the pouches attached to its loadout slots, which are
+	//! separate prefabs (webbing such as the M1936 belt keeps all of its room in them). Gadget and
+	//! equipment slots are not counted.
 	//! \return the volume, 0 if the prefab has no storage, -1 if it has storage of unknown size
 	//! (capacity scaled by a coefficient)
 	static float GetStorageVolume(ResourceName prefab)
@@ -533,38 +536,86 @@ class COA_GearPrefabHelper
 		if (s_mStorageVolume.Find(prefab, cached))
 			return cached;
 
-		float total;
 		bool unknown;
-		Resource resource = Resource.Load(prefab);
-		if (resource != null && resource.IsValid())
-		{
-			IEntitySource entitySource = SCR_BaseContainerTools.FindEntitySource(resource);
-			array<IEntityComponentSource> storages = {};
-			SCR_BaseContainerTools.FindComponentSourcesOfClass(entitySource, BaseInventoryStorageComponent, true, storages);
-			foreach (IEntityComponentSource storage : storages)
-			{
-				string className = storage.GetClassName();
-				if (IsClassInherited(className, "EquipmentStorageComponent") || IsClassInherited(className, "WeaponAttachmentsStorageComponent"))
-					continue;
-
-				bool useCoefficient;
-				storage.Get("UseCapacityCoefficient", useCoefficient);
-				if (useCoefficient)
-				{
-					unknown = true;
-					continue;
-				}
-
-				float volume;
-				if (storage.Get("MaxCumulativeVolume", volume) && volume > 0)
-					total += volume;
-			}
-		}
-
+		float total = ReadStorageVolume(prefab, 0, unknown);
 		if (total <= 0 && unknown)
 			total = -1;
 
 		s_mStorageVolume.Set(prefab, total);
+		return total;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] depth slot nesting so far: a pouch on a belt on a vest is 2
+	//! \param[out] unknown set when a storage's size can't be read (left as it is otherwise)
+	protected static float ReadStorageVolume(ResourceName prefab, int depth, out bool unknown)
+	{
+		Resource resource = Resource.Load(prefab);
+		if (!resource || !resource.IsValid())
+			return 0;
+
+		IEntitySource entitySource = SCR_BaseContainerTools.FindEntitySource(resource);
+		if (!entitySource)
+			return 0;
+
+		float total;
+		array<IEntityComponentSource> storages = {};
+		SCR_BaseContainerTools.FindComponentSourcesOfClass(entitySource, BaseInventoryStorageComponent, true, storages);
+		foreach (IEntityComponentSource storage : storages)
+		{
+			string className = storage.GetClassName();
+			if (IsClassInherited(className, "EquipmentStorageComponent") || IsClassInherited(className, "WeaponAttachmentsStorageComponent"))
+				continue;
+
+			bool useCoefficient;
+			storage.Get("UseCapacityCoefficient", useCoefficient);
+			if (useCoefficient)
+			{
+				unknown = true;
+				continue;
+			}
+
+			float volume;
+			if (storage.Get("MaxCumulativeVolume", volume) && volume > 0)
+				total += volume;
+		}
+
+		// Follows pouches attached to pouches three deep at most
+		if (depth >= 3)
+			return total;
+
+		// Pouches, packs and bags hung on the clothing's loadout slots
+		array<IEntityComponentSource> cloths = {};
+		SCR_BaseContainerTools.FindComponentSourcesOfClass(entitySource, BaseLoadoutClothComponent, true, cloths);
+		foreach (IEntityComponentSource cloth : cloths)
+		{
+			BaseContainerList slots = cloth.GetObjectArray("Slots");
+			if (!slots)
+				continue;
+
+			for (int i = 0, count = slots.Count(); i < count; i++)
+			{
+				BaseContainer slot = slots.Get(i);
+				if (!slot)
+					continue;
+
+				bool enabled = true;
+				slot.Get("Enabled", enabled);
+				if (!enabled)
+					continue;
+
+				ResourceName slotPrefab;
+				slot.Get("Prefab", slotPrefab);
+				if (slotPrefab.IsEmpty())
+					continue;
+
+				bool slotUnknown;
+				total += ReadStorageVolume(slotPrefab, depth + 1, slotUnknown);
+				if (slotUnknown)
+					unknown = true;
+			}
+		}
+
 		return total;
 	}
 

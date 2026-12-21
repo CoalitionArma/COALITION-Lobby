@@ -329,7 +329,7 @@ class COA_SpectatorCamera : SCR_ManualCamera
 
 			// Values are angular deltas; scale by timeSlice for frame-rate independence.
 			// Speed constant matches SCR_RotateManualCameraComponent default (90 deg/s).
-			const float SPEED = 90.0;
+			float SPEED = 90.0;
 			m_fOrbitYaw   += rawYaw   * SPEED * timeSlice;
 			m_fOrbitPitch  = Math.Clamp(m_fOrbitPitch - rawPitch * SPEED * timeSlice, 5.0, 80.0);
 
@@ -339,7 +339,7 @@ class COA_SpectatorCamera : SCR_ManualCamera
 			if (zoomInput != 0)
 			{
 				// zoomInput is a rate value; scale so one notch (~1.0 unit) moves radius by 1 m/s
-				const float ZOOM_SPEED = 8.0;
+				float ZOOM_SPEED = 8.0;
 				m_fOrbitRadius = Math.Clamp(m_fOrbitRadius - zoomInput * ZOOM_SPEED * timeSlice, 1.5, 20.0);
 			}
 		}
