@@ -4,7 +4,17 @@
 class COA_PhaseUI
 {
 	// Header phase stepper, in order: the frames holding each step's ButtonText
-	protected static const ref array<string> STEP_FRAMES = {"PreviewFrame", "SlottingFrame", "GameFrame", "AARFrame"};
+	protected static ref array<string> s_Lazy_STEP_FRAMES;
+	//! Filled on first use: a static array initialiser counts against the Game module's shared static-init budget
+	protected static array<string> STEP_FRAMES()
+	{
+		if (!s_Lazy_STEP_FRAMES)
+		{
+			array<string> values = {"PreviewFrame", "SlottingFrame", "GameFrame", "AARFrame"};
+			s_Lazy_STEP_FRAMES = values;
+		}
+		return s_Lazy_STEP_FRAMES;
+	}
 
 	static const ref Color ACCENT = Color.FromSRGBA(201, 54, 54, 255);
 	protected static const ref Color STEP_DONE = Color.FromSRGBA(201, 209, 225, 255);
@@ -22,7 +32,7 @@ class COA_PhaseUI
 		if (!root)
 			return;
 
-		foreach (int i, string frameName : STEP_FRAMES)
+		foreach (int i, string frameName : STEP_FRAMES())
 		{
 			Widget stepFrame = root.FindAnyWidget(frameName);
 			if (!stepFrame)

@@ -24,8 +24,6 @@ class COA_GearPrefabHelper
 	protected static ref map<ResourceName, float> s_mStorageVolume = new map<ResourceName, float>();
 	protected static ref map<ResourceName, int> s_mKind = new map<ResourceName, int>();
 
-	//! How deep GetStorageVolume follows pouches attached to pouches
-	protected static const int STORAGE_SLOT_DEPTH = 3;
 
 	static const int KIND_INVALID = -1;
 	static const int KIND_ITEM = 0;
@@ -582,7 +580,8 @@ class COA_GearPrefabHelper
 				total += volume;
 		}
 
-		if (depth >= STORAGE_SLOT_DEPTH)
+		// Follows pouches attached to pouches three deep at most
+		if (depth >= 3)
 			return total;
 
 		// Pouches, packs and bags hung on the clothing's loadout slots

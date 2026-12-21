@@ -25,7 +25,17 @@ class COA_SafestartManager : ScriptComponent
 	//! Who readied each side, same order as m_aFactionsStatusArray (BLUFOR, OPFOR, INDFOR, CIV); "" while not ready
 	[RplProp()]
 	protected ref array<string> m_aReadyBy = {"", "", "", ""};
-	protected static const ref array<string> READY_FACTION_KEYS = {"BLUFOR", "OPFOR", "INDFOR", "CIV"};
+	protected static ref array<string> s_Lazy_READY_FACTION_KEYS;
+	//! Filled on first use: a static array initialiser counts against the Game module's shared static-init budget
+	protected static array<string> READY_FACTION_KEYS()
+	{
+		if (!s_Lazy_READY_FACTION_KEYS)
+		{
+			array<string> values = {"BLUFOR", "OPFOR", "INDFOR", "CIV"};
+			s_Lazy_READY_FACTION_KEYS = values;
+		}
+		return s_Lazy_READY_FACTION_KEYS;
+	}
 	protected ref array<SCR_Faction> m_aPlayedFactionsArray = {};
 
 	[RplProp()]
@@ -218,7 +228,7 @@ class COA_SafestartManager : ScriptComponent
 	//------------------------------------------------------------------------------------------------
 	protected void SetReadyBy(FactionKey factionKey, string playerName)
 	{
-		int index = READY_FACTION_KEYS.Find(factionKey);
+		int index = READY_FACTION_KEYS().Find(factionKey);
 		if (index != -1 && m_aReadyBy.IsIndexValid(index))
 			m_aReadyBy[index] = playerName;
 	}

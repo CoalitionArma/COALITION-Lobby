@@ -8,8 +8,18 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 	protected static const ResourceName SQUAD_ROW_LAYOUT = "{6B10A1C0D2E3F405}UI/layouts/Menus/Slotting/COA_SlotOptionsSquadRow.layout";
 	protected static const int SIDE_COUNT = 4;			//!< BLUFOR, OPFOR, INDFOR, CIV
 	protected static const int MODE_COUNT = 3;			//!< COA_ERollMode values
-	protected static const ref array<string> ROLLING_WIDGETS = {"AllSidesHeader", "RollSpecialties", "RollOnPhaseOpen", "SideHeader",
-		"Mode0", "Mode1", "Mode2", "SignUpCount", "ClearSignUps", "RollNow"};	//!< Hidden once the mission runs
+	protected static ref array<string> s_Lazy_ROLLING_WIDGETS;
+	//! Filled on first use: a static array initialiser counts against the Game module's shared static-init budget
+	protected static array<string> ROLLING_WIDGETS() //!< Hidden once the mission runs
+	{
+		if (!s_Lazy_ROLLING_WIDGETS)
+		{
+			array<string> values = {"AllSidesHeader", "RollSpecialties", "RollOnPhaseOpen", "SideHeader",
+		"Mode0", "Mode1", "Mode2", "SignUpCount", "ClearSignUps", "RollNow"};
+			s_Lazy_ROLLING_WIDGETS = values;
+		}
+		return s_Lazy_ROLLING_WIDGETS;
+	}
 
 	protected ref COA_MenuPolish m_UIPolish;
 	protected ref ScriptInvoker m_Unbound = new ScriptInvoker();	//!< Stands in for a button missing from the layout
@@ -114,7 +124,7 @@ class COA_SlotOptionsDialog : ChimeraMenuBase
 		if (rollingShown != m_bRollingShown)
 		{
 			m_bRollingShown = rollingShown;
-			foreach (string name : ROLLING_WIDGETS)
+			foreach (string name : ROLLING_WIDGETS())
 			{
 				SetVisible(name, rollingShown);
 			}
