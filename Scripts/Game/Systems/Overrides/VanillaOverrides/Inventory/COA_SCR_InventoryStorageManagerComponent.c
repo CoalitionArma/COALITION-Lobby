@@ -46,6 +46,34 @@ modded class SCR_InventoryStorageManagerComponent : ScriptedInventoryStorageMana
 	}
 	
 	//------------------------------------------------------------------------------------------------
+	//! Give a supply or support station item (medkit, wrench, ...) the faction of the character carrying it.
+	//! Vanilla prefabs are affiliated with vanilla factions (US, USSR, FIA), which never match COA factions,
+	//! and SCR_SupplyInventorySlotUI.IsDraggable refuses items whose faction differs from the player's.
+	//! The character is the owner of this manager; storageOwner is only the storage the item went into
+	//! (a backpack or vest for gearscript items), which has no faction.
+	//! \param[in] item The item that was added
+	protected void AffiliateItemWithCarrier(IEntity item)
+	{
+		if (!item)
+			return;
+
+		if (!SCR_ResourceComponent.FindResourceComponent(item) && !item.FindComponent(SCR_BaseSupportStationComponent))
+			return;
+
+		FactionAffiliationComponent itemFacComp = FactionAffiliationComponent.Cast(item.FindComponent(FactionAffiliationComponent));
+		if (!itemFacComp)
+			return;
+
+		SCR_ChimeraCharacter character = SCR_ChimeraCharacter.Cast(GetOwner());
+		if (!character)
+			return;
+
+		Faction faction = character.GetFaction();
+		if (faction && itemFacComp.GetAffiliatedFaction() != faction)
+			itemFacComp.SetAffiliatedFaction(faction);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	//! Callback triggered when an item is added to storage
 	//! This is executed locally after the server completes an Insert/Move operation
 	//! Contains special handling for radio equipment based on faction
@@ -57,15 +85,13 @@ modded class SCR_InventoryStorageManagerComponent : ScriptedInventoryStorageMana
 		// Call the parent implementation first
 		super.OnItemAdded(storageOwner, item);
 		
+		// Certain items (medkits, wrenches, etc) need to have their faction affiliation comp set. so we do that here.
+		// Done on the authority so the faction replicates to every client.
+		if (Replication.IsServer())
+			AffiliateItemWithCarrier(item);
+		
 		if (RplSession.Mode() != RplMode.Client)
 			return;
-		
-		// Certain items (medkits, wrenches, etc) need to have their faction affiliation comp set. so we do that here
-		FactionAffiliationComponent itemFacComp = FactionAffiliationComponent.Cast(item.FindComponent(FactionAffiliationComponent));
-		FactionAffiliationComponent charFacComp = FactionAffiliationComponent.Cast(storageOwner.GetOwner().FindComponent(FactionAffiliationComponent));
-		
-		if (itemFacComp && charFacComp && !charFacComp.GetAffiliatedFactionKey().IsEmpty())
-			itemFacComp.SetAffiliatedFactionByKey(charFacComp.GetAffiliatedFactionKey());
 		
 		// Skip radio validation if espionage is allowed and not in client mode
 		if (COA_Gamemode.GetInstance() && COA_Gamemode.GetInstance().m_bMissionAllowsEspionage)
